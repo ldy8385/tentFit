@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Layout } from '../../core/model'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
+import { AREA_NOTE } from './AreaNote'
 import { AreaSummary } from './AreaSummary'
 import { rectItem, tipiLayout, tunnelLayout } from './testLayouts'
 
@@ -38,6 +39,15 @@ describe('AreaSummary', () => {
     expect(zoneText('total-floor')).toContain('0%')
     expect(screen.queryByRole('button', { name: /보기/ })).toBeNull()
     expect(screen.getByText('경고 없음')).toBeTruthy()
+  })
+
+  it('맨 아래에 바닥 면적 기준 참고용 안내(벽 기울기·높이 미반영), 접었을 때와 펼쳤을 때 모두', () => {
+    expect(AREA_NOTE).toContain('바닥 면적 기준의 참고용')
+    expect(AREA_NOTE).toContain('벽의 기울기와 높이는 반영되지 않')
+    renderSummary(tunnelLayout([rectItem('m', '매트', -200, 0)]))
+    expect(screen.getByText(AREA_NOTE)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '자세히' }))
+    expect(screen.getByText(AREA_NOTE)).toBeTruthy()
   })
 
   it("경고가 있으면 '경고 N건 [보기]'가 경고 패널을 연다", () => {

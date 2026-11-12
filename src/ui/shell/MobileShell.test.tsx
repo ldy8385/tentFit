@@ -7,6 +7,7 @@ import { duplicateAndSelect } from '../panels/commands'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { createLayout, type Tent } from '../../core/model'
 import { addItem, makeItem } from '../../core/ops/items'
+import { AREA_NOTE } from '../area/AreaNote'
 import { SHEET_BOUNDS_ATTR } from '../sheets/BottomSheet'
 import { MobileShell, SUMMARY_CHIP_ZONE_PX } from './MobileShell'
 import { selectionBBox } from './revealSelection'
@@ -134,6 +135,14 @@ describe('MobileShell', () => {
     act(() => stores.ui.getState().clearSelection())
     expect(stores.ui.getState().mobileSheet).toBe('none')
     expect(screen.queryByTestId('mock-selection-sheet')).toBeNull()
+  })
+
+  it('면적 시트에는 상세 아래에 바닥 면적 기준 참고용 안내', () => {
+    const { stores } = renderShell()
+    act(() => stores.ui.getState().patch({ mobileSheet: 'area' }))
+    const sheet = screen.getByTestId('sheet-area')
+    expect(within(sheet).getByTestId('mock-area-detail')).toBeTruthy()
+    expect(within(sheet).getByText(AREA_NOTE)).toBeTruthy()
   })
 
   it('선택이 있는 채로 면적 시트를 열면 유지되고, 닫으면 선택 시트로 돌아온다', () => {

@@ -2,13 +2,14 @@ import { useEffect } from 'react'
 import { useStats } from '../../app/derived'
 import { useStores, useUi } from '../../app/stores'
 import { AreaDetail } from './AreaDetail'
+import { AreaNote } from './AreaNote'
 import { DangerIcon } from './icons'
 import { ZoneStat } from './ZoneStat'
 import './area.css'
 
 /**
  * PC 오른쪽 아래 면적 현황(스펙 §4.1). 접힌 상태: 이너 전체·전실(바닥) 전체 + '경고 N건 [보기]'.
- * 펼치면(ui.areaExpanded) 그 자리에 AreaDetail. 펼친 채로 선택이 생기면 자동으로 접습니다.
+ * 펼치면(ui.areaExpanded) 그 자리에 AreaDetail. 펼친 채로 선택이 생기면 자동으로 접습니다. 맨 아래는 늘 바닥 면적 기준 안내(AreaNote).
  */
 export function AreaSummary() {
   const { ui } = useStores()
@@ -56,6 +57,7 @@ export function AreaSummary() {
       ) : (
         <p className="tf-area__ok">경고 없음</p>
       )}
+      <AreaNote />
     </section>
   )
 }

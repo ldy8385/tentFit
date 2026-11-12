@@ -11,6 +11,7 @@ import { CANVAS_HOST_TEST_ID } from '../../app/testHook'
 import type { MobileSheet } from '../../store/ui'
 import { Board } from '../../view/canvas/Board'
 import { AreaDetail } from '../area/AreaDetail'
+import { AreaNote } from '../area/AreaNote'
 import { SummaryChip } from '../area/SummaryChip'
 import { WarningPanel } from '../area/WarningPanel'
 import { LibrarySheet } from '../library/LibrarySheet'
@@ -66,6 +67,7 @@ function SheetFor(p: { sheet: MobileSheet }): ReactNode {
       return (
         <BottomSheet title="면적 현황" onClose={() => patch('none')} testId="sheet-area">
           <AreaDetail />
+          <AreaNote />
         </BottomSheet>
       )
     case 'warnings':

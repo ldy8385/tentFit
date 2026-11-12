@@ -133,6 +133,14 @@
   font-size: 13px;
   color: var(--text-tertiary);
 }
+/* 바닥 면적 기준 안내(PC 면적 현황 맨 아래·모바일 면적 시트 아래) */
+.tf-area__note {
+  margin: var(--sp-2) 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  word-break: keep-all;
+}
 
 /* ── 면적 상세 ── */
 .tf-area-detail {
