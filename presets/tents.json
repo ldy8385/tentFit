@@ -90,6 +90,208 @@
         ],
         "color": "gray"
       }
+    },
+    {
+      "id": "backcountry/320-shelter",
+      "brand": "Backcountry",
+      "model": "320 Shelter",
+      "tent": {
+        "name": "320 Shelter",
+        "outerTemplate": { "kind": "rect", "w": 320, "h": 320 },
+        "inners": [],
+        "color": "brown"
+      }
+    },
+    {
+      "id": "backcountry/240-shelter",
+      "brand": "Backcountry",
+      "model": "240 Shelter",
+      "tent": {
+        "name": "240 Shelter",
+        "outerTemplate": { "kind": "rect", "w": 240, "h": 240 },
+        "inners": [],
+        "color": "brown"
+      }
+    },
+    {
+      "id": "backcountry/xanadu-1-5",
+      "brand": "Backcountry",
+      "model": "Xanadu 1.5",
+      "tent": {
+        "name": "Xanadu 1.5",
+        "outer": { "kind": "polygon", "points": [[-55, -112.5], [55, -112.5], [115, 0], [55, 112.5], [-55, 112.5], [-115, 0]] },
+        "inners": [
+          {
+            "id": "2b4c725b-ba3c-4d6c-8bc4-68073658eff3",
+            "name": "이너 1",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 95, "h": 210 },
+            "color": "brown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "backcountry/xanadu-2",
+      "brand": "Backcountry",
+      "model": "Xanadu 2",
+      "tent": {
+        "name": "Xanadu 2",
+        "outer": { "kind": "polygon", "points": [[-66, -119], [66, -119], [131, 0], [66, 119], [-66, 119], [-131, 0]] },
+        "inners": [
+          {
+            "id": "2b4c725b-ba3c-4d6c-8bc4-68073658eff3",
+            "name": "이너 1",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 125, "h": 218 },
+            "color": "brown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "backcountry/xanadu-2-5",
+      "brand": "Backcountry",
+      "model": "Xanadu 2.5",
+      "tent": {
+        "name": "Xanadu 2.5",
+        "outer": { "kind": "polygon", "points": [[-77.5, -120], [77.5, -120], [137.5, 0], [77.5, 120], [-77.5, 120], [-137.5, 0]] },
+        "inners": [
+          {
+            "id": "2b4c725b-ba3c-4d6c-8bc4-68073658eff3",
+            "name": "이너 1",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 142, "h": 225 },
+            "color": "brown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "starus/optima-dome-1-5-pro",
+      "brand": "Starus",
+      "model": "Optima Dome 1.5(pro)",
+      "tent": {
+        "name": "Optima Dome 1.5(pro)",
+        "outerTemplate": { "kind": "rect", "w": 110, "h": 220 },
+        "inners": []
+      }
+    },
+    {
+      "id": "hillman/bunker-dome",
+      "brand": "Hillman",
+      "model": "Bunker Dome",
+      "tent": {
+        "name": "Bunker Dome",
+        "outer": { "kind": "polygon", "points": [[-63.1, 152.2], [-142.1, 73.2], [-142.1, -68.8], [-63.1, -147.8], [78.9, -147.8], [157.9, -68.8], [157.9, 73.2], [78.9, 152.2]] },
+        "inners": [],
+        "color": "gray"
+      }
+    },
+    {
+      "id": "durston-gear/x-dome-1",
+      "brand": "Durston gear",
+      "model": "X-Dome 1",
+      "tent": {
+        "name": "X-Dome 1",
+        "outerTemplate": { "kind": "rect", "w": 225, "h": 145 },
+        "inners": [
+          {
+            "id": "f106fb83-4b44-48b2-b877-c111e3845580",
+            "name": "이너 1",
+            "shape": { "kind": "polygon", "points": [[-107.5, -67.5], [107.5, -67.5], [107.5, 7.5], [-107.5, 62.5]] },
+            "x": 0,
+            "y": 2.8,
+            "rotation": 0
+          }
+        ],
+        "color": "teal"
+      }
+    },
+    {
+      "id": "durston-gear/x-dome-2",
+      "brand": "Durston gear",
+      "model": "X-Dome 2",
+      "tent": {
+        "name": "X-Dome 2",
+        "outerTemplate": { "kind": "rect", "w": 220, "h": 200 },
+        "inners": [
+          {
+            "id": "f106fb83-4b44-48b2-b877-c111e3845580",
+            "name": "이너 1",
+            "shape": { "kind": "polygon", "points": [[-107.3, -62.9], [108.4, -123.2], [108.4, 13.8], [-107.3, 74.1]] },
+            "x": -0.8,
+            "y": 24.7,
+            "rotation": 0
+          }
+        ],
+        "color": "teal"
+      }
+    },
+    {
+      "id": "durston-gear/x-mid-1",
+      "brand": "Durston gear",
+      "model": "X-Mid 1",
+      "tent": {
+        "name": "X-Mid 1",
+        "outerTemplate": { "kind": "rect", "w": 254, "h": 165 },
+        "inners": [
+          {
+            "id": "dfb65bfe-09e9-483c-adf8-e74841c820cc",
+            "name": "이너 1",
+            "shape": { "kind": "polygon", "points": [[-194, 6.3], [33.8, -55.5], [33.8, 31.5], [-194, 93.3]] },
+            "x": 78.8,
+            "y": -19.3,
+            "rotation": 0
+          }
+        ],
+        "color": "teal"
+      }
+    },
+    {
+      "id": "durston-gear/x-mid-2",
+      "brand": "Durston gear",
+      "model": "X-Mid 2",
+      "tent": {
+        "name": "X-Mid 2",
+        "outerTemplate": { "kind": "rect", "w": 254, "h": 211 },
+        "inners": [
+          {
+            "id": "dfb65bfe-09e9-483c-adf8-e74841c820cc",
+            "name": "이너 1",
+            "shape": { "kind": "polygon", "points": [[-194, 6.3], [31.8, -55], [31.8, 83], [-194, 144.3]] },
+            "x": 78.8,
+            "y": -44.4,
+            "rotation": 0
+          }
+        ],
+        "color": "teal"
+      }
+    },
+    {
+      "id": "kolon/aerolite-x2",
+      "brand": "Kolon",
+      "model": "Aerolite X2",
+      "tent": {
+        "name": "내 텐트",
+        "outer": { "kind": "polygon", "points": [[132.5, -70], [132.5, 50], [-87.5, 60], [-132.5, 30], [-132.5, -50], [-87.5, -80]] },
+        "inners": [
+          {
+            "id": "c999ef5e-f7c4-468b-9886-e1b4f1436336",
+            "name": "이너 1",
+            "shape": { "kind": "polygon", "points": [[-55, -105], [55, -105], [65, 105], [-65, 105]] },
+            "x": 23.6,
+            "y": -10.2,
+            "rotation": 90
+          }
+        ]
+      }
     }
   ]
 }

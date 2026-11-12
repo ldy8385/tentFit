@@ -180,6 +180,60 @@
       "shape": { "kind": "polygon", "points": [[-12.1, -98.7], [13.1, -98.4], [32.9, -66.8], [17.4, 98.8], [-18.4, 98], [-32.9, -65.8]], "radii": [18, 18, 15, 19.6, 19.6, 15] },
       "color": "green",
       "countsArea": true
+    },
+    {
+      "id": "items/mat-mwd5igzy",
+      "name": "Chair Zero",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 52, "h": 50, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true
+    },
+    {
+      "id": "items/mat-mwd5jpxu",
+      "name": "Chair Zero Large",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 54, "h": 53, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true
+    },
+    {
+      "id": "items/table-mwd5u6hw",
+      "name": "Table Zero LT",
+      "brand": "Helinox",
+      "category": "TABLE",
+      "shape": { "kind": "rect", "w": 49.5, "h": 31 },
+      "color": "gray",
+      "countsArea": true
+    },
+    {
+      "id": "items/mat-mwd5vhou",
+      "name": "Cube Backpacker Table",
+      "brand": "Snowline",
+      "category": "TABLE",
+      "shape": { "kind": "rect", "w": 35, "h": 35 },
+      "color": "gray",
+      "countsArea": true
+    },
+    {
+      "id": "items/table-mwd5zw6d",
+      "name": "Ultra table Tetra",
+      "brand": "Life sports",
+      "category": "TABLE",
+      "shape": { "kind": "rect", "w": 47, "h": 33 },
+      "color": "gray",
+      "countsArea": true
+    },
+    {
+      "id": "items/table-mwd61d2q",
+      "name": "Ultra table Penta",
+      "brand": "Life sports",
+      "category": "TABLE",
+      "shape": { "kind": "rect", "w": 58, "h": 33 },
+      "color": "gray",
+      "countsArea": true
     }
   ]
 }
