@@ -62,6 +62,7 @@ import {
   type TentPreview,
   type TentSelection,
 } from './tentGesture'
+import { drawRotater, ROTATE_CURSOR } from './rotateHint'
 import { TentLayer } from './TentLayer'
 import { transformerConfig } from './transformerConfig'
 
@@ -1296,7 +1297,6 @@ export function Board(): JSX.Element {
   const single = attached.length === 1 ? attached[0] : undefined
   const cfg = transformerConfig({ count: attached.length, singleIsCircle: single?.shape.kind === 'circle' }, pointer)
   const anchorHit = cfg.anchorHitPx
-  const anchorSize = cfg.anchorSize
   const anchorStyle = useCallback(
     (anchor: Konva.Rect) => {
       anchor.hitFunc((ctx, shape) => {
@@ -1306,9 +1306,10 @@ export function Board(): JSX.Element {
         ctx.closePath()
         ctx.fillShape(shape)
       })
-      if (anchor.hasName('rotater')) anchor.cornerRadius(anchorSize / 2)
+      // 회전 점: 원 + 양옆 둥근 화살표 안내(2026-11-13)
+      if (anchor.hasName('rotater')) anchor.sceneFunc((ctx, shape) => drawRotater(ctx, shape, THEME['select'] as string))
     },
-    [anchorHit, anchorSize],
+    [anchorHit],
   )
 
   // 컨트롤러에 Konva·DOM 참조와 흐린 물건 목록을 알려 주고, 선택을 Transformer에 붙입니다.
@@ -1458,6 +1459,7 @@ export function Board(): JSX.Element {
             borderStroke={THEME['select']}
             borderStrokeWidth={1.5}
             rotateLineVisible={false}
+            rotateAnchorCursor={ROTATE_CURSOR}
             rotationSnaps={snapEnabled ? ROTATION_SNAPS : []}
             rotationSnapTolerance={3}
             flipEnabled={false}

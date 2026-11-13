@@ -2,6 +2,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import type { Item } from '../src/core/model'
 import { computeStats } from '../src/core/stats'
+import { ROTATE_CURSOR, ROTATE_HINT_RADIUS_PX, rotateHintArrows } from '../src/view/canvas/rotateHint'
+import { ANCHOR_SIZE_PX } from '../src/view/canvas/transformerConfig'
 import {
   BOX_ITEM,
   createItem,
@@ -187,6 +189,50 @@ test('배치 모드는 이동·회전만(2026-10-15): 가장자리를 끌어도 
   await page.mouse.click(at.x, at.y)
   await page.mouse.click(at.x, at.y)
   await expect(page.getByTestId('tent-maker').getByRole('heading', { name: '모양 편집' })).toBeVisible()
+})
+
+test('회전 손잡이 안내(2026-11-13): 회전 점 양옆에 둥근 화살표가 선택 색으로 그려지고, 마우스를 올리면 회전 커서', async ({ page }) => {
+  await addMatFromLibrary(page)
+  await nextFrames(page)
+  const arrows = rotateHintArrows(ANCHOR_SIZE_PX)
+  const c = ANCHOR_SIZE_PX / 2
+  const at = (angle: number): [number, number] => [c + ROTATE_HINT_RADIUS_PX * Math.cos(angle), c + ROTATE_HINT_RADIUS_PX * Math.sin(angle)]
+  // 화살표 호의 가운데 자리 2곳 + 화살표 사이 빈자리 2곳(회전 점 로컬 좌표)마다 Transformer 층 캔버스 3×3에서 가장 파란 정도(파랑 − 빨강)
+  const probe = await page.evaluate(
+    ({ samples }) => {
+      type Node = {
+        getAbsoluteTransform(): { point(p: { x: number; y: number }): { x: number; y: number } }
+        getLayer(): { getCanvas(): { getPixelRatio(): number; _canvas: HTMLCanvasElement } }
+      }
+      const stage = (window as unknown as { Konva: { stages: { findOne(s: string): Node | undefined; container(): HTMLElement }[] } }).Konva.stages[0]!
+      const r = stage.findOne('.rotater')
+      if (r === undefined) return null
+      const canvas = r.getLayer().getCanvas()
+      const ratio = canvas.getPixelRatio()
+      const ctx = canvas._canvas.getContext('2d')!
+      const center = r.getAbsoluteTransform().point({ x: 6, y: 6 })
+      const blues = samples.map(([x, y]) => {
+        const p = r.getAbsoluteTransform().point({ x, y })
+        const d = ctx.getImageData(Math.round(p.x * ratio) - 1, Math.round(p.y * ratio) - 1, 3, 3).data
+        let best = 0
+        for (let i = 0; i < d.length; i += 4) if ((d[i + 3] as number) > 0) best = Math.max(best, (d[i + 2] as number) - (d[i] as number))
+        return best
+      })
+      const rect = stage.container().getBoundingClientRect()
+      return { blues, center: { x: rect.left + center.x, y: rect.top + center.y } }
+    },
+    { samples: [...arrows.map((a) => at((a.from + a.to) / 2)), ...arrows.map((a) => at(a.to + Math.PI / 4))] },
+  )
+  expect(probe).not.toBeNull()
+  const [arrow1, arrow2, gap1, gap2] = probe!.blues
+  expect(arrow1).toBeGreaterThan(100)
+  expect(arrow2).toBeGreaterThan(100)
+  expect(gap1).toBeLessThan(30)
+  expect(gap2).toBeLessThan(30)
+  await page.mouse.move(probe!.center.x, probe!.center.y)
+  await expect
+    .poll(() => page.evaluate(() => (document.querySelector('.konvajs-content') as HTMLElement).style.cursor))
+    .toBe(ROTATE_CURSOR)
 })
 
 test('리뷰 회귀: 새 도형 폼의 입력칸·스위치·select에서 Enter를 눌러도 물건이 생기지 않고, 입력칸은 다음 칸으로 간다', async ({ page }) => {
