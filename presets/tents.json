@@ -85,7 +85,8 @@
             "shape": { "kind": "polygon", "points": [[-70.3, -71.1], [94.7, -71.1], [124.4, 29.1], [-100.6, 29.1]] },
             "x": -95.3,
             "y": 11.9,
-            "rotation": 270
+            "rotation": 270,
+            "color": "brown"
           }
         ],
         "color": "gray"
@@ -291,6 +292,50 @@
             "rotation": 90
           }
         ]
+      }
+    },
+    {
+      "id": "montbell/mighty-dome-2",
+      "brand": "Montbell",
+      "model": "Mighty Dome 2",
+      "tent": {
+        "name": "Mighty Dome 2",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 130 },
+        "inners": [],
+        "color": "#ffd500"
+      }
+    },
+    {
+      "id": "montbell/mighty-dome-1",
+      "brand": "Montbell",
+      "model": "Mighty Dome 1",
+      "tent": {
+        "name": "Mighty Dome 1",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 90 },
+        "inners": [],
+        "color": "#ffd500"
+      }
+    },
+    {
+      "id": "montbell/ul-dome-2",
+      "brand": "Montbell",
+      "model": "UL Dome 2",
+      "tent": {
+        "name": "UL Dome 2",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 130 },
+        "inners": [],
+        "color": "#ffd500"
+      }
+    },
+    {
+      "id": "montbell/ul-dome-1",
+      "brand": "Montbell",
+      "model": "UL Dome 1",
+      "tent": {
+        "name": "UL Dome 1",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 90 },
+        "inners": [],
+        "color": "#ffd500"
       }
     }
   ]
