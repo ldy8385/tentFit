@@ -4,7 +4,9 @@
 // - IndexedDB를 못 쓰면(사생활 보호·차단) 메모리로만 동작하고 상태를 'unavailable'로 알립니다(§9.6).
 // - 전체 백업(내보내기 파일 §5.6)과 가져오기(§9.5: 전부 반영 또는 아무것도 안 함, 겹치는 id는 새 id·「(가져옴)」).
 // - 내 도형(myItems, 2026-10-15): 물건을 이 브라우저의 라이브러리 「내 도형」으로. 배치 지우기도 여기서.
-// 아직 없는 것: 여러 창 알림(BroadcastChannel), persist 요청, 백업 권유 배너.
+// - 내 텐트·내 도형은 쓸 때마다 저장소의 최신 목록을 읽어 이번 변경(추가·삭제)만 얹습니다(다른 탭이 그사이 저장한 것을 덮지 않게, 전체 점검 2026-11-30).
+//   같은 배치를 두 탭에서 고치면 마지막에 저장한 쪽이 이깁니다(§9.1).
+// 아직 없는 것: 여러 창 알림(BroadcastChannel — 다른 탭 변경은 다음 저장·새로 고침 때 보임), persist 요청, 백업 권유 배너.
 import { useSyncExternalStore } from 'react'
 import { migrateExportFile, migrateLayout, migrateMyItems, migrateMyTents } from '../../core/migrate'
 import { newId, SCHEMA_VERSION, type ExportFile, type Item, type ItemPreset, type Layout, type Shape, type Tent, type TentPreset } from '../../core/model'
@@ -32,6 +34,79 @@ let timer: ReturnType<typeof setTimeout> | null = null
 let writing: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
 let unbind: (() => void) | null = null
+
+/** 내 텐트·내 도형 목록 변경. 같은 변경을 여러 번 얹어도 결과가 같아야 합니다(id 기준 추가·삭제) */
+type ListOp<T> = (current: T[]) => T[]
+/** 아직 저장소에 반영되지 않은 변경(반영되면 저장소 결과 위에 남은 것만 다시 얹어 화면 목록을 맞춤) */
+const tentOps: Array<ListOp<TentPreset>> = []
+const itemOps: Array<ListOp<ItemPreset>> = []
+
+function addIfAbsent<T extends { id: string }>(add: readonly T[]): ListOp<T> {
+  return (current) => [...current, ...add.filter((a) => !current.some((c) => c.id === a.id))]
+}
+
+function removeId<T extends { id: string }>(id: string): ListOp<T> {
+  return (current) => current.filter((c) => c.id !== id)
+}
+
+/** 저장소 값을 목록으로. 없으면 빈 목록, 읽지 못하면(형식이 다름) 이 탭의 목록 */
+function storedList<T>(raw: unknown, migrate: (raw: unknown) => T[], fallback: T[]): T[] {
+  try {
+    return migrate(raw)
+  } catch {
+    return fallback
+  }
+}
+
+function dropOp<T>(ops: Array<ListOp<T>>, op: ListOp<T> | undefined): void {
+  if (op === undefined) return
+  const i = ops.indexOf(op)
+  if (i >= 0) ops.splice(i, 1)
+}
+
+/**
+ * 내 텐트·내 도형을 바꿉니다. 화면 목록에는 바로 얹고, 저장소에는 한 트랜잭션에서 최신 목록을 읽어 얹어 씁니다(sets도 같이).
+ * 저장소가 없으면 메모리로만.
+ */
+async function commitLists(change: { tents?: ListOp<TentPreset>; items?: ListOp<ItemPreset>; sets?: Array<[string, unknown]> }): Promise<void> {
+  const { tents, items } = change
+  const sets = change.sets ?? []
+  if (tents !== undefined) myTents = tents(myTents)
+  if (items !== undefined) myItems = items(myItems)
+  notify()
+  if (kv === null) return
+  const target = kv
+  if (tents !== undefined) tentOps.push(tents)
+  if (items !== undefined) itemOps.push(items)
+  const keys = [...(tents !== undefined ? ['myTents'] : []), ...(items !== undefined ? ['myItems'] : [])]
+  writing = writing
+    .then(async () => {
+      const saved: { tents?: TentPreset[]; items?: ItemPreset[] } = {}
+      try {
+        await target.update(keys, (current) => {
+          const out: Array<[string, unknown]> = [...sets]
+          if (tents !== undefined) {
+            saved.tents = tents(storedList(current[0], migrateMyTents, myTents))
+            out.push(['myTents', { schemaVersion: SCHEMA_VERSION, items: saved.tents }])
+          }
+          if (items !== undefined) {
+            saved.items = items(storedList(current[tents !== undefined ? 1 : 0], migrateMyItems, myItems))
+            out.push(['myItems', { schemaVersion: SCHEMA_VERSION, items: saved.items }])
+          }
+          return out
+        })
+      } finally {
+        dropOp(tentOps, tents)
+        dropOp(itemOps, items)
+      }
+      // 저장소 결과(다른 탭 것 포함) 위에 아직 남은 변경을 얹어 화면 목록을 맞춤
+      if (saved.tents !== undefined) myTents = tentOps.reduce((l, op) => op(l), saved.tents)
+      if (saved.items !== undefined) myItems = itemOps.reduce((l, op) => op(l), saved.items)
+      notify()
+    })
+    .catch(fail)
+  return writing
+}
 
 function notify(): void {
   for (const l of listeners) l()
@@ -186,12 +261,6 @@ export function useMyTents(): TentPreset[] {
   return useSyncExternalStore(subscribe, listMyTents, listMyTents)
 }
 
-async function writeMyTents(next: TentPreset[]): Promise<void> {
-  myTents = next
-  notify()
-  await write([['myTents', { schemaVersion: SCHEMA_VERSION, items: next }]])
-}
-
 /** 지금 텐트를 내 텐트로(새 id, 이름이 겹치면 번호). 만든 프리셋을 돌려줍니다. */
 export async function saveMyTent(tent: Tent): Promise<TentPreset> {
   const model = uniqueName(
@@ -199,12 +268,12 @@ export async function saveMyTent(tent: Tent): Promise<TentPreset> {
     tent.name.trim() === '' ? '내 텐트' : tent.name.trim(),
   )
   const preset: TentPreset = { id: `my/${newId()}`, model, tent: { ...structuredClone(tent), name: model } }
-  await writeMyTents([...myTents, preset])
+  await commitLists({ tents: addIfAbsent([preset]) })
   return preset
 }
 
 export async function deleteMyTent(id: string): Promise<void> {
-  await writeMyTents(myTents.filter((t) => t.id !== id))
+  await commitLists({ tents: removeId(id) })
 }
 
 // ── 배치 지우기 ──────────────────────────────────────────────────
@@ -247,12 +316,6 @@ export function useMyItems(): ItemPreset[] {
   return useSyncExternalStore(subscribe, listMyItems, listMyItems)
 }
 
-async function writeMyItems(next: ItemPreset[]): Promise<void> {
-  myItems = next
-  notify()
-  await write([['myItems', { schemaVersion: SCHEMA_VERSION, items: next }]])
-}
-
 /** 다각형은 바운딩 박스 가운데가 원점이 되게(반지름 유지) */
 function centered(shape: Shape): Shape {
   if (shape.kind !== 'polygon') return structuredClone(shape)
@@ -266,12 +329,12 @@ export async function saveMyItem(item: Item): Promise<ItemPreset> {
     item.name.trim() === '' ? '내 도형' : item.name.trim(),
   )
   const preset: ItemPreset = { id: `my/${newId()}`, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
-  await writeMyItems([...myItems, preset])
+  await commitLists({ items: addIfAbsent([preset]) })
   return preset
 }
 
 export async function deleteMyItem(id: string): Promise<void> {
-  await writeMyItems(myItems.filter((p) => p.id !== id))
+  await commitLists({ items: removeId(id) })
 }
 
 /** 내 도형인지(id가 my/로 시작) */
@@ -312,25 +375,24 @@ export async function importBackup(raw: unknown): Promise<ImportResult> {
     names.push(l.name)
     putMemoryLayout(l)
   }
+  // 겹치는 id·이름은 이 탭 목록 기준으로 한 번만 정하고, 저장소에는 최신 목록 뒤에 붙입니다(배치와 한 트랜잭션)
   const tents = [...myTents]
+  const addTents: TentPreset[] = []
   for (const t of file.myTents) {
     const clash = tents.some((x) => x.id === t.id)
-    tents.push(clash ? { ...t, id: `my/${newId()}`, model: uniqueName(tents.map((x) => x.model), `${t.model}${IMPORTED}`) } : t)
+    const add = clash ? { ...t, id: `my/${newId()}`, model: uniqueName(tents.map((x) => x.model), `${t.model}${IMPORTED}`) } : t
+    tents.push(add)
+    addTents.push(add)
   }
-  myTents = tents
   const items = [...myItems]
+  const addItems: ItemPreset[] = []
   for (const p of file.myItems) {
     const clash = items.some((x) => x.id === p.id)
-    items.push(clash ? { ...p, id: `my/${newId()}`, name: uniqueName(items.map((x) => x.name), `${p.name}${IMPORTED}`) } : p)
+    const add = clash ? { ...p, id: `my/${newId()}`, name: uniqueName(items.map((x) => x.name), `${p.name}${IMPORTED}`) } : p
+    items.push(add)
+    addItems.push(add)
   }
-  myItems = items
-  notify()
-  await write([
-    ...layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]),
-    ['myTents', { schemaVersion: SCHEMA_VERSION, items: tents }],
-    ['myItems', { schemaVersion: SCHEMA_VERSION, items }],
-  ])
-  await writing
+  await commitLists({ tents: addIfAbsent(addTents), items: addIfAbsent(addItems), sets: layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]) })
   return { ok: true, layouts: layouts.length, myTents: file.myTents.length }
 }
 
@@ -343,6 +405,8 @@ export function resetStorageForTest(): void {
   restoredLast = null
   myTents = []
   myItems = []
+  tentOps.length = 0
+  itemOps.length = 0
   pendingLayouts.clear()
   pendingLast = undefined
   writing = Promise.resolve()

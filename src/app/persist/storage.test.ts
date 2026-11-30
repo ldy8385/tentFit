@@ -159,3 +159,56 @@ describe('배치 지우기·내 도형(2026-10-15)', () => {
     expect(listMyItems().map((p) => p.name)).toEqual(['내 매트 2'])
   })
 })
+
+describe('여러 탭(전체 점검 2026-11-30): 내 텐트·내 도형은 저장소의 최신 목록에 이번 변경만 얹어 씀', () => {
+  const OTHER_TENT = { id: 'my/other', model: '다른 탭 텐트', tent: { ...TENT, name: '다른 탭 텐트' } }
+  const OTHER_ITEM = { id: 'my/other-item', name: '다른 탭 도형', category: 'MAT' as const, shape: { kind: 'rect' as const, w: 100, h: 50 }, color: 'blue' as const, countsArea: true }
+
+  it('다른 탭이 그사이 저장한 내 텐트를 지우지 않고, 이 탭 목록에도 보인다', async () => {
+    const kv = memoryKv()
+    await initStorage(kv)
+    // 다른 탭이 이 탭이 시작한 뒤에 저장
+    kv.data.set('myTents', { schemaVersion: 1, items: [OTHER_TENT] })
+    const mine = await saveMyTent({ ...TENT, name: '이 탭 텐트' })
+    const stored = (kv.data.get('myTents') as { items: Array<{ id: string }> }).items.map((t) => t.id)
+    expect(stored).toEqual(['my/other', mine.id])
+    expect(listMyTents().map((t) => t.id)).toEqual(['my/other', mine.id])
+    // 이 탭에서 자기 것을 지워도 다른 탭 것은 남음
+    await deleteMyTent(mine.id)
+    expect((kv.data.get('myTents') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other'])
+  })
+
+  it('다른 탭이 그사이 저장한 내 도형을 지우지 않는다', async () => {
+    const kv = memoryKv()
+    await initStorage(kv)
+    kv.data.set('myItems', { schemaVersion: 1, items: [OTHER_ITEM] })
+    const mine = await saveMyItem({ id: 'i1', name: '이 탭 도형', shape: { kind: 'rect', w: 80, h: 40 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'CHAIR', countsArea: true })
+    expect((kv.data.get('myItems') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other-item', mine.id])
+    expect(listMyItems().map((t) => t.id)).toEqual(['my/other-item', mine.id])
+    await deleteMyItem(mine.id)
+    expect((kv.data.get('myItems') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other-item'])
+  })
+
+  it('가져오기도 다른 탭이 그사이 저장한 내 텐트·내 도형 뒤에 붙인다', async () => {
+    const kv = memoryKv()
+    await initStorage(kv)
+    kv.data.set('myTents', { schemaVersion: 1, items: [OTHER_TENT] })
+    kv.data.set('myItems', { schemaVersion: 1, items: [OTHER_ITEM] })
+    const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [{ id: 'my/f', model: '파일 텐트', tent: TENT }], myItems: [] }
+    expect((await importBackup(file)).ok).toBe(true)
+    expect((kv.data.get('myTents') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other', 'my/f'])
+    expect((kv.data.get('myItems') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other-item'])
+    expect(kv.data.has('layout:imp')).toBe(true)
+  })
+
+  it('연달아 저장해도(앞 저장이 끝나기 전) 둘 다 남고 목록이 잠깐 비지 않는다', async () => {
+    const kv = memoryKv()
+    await initStorage(kv)
+    const a = saveMyTent({ ...TENT, name: 'A' })
+    const b = saveMyTent({ ...TENT, name: 'B' })
+    expect(listMyTents().map((t) => t.model)).toEqual(['A', 'B'])
+    await Promise.all([a, b])
+    expect(listMyTents().map((t) => t.model)).toEqual(['A', 'B'])
+    expect((kv.data.get('myTents') as { items: Array<{ model: string }> }).items.map((t) => t.model)).toEqual(['A', 'B'])
+  })
+})

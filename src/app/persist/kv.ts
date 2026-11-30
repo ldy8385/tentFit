@@ -7,6 +7,11 @@ export interface Kv {
   /** 한 번(한 트랜잭션)에 씀 */
   setMany(entries: Array<[string, unknown]>): Promise<void>
   delMany(keys: string[]): Promise<void>
+  /**
+   * 한 트랜잭션에서 keys의 지금 값을 읽어 fn이 돌려준 [키, 값]들을 씁니다(읽고 고쳐 쓰기).
+   * 여러 탭이 같은 키를 고쳐도 쓰기 트랜잭션은 차례로 돌아서, 그사이 다른 탭이 쓴 것을 덮지 않습니다.
+   */
+  update(keys: string[], fn: (current: unknown[]) => Array<[string, unknown]>): Promise<void>
 }
 
 const DB_NAME = 'tentfit'
@@ -58,6 +63,21 @@ export async function openIdbKv(): Promise<Kv | null> {
       for (const k of keys) store.delete(k)
       await done(tx)
     },
+    async update(keys, fn) {
+      const tx = db.transaction(STORE, 'readwrite')
+      const store = tx.objectStore(STORE)
+      const finished = done(tx)
+      try {
+        // 읽기 성공 이벤트의 마이크로태스크 안에서 바로 쓰기를 넣어 같은 트랜잭션에 머뭅니다
+        const current = await Promise.all(keys.map((k) => req(store.get(k))))
+        for (const [k, v] of fn(current)) store.put(v, k)
+      } catch (e) {
+        tx.abort()
+        await finished.catch(() => undefined)
+        throw e
+      }
+      await finished
+    },
   }
 }
 
@@ -72,6 +92,10 @@ export function memoryKv(initial: Array<[string, unknown]> = []): Kv & { data: M
     },
     delMany: async (keys) => {
       for (const k of keys) data.delete(k)
+    },
+    update: async (keys, fn) => {
+      const current = keys.map((k) => (data.has(k) ? structuredClone(data.get(k)) : undefined))
+      for (const [k, v] of fn(current)) data.set(k, structuredClone(v))
     },
   }
 }

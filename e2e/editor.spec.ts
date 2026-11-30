@@ -367,6 +367,23 @@ test.describe('브라우저 저장', () => {
     await expect(mine.getByRole('button', { name: /지우기$/ })).toHaveCount(1)
   })
 
+  test('탭 두 개에서 각각 [내 텐트로 저장]해도 둘 다 남는다(먼저 저장한 탭 것을 덮지 않음, 전체 점검 2026-11-30)', async ({ page, context }) => {
+    await page.waitForTimeout(1300) // 배치 자동 저장 → 두 번째 탭이 같은 배치를 엶
+    const page2 = await context.newPage()
+    await page2.goto(page.url())
+    await waitReady(page2)
+    // 두 탭 모두 내 텐트가 비어 있을 때 연 상태에서 차례로 저장
+    for (const p of [page, page2]) {
+      await p.getByRole('radio', { name: '텐트 편집', exact: true }).click()
+      await p.getByRole('button', { name: '내 텐트로 저장' }).click()
+      await expect(p.getByText(/내 텐트에 「.+」로 저장했어요/)).toBeVisible()
+    }
+    await page2.close()
+    await page.goto('/#/pick')
+    await page.reload()
+    await expect(page.locator('[data-section="mine"]').getByRole('button', { name: /지우기$/ })).toHaveCount(2)
+  })
+
   test('전체 백업 내려받기 → 파일 불러오기: 배치가 「(가져옴)」으로 하나 더', async ({ page }) => {
     await createItem(page, MAT_ITEM)
     const name = (await getDoc(page)).layout.name
