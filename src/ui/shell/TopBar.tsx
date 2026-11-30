@@ -28,16 +28,17 @@ export const MODE_TOGGLE_LABEL = '편집 모드'
 export function TopBar() {
   const stores = useStores()
   // 그리는 중에는 문서 실행 취소·다시 실행을 끕니다(점 되돌리기는 그리기 버튼·Ctrl/⌘+Z, 판단 Q5).
+  // 측정 중에도 끕니다(§4.3 — 측정선이 바뀐 대상을 가리키지 않게, 단축키와 같은 규칙).
   const drawing = useUi((s) => s.drawing !== null)
-  const canUndo = useDoc((s) => s.canUndo) && !drawing
-  const canRedo = useDoc((s) => s.canRedo) && !drawing
+  const measuring = useUi((s) => s.measuring)
+  const canUndo = useDoc((s) => s.canUndo) && !drawing && !measuring
+  const canRedo = useDoc((s) => s.canRedo) && !drawing && !measuring
   const gridVisible = useUi((s) => s.gridVisible)
   const snapEnabled = useUi((s) => s.snapEnabled)
   const guidesVisible = useUi((s) => s.guidesVisible)
   const segmentDims = useUi((s) => s.segmentDims)
   const selectToggle = useUi((s) => s.selectToggle)
   const mode = useUi((s) => s.mode)
-  const measuring = useUi((s) => s.measuring)
   const coarse = useCoarsePointer()
   const enabled = tentControlsEnabled({ measuring })
 

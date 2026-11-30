@@ -1,7 +1,7 @@
 // 화면 스토어(스펙 §7·§8). 실행 취소 대상이 아닌 화면 상태: 모드, 선택, 텐트 편집 대상, 보기, 패널·시트, 토스트.
 // 같은 값으로 바꾸는 호출은 상태를 바꾸지 않습니다(구독자에게 알리지 않음).
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { MeasureTarget } from '../core/measure'
+import { targetAlive, type MeasureTarget } from '../core/measure'
 import type { Layout, Pt } from '../core/model'
 import { targetWorldRing, type TentTarget } from '../core/ops/tent'
 import { validGridStep } from '../core/snap'
@@ -101,6 +101,8 @@ export type UiState = {
   selectTentTarget(target: TentTarget | null, vertexIndex?: number | null): void
   /** 없는 이너면 대상·꼭짓점 해제, 꼭짓점 번호가 고리 길이 이상이거나 원이면 vertexIndex null */
   pruneTentTarget(layout: Layout): void
+  /** 대상이 사라진 잰 것·첫 대상을 지웁니다(측정 중 실행 취소·불러오기). 그대로면 알리지 않음 */
+  pruneMeasurements(layout: Layout): void
   /** 그리기 시작: 점 0개, 꼭짓점 선택 해제, 대상 = 새 이너면 없음·외곽/이너 다시 그리기면 그 대상(외곽 없음이면 없음). 한 번에 바꿉니다 */
   startDrawing(goal: DrawGoal): void
   /** 그리는 중일 때만 점 목록을 바꿉니다 */
@@ -325,6 +327,13 @@ export function createUiStore(
           ...(dropDrawing ? { drawing: null } : {}),
           ...(changed && s.polygonFocus !== null ? { polygonFocus: null } : {}),
         })
+      },
+      pruneMeasurements(layout) {
+        const s = get()
+        const measurements = s.measurements.filter((m) => targetAlive(layout, m.a) && targetAlive(layout, m.b))
+        const firstAlive = s.measureFirst === null || targetAlive(layout, s.measureFirst.target)
+        if (measurements.length === s.measurements.length && firstAlive) return
+        set({ measurements, measureFirst: firstAlive ? s.measureFirst : null })
       },
       pruneTentTarget(layout) {
         const s = get()

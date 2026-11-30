@@ -58,6 +58,24 @@ describe('TopBar', () => {
     expect(stores.doc.getState().layout.items).toHaveLength(1)
   })
 
+  it('측정 중에는 실행 취소·다시 실행 버튼이 꺼진다(§4.3, 흰 화면 회귀)', () => {
+    const stores = renderBar('desktop')
+    const undo = screen.getByRole('button', { name: '실행 취소' }) as HTMLButtonElement
+    const redo = screen.getByRole('button', { name: '다시 실행' }) as HTMLButtonElement
+    addMat(stores)
+    act(() => stores.ui.getState().patch({ measuring: true }))
+    expect(undo.disabled).toBe(true)
+    act(() => stores.ui.getState().patch({ measuring: false }))
+    expect(undo.disabled).toBe(false)
+    act(() => {
+      stores.doc.getState().undo()
+    })
+    act(() => stores.ui.getState().patch({ measuring: true }))
+    expect(redo.disabled).toBe(true)
+    act(() => stores.ui.getState().patch({ measuring: false }))
+    expect(redo.disabled).toBe(false)
+  })
+
   it('배치 이름을 고치고 Enter하면 rename되고, 실행 취소 기록에는 남지 않는다', () => {
     const stores = renderBar('desktop')
     const input = screen.getByLabelText('배치 이름') as HTMLInputElement
@@ -216,6 +234,22 @@ describe('TopBar — 모드 토글(스펙 §4.1·§4.3)', () => {
 })
 
 describe('MobileTopBar', () => {
+  it('측정 중에는 실행 취소 버튼과 메뉴의 다시 실행이 꺼진다(§4.3, 흰 화면 회귀)', () => {
+    const stores = renderBar('mobile')
+    const bar = screen.getByTestId('mobile-top-bar')
+    const undo = within(bar).getByRole('button', { name: '실행 취소' }) as HTMLButtonElement
+    addMat(stores)
+    addMat(stores)
+    act(() => {
+      stores.doc.getState().undo()
+    })
+    act(() => stores.ui.getState().patch({ measuring: true }))
+    expect(stores.doc.getState().canUndo && stores.doc.getState().canRedo).toBe(true)
+    expect(undo.disabled).toBe(true)
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    expect((screen.getByRole('menuitem', { name: '다시 실행' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
   it('☰ 메뉴·배치 이름·실행 취소가 있고, 메뉴에 다시 실행·격자 보이기·맞춤 보기가 있다', () => {
     const stores = renderBar('mobile')
     const bar = screen.getByTestId('mobile-top-bar')

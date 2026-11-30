@@ -422,6 +422,28 @@ describe('pruneTentTarget(Review Focus 3)', () => {
   })
 })
 
+describe('pruneMeasurements(측정 중 실행 취소·불러오기 흰 화면 회귀)', () => {
+  it('대상이 사라진 잰 것과 첫 대상을 지우고, 그대로면 상태를 바꾸지 않는다', () => {
+    const ui = createUiStore()
+    const layout = tentLayout([inner('in1', { kind: 'rect', w: 100, h: 100 })])
+    ui.getState().patch({
+      measuring: true,
+      measurements: [
+        { id: 1, a: { kind: 'item', id: 'gone' }, b: { kind: 'wall', wall: 'outer', edge: 0 } },
+        { id: 2, a: { kind: 'point', p: [0, 0] }, b: { kind: 'wall', wall: 'in1', edge: 2 } },
+        { id: 3, a: { kind: 'point', p: [0, 0] }, b: { kind: 'wall', wall: 'outer', edge: 9 } },
+      ],
+      measureFirst: { target: { kind: 'wall', wall: 'nope', edge: 0 }, at: [0, 0] },
+    })
+    ui.getState().pruneMeasurements(layout)
+    expect(ui.getState().measurements.map((m) => m.id)).toEqual([2])
+    expect(ui.getState().measureFirst).toBeNull()
+    const before = ui.getState()
+    ui.getState().pruneMeasurements(layout)
+    expect(ui.getState()).toBe(before)
+  })
+})
+
 describe('토스트', () => {
   it('showToast는 부를 때마다 id를 1씩 올린다(같은 문구도 새 토스트)', () => {
     const ui = createUiStore()

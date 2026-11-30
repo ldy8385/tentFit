@@ -13,16 +13,16 @@ import './shell.css'
 
 export function MobileTopBar() {
   const stores = useStores()
-  // 그리는 중에는 문서 실행 취소·다시 실행을 끕니다(판단 Q5).
+  // 그리는 중·측정 중에는 문서 실행 취소·다시 실행을 끕니다(판단 Q5, §4.3).
   const drawing = useUi((s) => s.drawing !== null)
-  const canUndo = useDoc((s) => s.canUndo) && !drawing
-  const canRedo = useDoc((s) => s.canRedo) && !drawing
+  const measuring = useUi((s) => s.measuring)
+  const canUndo = useDoc((s) => s.canUndo) && !drawing && !measuring
+  const canRedo = useDoc((s) => s.canRedo) && !drawing && !measuring
   const gridVisible = useUi((s) => s.gridVisible)
   const gridStep = useUi((s) => s.gridStep)
   const snapEnabled = useUi((s) => s.snapEnabled)
   const guidesVisible = useUi((s) => s.guidesVisible)
   const segmentDims = useUi((s) => s.segmentDims)
-  const measuring = useUi((s) => s.measuring)
 
   return (
     <header className="shell-mtopbar" data-testid="mobile-top-bar">

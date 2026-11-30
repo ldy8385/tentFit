@@ -213,6 +213,20 @@ describe('createStores — 실행 취소 뒤 텐트 편집 대상 정리(Review 
   })
 })
 
+describe('createStores — 문서가 바뀌면 대상이 사라진 잰 것 정리(흰 화면 회귀)', () => {
+  it('측정한 물건 추가를 실행 취소하면 그 측정이 빠진다', () => {
+    const stores = createStores(tunnelLayout())
+    stores.doc.getState().commit((d) => addItem(d, mat('m1', -200)))
+    stores.ui.getState().patch({
+      measuring: true,
+      measurements: [{ id: 1, a: { kind: 'item', id: 'm1' }, b: { kind: 'wall', wall: 'outer', edge: 0 } }],
+    })
+    expect(stores.doc.getState().undo()).toBe(true)
+    expect(stores.ui.getState().measurements).toEqual([])
+    expect(stores.ui.getState().measuring).toBe(true)
+  })
+})
+
 describe('useZones·useStats', () => {
   it('물건을 옮기면 통계가 바뀌고 구역은 같은 객체로 남는다', () => {
     const stores = createStores(tunnelLayout())

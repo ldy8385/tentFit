@@ -133,6 +133,14 @@ function wallEdgeGeos(layout: Layout, wall: string): Geo[] {
   return ring.map((a, i): Geo => ({ t: 'seg', a: copy(a), b: copy(ring[(i + 1) % ring.length]) }))
 }
 
+/** 대상이 이 배치에 아직 있는지(자유 점은 늘 있음). 실행 취소·불러오기로 물건·이너·변이 사라진 잰 것을 지우는 데 씁니다 */
+export function targetAlive(layout: Layout, target: MeasureTarget): boolean {
+  if (target.kind === 'point') return true
+  if (target.kind === 'item') return layout.items.some((x) => x.id === target.id)
+  if (target.wall !== 'outer' && !layout.tent.inners.some((x) => x.id === target.wall)) return false
+  return Number.isInteger(target.edge) && target.edge >= 0 && target.edge < wallEdgeGeos(layout, target.wall).length
+}
+
 function resolve(layout: Layout, target: MeasureTarget): Geo {
   if (target.kind === 'point') return { t: 'pt', p: copy(target.p) }
   if (target.kind === 'item') {

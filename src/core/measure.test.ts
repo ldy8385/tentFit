@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { outerRing, pointInRing, worldRing } from './geom'
-import { measure, pickTarget, pointSegment, ringToRing, segmentSegment, type MeasureTarget } from './measure'
+import { measure, pickTarget, pointSegment, ringToRing, segmentSegment, targetAlive, type MeasureTarget } from './measure'
 import { createLayout, type Item, type Layout, type Pt, type Shape, type Tent } from './model'
 
 // ── 테스트 도우미 ──────────────────────────────────────────────────────
@@ -299,6 +299,24 @@ describe('measure', () => {
     // 원 벽은 변 0 하나뿐
     const bell = layoutOf([], { name: '벨', outer: { kind: 'circle', d: 400 }, inners: [] })
     expect(() => measure(bell, { kind: 'point', p: [0, 0] }, { kind: 'wall', wall: 'outer', edge: 1 })).toThrow()
+  })
+})
+
+// ── targetAlive ───────────────────────────────────────────────────────
+describe('targetAlive — 실행 취소·불러오기 뒤 잰 것 정리용', () => {
+  it('있는 물건·이너·범위 안 변·자유 점이면 true, 없거나 범위 밖이면 false', () => {
+    const layout = layoutOf([item('m1', MAT, 0, 0)])
+    expect(targetAlive(layout, { kind: 'point', p: [0, 0] })).toBe(true)
+    expect(targetAlive(layout, { kind: 'item', id: 'm1' })).toBe(true)
+    expect(targetAlive(layout, { kind: 'item', id: 'gone' })).toBe(false)
+    expect(targetAlive(layout, { kind: 'wall', wall: 'outer', edge: 3 })).toBe(true)
+    expect(targetAlive(layout, { kind: 'wall', wall: 'outer', edge: 4 })).toBe(false)
+    expect(targetAlive(layout, { kind: 'wall', wall: 'outer', edge: 1.5 })).toBe(false)
+    expect(targetAlive(layout, { kind: 'wall', wall: 'in1', edge: 0 })).toBe(true)
+    expect(targetAlive(layout, { kind: 'wall', wall: 'gone', edge: 0 })).toBe(false)
+    const bell = layoutOf([], { name: '벨', outer: { kind: 'circle', d: 400 }, inners: [] })
+    expect(targetAlive(bell, { kind: 'wall', wall: 'outer', edge: 0 })).toBe(true)
+    expect(targetAlive(bell, { kind: 'wall', wall: 'outer', edge: 1 })).toBe(false)
   })
 })
 
