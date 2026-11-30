@@ -261,6 +261,34 @@ describe('실행 취소 기록 범위 — tent·items·groups만(§8)', () => {
   })
 })
 
+describe('텐트와 함께 바꾼 출처 프리셋(전체 점검 2026-11-30)', () => {
+  it('tent·items·groups 변경과 같은 커밋의 sourcePresetId는 그 칸에 함께 기록해 되돌리고 다시 적용한다', () => {
+    const { doc } = setup()
+    s(doc).setSourcePresetId('brand/a')
+    s(doc).commit((d) => {
+      moveItems(d, ['a'], 10, 0)
+      d.sourcePresetId = 'brand/b'
+    })
+    expect(s(doc).undo()).toBe(true)
+    expect(xOf(doc)).toBe(0)
+    expect(s(doc).layout.sourcePresetId).toBe('brand/a')
+    expect(s(doc).redo()).toBe(true)
+    expect(xOf(doc)).toBe(10)
+    expect(s(doc).layout.sourcePresetId).toBe('brand/b')
+  })
+
+  it('지웠던 출처도 되돌린다(직접 만든 텐트로 바꾼 뒤 실행 취소)', () => {
+    const { doc } = setup()
+    s(doc).setSourcePresetId('brand/a')
+    s(doc).commit((d) => {
+      moveItems(d, ['a'], 10, 0)
+      delete d.sourcePresetId
+    })
+    expect(s(doc).undo()).toBe(true)
+    expect(s(doc).layout.sourcePresetId).toBe('brand/a')
+  })
+})
+
 describe('제스처 중 실행 취소 무시(§8 예외 처리)', () => {
   it('beginGesture ~ endGesture 사이의 undo·redo는 false이고 배치를 바꾸지 않는다', () => {
     const { doc } = setup()

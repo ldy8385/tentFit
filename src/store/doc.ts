@@ -1,6 +1,7 @@
 // 문서 스토어(스펙 §7·§8). 배치(Layout)의 유일한 원본이고, immer 패치로 실행 취소·다시 실행을 기록합니다.
 // - 모든 문서 변경은 commit(recipe) 한 곳으로 들어옵니다. recipe는 src/core/ops/** 함수를 부릅니다.
 // - 실행 취소 대상은 tent·items·groups 경로의 패치뿐입니다. name·updatedAt·sourcePresetId는 바꾸되 기록하지 않습니다.
+//   예외: 텐트 바꾸기처럼 tent·items·groups와 같은 커밋에서 바꾼 sourcePresetId는 그 칸에 함께 기록합니다(전체 점검 2026-11-30).
 // - 기록(패치 목록)은 상태 밖(클로저)에 두고, 화면에는 canUndo·canRedo만 내보냅니다.
 import { applyPatches, enablePatches, produce, produceWithPatches, type Patch } from 'immer'
 import { createStore, type StoreApi } from 'zustand/vanilla'
@@ -48,9 +49,19 @@ type Entry = { patches: Patch[]; inverse: Patch[] }
 
 /** 실행 취소 대상 경로(배치 최상위 키). */
 const UNDO_ROOTS: ReadonlySet<string | number> = new Set(['tent', 'items', 'groups'])
+/**
+ * 혼자서는 기록하지 않지만 UNDO_ROOTS 변경과 같은 커밋이면 그 칸에 함께 기록하는 경로.
+ * 텐트 바꾸기(swapTent)가 tent와 출처 프리셋을 함께 바꾸는데, 출처만 남으면 실행 취소 뒤 [프리셋 고치기]가 다른 프리셋을 덮었음.
+ */
+const ATTACHED_ROOTS: ReadonlySet<string | number> = new Set(['sourcePresetId'])
 
 function undoable(patches: Patch[]): Patch[] {
-  return patches.filter((p) => p.path.length > 0 && UNDO_ROOTS.has(p.path[0]))
+  const root = (p: Patch) => (p.path.length > 0 ? p.path[0] : undefined)
+  if (!patches.some((p) => UNDO_ROOTS.has(root(p) ?? ''))) return []
+  return patches.filter((p) => {
+    const r = root(p)
+    return r !== undefined && (UNDO_ROOTS.has(r) || ATTACHED_ROOTS.has(r))
+  })
 }
 
 export function createDocStore(initial: Layout, opts: { now?: () => number; historyLimit?: number } = {}): DocStore {

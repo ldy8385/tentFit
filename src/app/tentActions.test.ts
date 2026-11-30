@@ -403,6 +403,19 @@ describe('swapTentAction(§4.7-8, R9)', () => {
     expect(canUndo()).toBe(false)
   })
 
+  it('실행 취소하면 출처 프리셋도 앞 텐트의 것으로 돌아온다(전체 점검 2026-11-30)', () => {
+    stores.doc.getState().setSourcePresetId('brand/a')
+    const dome = loadGenericTents().find((p) => p.id === 'generic/dome-2p')
+    if (dome === undefined) throw new Error('돔 2인 프리셋 없음')
+    swapTentAction(stores, dome.tent, dome.id)
+    expect(layout().sourcePresetId).toBe('generic/dome-2p')
+    expect(stores.doc.getState().undo()).toBe(true)
+    expect(tent().name).toBe('시험 텐트')
+    expect(layout().sourcePresetId).toBe('brand/a')
+    expect(stores.doc.getState().redo()).toBe(true)
+    expect(layout().sourcePresetId).toBe('generic/dome-2p')
+  })
+
   it('바꾼 텐트는 복사본이다(원본을 고쳐도 배치는 그대로)', () => {
     const source = tentOf([])
     swapTentAction(stores, source)
