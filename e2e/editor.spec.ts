@@ -513,6 +513,48 @@ test.describe('자석 맞춤·거리 재기', () => {
     expect(b2.x - b.x).toBeCloseTo(a2.x - a.x, 6)
   })
 
+  test('회전 손잡이의 15° 맞춤도 Alt를 누르는 동안 반대로 동작한다(스펙 §6.6, 전체 점검 2026-11-30)', async ({ page }) => {
+    const item = await createItem(page, MAT_ITEM)
+    const at = await worldToClient(page, item.x, item.y)
+    await page.mouse.click(at.x, at.y)
+    await nextFrames(page)
+    /** 회전 점을 지금 각도에서 target°까지 원호를 따라 돌리고 놓은 뒤 문서의 각도 */
+    const rotateTo = async (target: number): Promise<number> => {
+      const g = await page.evaluate((size) => {
+        type N = { getAbsoluteTransform(): { point(p: { x: number; y: number }): { x: number; y: number } }; width(): number; height(): number }
+        const stage = (window as unknown as { Konva: { stages: { findOne(s: string): N | undefined; container(): HTMLElement }[] } }).Konva.stages[0]!
+        const tr = stage.findOne('Transformer')!
+        const r = stage.findOne('.rotater')!
+        const rect = stage.container().getBoundingClientRect()
+        const c = tr.getAbsoluteTransform().point({ x: tr.width() / 2, y: tr.height() / 2 })
+        const h = r.getAbsoluteTransform().point({ x: size / 2, y: size / 2 })
+        return { cx: rect.left + c.x, cy: rect.top + c.y, hx: rect.left + h.x, hy: rect.top + h.y }
+      }, ANCHOR_SIZE_PX)
+      const radius = Math.hypot(g.hx - g.cx, g.hy - g.cy)
+      const from = (Math.atan2(g.hx - g.cx, -(g.hy - g.cy)) * 180) / Math.PI
+      const pt = (deg: number): ClientPt => ({ x: g.cx + radius * Math.sin((deg * Math.PI) / 180), y: g.cy - radius * Math.cos((deg * Math.PI) / 180) })
+      await page.mouse.move(g.hx, g.hy)
+      await page.mouse.down()
+      for (let i = 1; i <= 10; i++) {
+        const p = pt(from + ((target - from) * i) / 10)
+        await page.mouse.move(p.x, p.y)
+      }
+      await page.mouse.up()
+      return (await itemById(page, item.id))!.rotation
+    }
+    // 자석 켬: Alt 없이 44° → 45°, Alt를 누른 채 → 44° 근처 그대로
+    expect(await rotateTo(44)).toBeCloseTo(45, 5)
+    await page.keyboard.down('Alt')
+    expect(Math.abs((await rotateTo(89)) - 89)).toBeLessThan(0.6)
+    await page.keyboard.up('Alt')
+    // 자석 끔: Alt 없이 → 그대로, Alt를 누른 채 → 15° 단위로 붙음
+    await setSnap(page, false)
+    expect(Math.abs((await rotateTo(134)) - 134)).toBeLessThan(0.6)
+    await page.keyboard.down('Alt')
+    expect(await rotateTo(179)).toBeCloseTo(180, 5)
+    await page.keyboard.up('Alt')
+  })
+
   test('[측정] → 매트·오른쪽 벽 → 거리, Esc로 끝내면 지워지고 문서는 그대로', async ({ page }) => {
     const item = await createItem(page, MAT_ITEM)
     const before = (await getDoc(page)).layout

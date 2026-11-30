@@ -329,9 +329,23 @@ class BoardController {
     return { x: start.x + dx, y: start.y + dy }
   }
 
+  private setAltDown(v: boolean): void {
+    if (this.altDown === v) return
+    this.altDown = v
+    this.syncRotationSnaps()
+  }
+
+  /**
+   * 회전 손잡이 15° 맞춤도 Alt로 반전합니다(스펙 §6.6). Konva는 회전 중 매 이동마다 rotationSnaps를 읽으므로
+   * 변형 시작과 Alt가 바뀔 때 넣습니다(렌더 시점 prop은 Alt를 몰랐음, 전체 점검 2026-11-30).
+   */
+  private syncRotationSnaps(): void {
+    this.tr?.rotationSnaps(snapOn(this.stores.ui.getState().snapEnabled, this.altDown) ? ROTATION_SNAPS : [])
+  }
+
   readonly onPointerDown = (e: PointerEvent): void => {
     this.shiftDown = e.shiftKey
-    this.altDown = e.altKey
+    this.setAltDown(e.altKey)
     if (inCanvasUi(e.target)) return
     // 오른쪽 버튼(겹친 물건 목록)은 이후 계획에서 붙입니다.
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return
@@ -403,7 +417,7 @@ class BoardController {
 
   readonly onPointerMove = (e: PointerEvent): void => {
     this.shiftDown = e.shiftKey
-    this.altDown = e.altKey
+    this.setAltDown(e.altKey)
     if (this.arbiter.pointerCount === 0) {
       this.hoverRubber(e)
       this.hoverTentEdge(e)
@@ -500,7 +514,7 @@ class BoardController {
 
   readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.key === 'Shift') this.shiftDown = true
-    if (e.key === 'Alt') this.altDown = true
+    if (e.key === 'Alt') this.setAltDown(true)
     if (e.code !== 'Space' || e.isComposing || isEditable(e.target) || isEditable(document.activeElement)) return
     this.space = true
     if (this.host) this.host.style.cursor = 'grab'
@@ -510,14 +524,14 @@ class BoardController {
 
   readonly onKeyUp = (e: KeyboardEvent): void => {
     if (e.key === 'Shift') this.shiftDown = false
-    if (e.key === 'Alt') this.altDown = false
+    if (e.key === 'Alt') this.setAltDown(false)
     if (e.code !== 'Space') return
     this.releaseSpace()
   }
 
   readonly releaseSpace = (): void => {
     this.shiftDown = false
-    this.altDown = false
+    this.setAltDown(false)
     this.space = false
     this.edgeCursor = ''
     if (this.host) this.host.style.cursor = ''
@@ -994,6 +1008,7 @@ class BoardController {
   }
 
   readonly onTransformStart = (): void => {
+    this.syncRotationSnaps()
     if (this.suppress || !this.tr) return
     this.beginSession({ kind: 'transform', ids: this.tr.nodes().map((n) => n.id()) })
   }
@@ -1312,7 +1327,6 @@ export function Board(): JSX.Element {
   const tentLock = useUi((s) => s.tentLock)
   const outerPending = useUi((s) => s.outerPending)
   const adjustingBackdrop = useUi((s) => s.backdrop?.adjusting === true)
-  const snapEnabled = useUi((s) => s.snapEnabled)
 
   const hostRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<Konva.Stage>(null)
@@ -1508,7 +1522,6 @@ export function Board(): JSX.Element {
             borderStrokeWidth={1.5}
             rotateLineVisible={false}
             rotateAnchorCursor={ROTATE_CURSOR}
-            rotationSnaps={snapEnabled ? ROTATION_SNAPS : []}
             rotationSnapTolerance={3}
             flipEnabled={false}
             ignoreStroke
