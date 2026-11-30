@@ -16,6 +16,8 @@ import {
   listMyTents,
   resetStorageForTest,
   saveMyTent,
+  savedToast,
+  STORAGE_UNAVAILABLE_MESSAGE,
   storageStatus,
 } from './storage'
 
@@ -77,8 +79,8 @@ describe('브라우저 저장(Plan 7)', () => {
   it('내 텐트 저장·지우기(새 id, 이름 겹치면 번호)', async () => {
     const kv = memoryKv()
     await initStorage(kv)
-    const a = await saveMyTent({ ...TENT, name: '우리 텐트' })
-    const b = await saveMyTent({ ...TENT, name: '우리 텐트' })
+    const a = (await saveMyTent({ ...TENT, name: '우리 텐트' })).preset
+    const b = (await saveMyTent({ ...TENT, name: '우리 텐트' })).preset
     expect(listMyTents().map((t) => t.model)).toEqual(['우리 텐트', '우리 텐트 2'])
     expect(a.id).not.toBe(b.id)
     expect((kv.data.get('myTents') as { items: unknown[] }).items).toHaveLength(2)
@@ -95,7 +97,7 @@ describe('브라우저 저장(Plan 7)', () => {
     const backup = buildBackup(NOW)
     expect(backup).toMatchObject({ format: 'tentfit', layouts: [{ id: 'p' }], myTents: [{ model: '내 것' }] })
     const r = await importBackup(JSON.parse(JSON.stringify(backup)))
-    expect(r).toEqual({ ok: true, layouts: 1, myTents: 1 })
+    expect(r).toEqual({ ok: true, layouts: 1, myTents: 1, writeFailed: false })
     const names = listLayoutSummaries().map((s) => s.name).sort()
     expect(names).toEqual(['캠핑', '캠핑 (가져옴)'])
     expect(listMyTents().map((t) => t.model)).toEqual(['내 것', '내 것 (가져옴)'])
@@ -146,7 +148,7 @@ describe('배치 지우기·내 도형(2026-10-15)', () => {
     const kv = memoryKv()
     await initStorage(kv)
     const item = { id: 'x', name: '내 매트', shape: { kind: 'rect' as const, w: 190, h: 60 }, x: 5, y: 5, rotation: 30, color: 'green' as const, category: 'MAT' as const, countsArea: true }
-    const a = await saveMyItem(item)
+    const a = (await saveMyItem(item)).preset
     await saveMyItem(item)
     expect(listMyItems().map((p) => p.name)).toEqual(['내 매트', '내 매트 2'])
     expect(a).toMatchObject({ category: 'MAT', shape: { kind: 'rect', w: 190, h: 60 }, color: 'green' })
@@ -169,7 +171,7 @@ describe('여러 탭(전체 점검 2026-11-30): 내 텐트·내 도형은 저장
     await initStorage(kv)
     // 다른 탭이 이 탭이 시작한 뒤에 저장
     kv.data.set('myTents', { schemaVersion: 1, items: [OTHER_TENT] })
-    const mine = await saveMyTent({ ...TENT, name: '이 탭 텐트' })
+    const mine = (await saveMyTent({ ...TENT, name: '이 탭 텐트' })).preset
     const stored = (kv.data.get('myTents') as { items: Array<{ id: string }> }).items.map((t) => t.id)
     expect(stored).toEqual(['my/other', mine.id])
     expect(listMyTents().map((t) => t.id)).toEqual(['my/other', mine.id])
@@ -182,7 +184,7 @@ describe('여러 탭(전체 점검 2026-11-30): 내 텐트·내 도형은 저장
     const kv = memoryKv()
     await initStorage(kv)
     kv.data.set('myItems', { schemaVersion: 1, items: [OTHER_ITEM] })
-    const mine = await saveMyItem({ id: 'i1', name: '이 탭 도형', shape: { kind: 'rect', w: 80, h: 40 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'CHAIR', countsArea: true })
+    const { preset: mine } = await saveMyItem({ id: 'i1', name: '이 탭 도형', shape: { kind: 'rect', w: 80, h: 40 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'CHAIR', countsArea: true })
     expect((kv.data.get('myItems') as { items: Array<{ id: string }> }).items.map((t) => t.id)).toEqual(['my/other-item', mine.id])
     expect(listMyItems().map((t) => t.id)).toEqual(['my/other-item', mine.id])
     await deleteMyItem(mine.id)
@@ -210,5 +212,33 @@ describe('여러 탭(전체 점검 2026-11-30): 내 텐트·내 도형은 저장
     await Promise.all([a, b])
     expect(listMyTents().map((t) => t.model)).toEqual(['A', 'B'])
     expect((kv.data.get('myTents') as { items: Array<{ model: string }> }).items.map((t) => t.model)).toEqual(['A', 'B'])
+  })
+})
+
+describe('쓰기 실패(전체 점검 2026-11-30): 저장 공간 부족 등으로 못 쓰면 성공 문구 대신 실패를 알림', () => {
+  function failingKv() {
+    const kv = memoryKv()
+    const quota = () => Promise.reject(new DOMException('가득 참', 'QuotaExceededError'))
+    return { ...kv, setMany: quota, update: quota }
+  }
+
+  it('내 텐트·내 도형 저장과 가져오기가 쓰기 실패를 돌려주고, 문구는 실패 안내', async () => {
+    await initStorage(failingKv())
+    const t = await saveMyTent(TENT)
+    expect(t.writeFailed).toBe(true)
+    expect(storageStatus()).toBe('failed')
+    expect(listMyTents()).toHaveLength(1) // 이번 세션에는 쓸 수 있음(메모리)
+    expect(savedToast(t, '저장했어요')).toBe(STORAGE_UNAVAILABLE_MESSAGE)
+    const i = await saveMyItem({ id: 'x', name: '매트', shape: { kind: 'rect', w: 190, h: 60 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'MAT', countsArea: true })
+    expect(i.writeFailed).toBe(true)
+    const r = await importBackup({ format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [], myItems: [] })
+    expect(r).toMatchObject({ ok: true, writeFailed: true })
+  })
+
+  it('쓰기가 되면 실패 아님, 문구는 그대로', async () => {
+    await initStorage(memoryKv())
+    const t = await saveMyTent(TENT)
+    expect(t.writeFailed).toBe(false)
+    expect(savedToast(t, '저장했어요')).toBe('저장했어요')
   })
 })

@@ -11,11 +11,10 @@ import { DesktopShell } from '../ui/shell/DesktopShell'
 import { MobileShell } from '../ui/shell/MobileShell'
 import { useIsDesktop } from '../ui/shell/useIsDesktop'
 import { getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from './layoutRepo'
-import { flushSaves, useStorageStatus } from './persist/storage'
+import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, useStorageStatus } from './persist/storage'
 import { PickRoute } from './PickRoute'
 
 /** 저장소를 못 쓸 때(§9.6) */
-export const STORAGE_UNAVAILABLE_MESSAGE = '이 브라우저에는 저장되지 않아요 · 메뉴의 [전체 백업]으로 파일에 남겨 주세요'
 import { editHash, PICK_HASH, useRoute } from './router'
 import { useShortcuts } from './shortcuts'
 import { startRoute } from './startRoute'

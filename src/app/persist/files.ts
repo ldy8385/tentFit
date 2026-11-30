@@ -1,6 +1,6 @@
 // 백업 파일 내려받기·불러오기(스펙 §9.4·§9.5 중 핵심). 공유 시트(navigator.share)와 홈 화면 앱 처리는 아직 없습니다.
 import type { Stores } from '../stores'
-import { buildBackup, importBackup } from './storage'
+import { buildBackup, importBackup, savedToast } from './storage'
 
 function ymd(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
@@ -36,7 +36,9 @@ export function pickAndImport(stores: Stores): void {
       return
     }
     const r = await importBackup(raw)
-    stores.ui.getState().showToast(r.ok ? `불러왔어요: 배치 ${r.layouts}개 · 내 텐트 ${r.myTents}개(「내 배치」에서 열어요)` : `불러오지 못했어요: ${r.error}`)
+    stores.ui.getState().showToast(
+      r.ok ? savedToast(r, `불러왔어요: 배치 ${r.layouts}개 · 내 텐트 ${r.myTents}개(「내 배치」에서 열어요)`) : `불러오지 못했어요: ${r.error}`,
+    )
   }
   input.click()
 }

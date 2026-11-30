@@ -19,6 +19,17 @@ import type { Kv } from './kv'
 
 export type StorageStatus = 'unknown' | 'ok' | 'unavailable' | 'failed'
 
+/** 저장 불가·쓰기 실패 안내(시작 때 한 번, 저장 버튼·가져오기가 실패했을 때) */
+export const STORAGE_UNAVAILABLE_MESSAGE = '이 브라우저에는 저장되지 않아요 · 메뉴의 [전체 백업]으로 파일에 남겨 주세요'
+
+/** 저장 결과. writeFailed = 이번 쓰기가 실패함(저장 공간 부족 등). 저장소를 처음부터 못 쓰는 환경(메모리로만)은 false */
+export type Saved<T> = { preset: T; writeFailed: boolean }
+
+/** 저장 버튼 뒤 토스트: 쓰기가 실패했으면 성공 문구 대신 실패 안내(성공 문구가 실패 알림을 덮지 않게, 전체 점검 2026-11-30) */
+export function savedToast(r: { writeFailed: boolean }, okText: string): string {
+  return r.writeFailed ? STORAGE_UNAVAILABLE_MESSAGE : okText
+}
+
 /** 바뀐 뒤 저장까지(ms, §9.1) */
 export const SAVE_DELAY_MS = 1000
 const IMPORTED = ' (가져옴)'
@@ -68,44 +79,41 @@ function dropOp<T>(ops: Array<ListOp<T>>, op: ListOp<T> | undefined): void {
  * 내 텐트·내 도형을 바꿉니다. 화면 목록에는 바로 얹고, 저장소에는 한 트랜잭션에서 최신 목록을 읽어 얹어 씁니다(sets도 같이).
  * 저장소가 없으면 메모리로만.
  */
-async function commitLists(change: { tents?: ListOp<TentPreset>; items?: ListOp<ItemPreset>; sets?: Array<[string, unknown]> }): Promise<void> {
+async function commitLists(change: { tents?: ListOp<TentPreset>; items?: ListOp<ItemPreset>; sets?: Array<[string, unknown]> }): Promise<boolean> {
   const { tents, items } = change
   const sets = change.sets ?? []
   if (tents !== undefined) myTents = tents(myTents)
   if (items !== undefined) myItems = items(myItems)
   notify()
-  if (kv === null) return
+  if (kv === null) return true
   const target = kv
   if (tents !== undefined) tentOps.push(tents)
   if (items !== undefined) itemOps.push(items)
   const keys = [...(tents !== undefined ? ['myTents'] : []), ...(items !== undefined ? ['myItems'] : [])]
-  writing = writing
-    .then(async () => {
-      const saved: { tents?: TentPreset[]; items?: ItemPreset[] } = {}
-      try {
-        await target.update(keys, (current) => {
-          const out: Array<[string, unknown]> = [...sets]
-          if (tents !== undefined) {
-            saved.tents = tents(storedList(current[0], migrateMyTents, myTents))
-            out.push(['myTents', { schemaVersion: SCHEMA_VERSION, items: saved.tents }])
-          }
-          if (items !== undefined) {
-            saved.items = items(storedList(current[tents !== undefined ? 1 : 0], migrateMyItems, myItems))
-            out.push(['myItems', { schemaVersion: SCHEMA_VERSION, items: saved.items }])
-          }
-          return out
-        })
-      } finally {
-        dropOp(tentOps, tents)
-        dropOp(itemOps, items)
-      }
-      // 저장소 결과(다른 탭 것 포함) 위에 아직 남은 변경을 얹어 화면 목록을 맞춤
-      if (saved.tents !== undefined) myTents = tentOps.reduce((l, op) => op(l), saved.tents)
-      if (saved.items !== undefined) myItems = itemOps.reduce((l, op) => op(l), saved.items)
-      notify()
-    })
-    .catch(fail)
-  return writing
+  return enqueue(async () => {
+    const saved: { tents?: TentPreset[]; items?: ItemPreset[] } = {}
+    try {
+      await target.update(keys, (current) => {
+        const out: Array<[string, unknown]> = [...sets]
+        if (tents !== undefined) {
+          saved.tents = tents(storedList(current[0], migrateMyTents, myTents))
+          out.push(['myTents', { schemaVersion: SCHEMA_VERSION, items: saved.tents }])
+        }
+        if (items !== undefined) {
+          saved.items = items(storedList(current[tents !== undefined ? 1 : 0], migrateMyItems, myItems))
+          out.push(['myItems', { schemaVersion: SCHEMA_VERSION, items: saved.items }])
+        }
+        return out
+      })
+    } finally {
+      dropOp(tentOps, tents)
+      dropOp(itemOps, items)
+    }
+    // 저장소 결과(다른 탭 것 포함) 위에 아직 남은 변경을 얹어 화면 목록을 맞춤
+    if (saved.tents !== undefined) myTents = tentOps.reduce((l, op) => op(l), saved.tents)
+    if (saved.items !== undefined) myItems = itemOps.reduce((l, op) => op(l), saved.items)
+    notify()
+  })
 }
 
 function notify(): void {
@@ -119,16 +127,27 @@ function fail(): void {
   }
 }
 
-async function write(entries: Array<[string, unknown]>, deletes: string[] = []): Promise<void> {
-  if (kv === null || (entries.length === 0 && deletes.length === 0)) return
+/** 쓰기를 차례로 줄 세웁니다. 실패하면 상태를 'failed'로 알리고 false(다음 쓰기는 계속) */
+function enqueue(op: () => Promise<void>): Promise<boolean> {
+  const done = writing.then(op).then(
+    () => true,
+    () => {
+      fail()
+      return false
+    },
+  )
+  writing = done.then(() => undefined)
+  return done
+}
+
+/** 저장소에 씁니다. 쓰기가 실패했으면 false(저장소가 없으면 쓸 것이 없으니 true) */
+async function write(entries: Array<[string, unknown]>, deletes: string[] = []): Promise<boolean> {
+  if (kv === null || (entries.length === 0 && deletes.length === 0)) return true
   const target = kv
-  writing = writing
-    .then(async () => {
-      if (entries.length > 0) await target.setMany(entries)
-      if (deletes.length > 0) await target.delMany(deletes)
-    })
-    .catch(fail)
-  return writing
+  return enqueue(async () => {
+    if (entries.length > 0) await target.setMany(entries)
+    if (deletes.length > 0) await target.delMany(deletes)
+  })
 }
 
 /**
@@ -261,15 +280,15 @@ export function useMyTents(): TentPreset[] {
   return useSyncExternalStore(subscribe, listMyTents, listMyTents)
 }
 
-/** 지금 텐트를 내 텐트로(새 id, 이름이 겹치면 번호). 만든 프리셋을 돌려줍니다. */
-export async function saveMyTent(tent: Tent): Promise<TentPreset> {
+/** 지금 텐트를 내 텐트로(새 id, 이름이 겹치면 번호). 만든 프리셋과 쓰기 실패 여부를 돌려줍니다. */
+export async function saveMyTent(tent: Tent): Promise<Saved<TentPreset>> {
   const model = uniqueName(
     myTents.map((t) => t.model),
     tent.name.trim() === '' ? '내 텐트' : tent.name.trim(),
   )
   const preset: TentPreset = { id: `my/${newId()}`, model, tent: { ...structuredClone(tent), name: model } }
-  await commitLists({ tents: addIfAbsent([preset]) })
-  return preset
+  const ok = await commitLists({ tents: addIfAbsent([preset]) })
+  return { preset, writeFailed: !ok }
 }
 
 export async function deleteMyTent(id: string): Promise<void> {
@@ -322,15 +341,15 @@ function centered(shape: Shape): Shape {
   return withRadii({ kind: 'polygon', points: centerPolygon(shape.points).points }, shape.radii)
 }
 
-/** 물건을 내 도형으로(새 id, 이름이 겹치면 번호, 위치·회전은 빼고 모양·색·카테고리·점유 면적만) */
-export async function saveMyItem(item: Item): Promise<ItemPreset> {
+/** 물건을 내 도형으로(새 id, 이름이 겹치면 번호, 위치·회전은 빼고 모양·색·카테고리·점유 면적만). 쓰기 실패 여부도 돌려줍니다 */
+export async function saveMyItem(item: Item): Promise<Saved<ItemPreset>> {
   const name = uniqueName(
     myItems.map((p) => p.name),
     item.name.trim() === '' ? '내 도형' : item.name.trim(),
   )
   const preset: ItemPreset = { id: `my/${newId()}`, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
-  await commitLists({ items: addIfAbsent([preset]) })
-  return preset
+  const ok = await commitLists({ items: addIfAbsent([preset]) })
+  return { preset, writeFailed: !ok }
 }
 
 export async function deleteMyItem(id: string): Promise<void> {
@@ -349,7 +368,8 @@ export function buildBackup(now: string = new Date().toISOString()): ExportFile 
   return { format: 'tentfit', schemaVersion: SCHEMA_VERSION, exportedAt: now, layouts: listMemoryLayouts(), myTents, myItems }
 }
 
-export type ImportResult = { ok: true; layouts: number; myTents: number } | { ok: false; error: string }
+/** ok = 파일을 받아들여 이 세션에 반영함. writeFailed = 그런데 브라우저 저장소에 쓰지 못함(새로 고치면 사라짐) */
+export type ImportResult = { ok: true; layouts: number; myTents: number; writeFailed: boolean } | { ok: false; error: string }
 
 /** 백업 파일을 합칩니다. 하나라도 틀리면 아무것도 바꾸지 않습니다. */
 export async function importBackup(raw: unknown): Promise<ImportResult> {
@@ -392,8 +412,8 @@ export async function importBackup(raw: unknown): Promise<ImportResult> {
     items.push(add)
     addItems.push(add)
   }
-  await commitLists({ tents: addIfAbsent(addTents), items: addIfAbsent(addItems), sets: layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]) })
-  return { ok: true, layouts: layouts.length, myTents: file.myTents.length }
+  const saved = await commitLists({ tents: addIfAbsent(addTents), items: addIfAbsent(addItems), sets: layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]) })
+  return { ok: true, layouts: layouts.length, myTents: file.myTents.length, writeFailed: !saved }
 }
 
 /** 시험용 */

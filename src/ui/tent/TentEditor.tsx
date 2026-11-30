@@ -49,7 +49,7 @@ import { TextField } from '../fields/TextField'
 import { NAME_MAX_LENGTH } from '../fields/limits'
 import '../panels/panels.css'
 import { applyDim } from '../../app/dimActions'
-import { saveMyTent } from '../../app/persist/storage'
+import { savedToast, saveMyTent } from '../../app/persist/storage'
 import { AxisLockToggle } from '../common/AxisLockToggle'
 import { KeepRatioToggle } from '../common/KeepRatioToggle'
 import { setSymmetryAxis, setSymmetryMode } from '../../app/gridActions'
@@ -225,8 +225,8 @@ export function TentEditor(p: {
             className="tf-btn"
             disabled={!enabled || drawing}
             onClick={() => {
-              void saveMyTent(stores.doc.getState().layout.tent).then((t) =>
-                stores.ui.getState().showToast(`내 텐트에 「${t.model}」로 저장했어요 · 텐트 고르기에서 쓸 수 있어요`),
+              void saveMyTent(stores.doc.getState().layout.tent).then((r) =>
+                stores.ui.getState().showToast(savedToast(r, `내 텐트에 「${r.preset.model}」로 저장했어요 · 텐트 고르기에서 쓸 수 있어요`)),
               )
             }}
           >
