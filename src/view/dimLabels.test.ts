@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Shape } from '../core/model'
-import { DIM_INSIDE_GAP_PX, DIM_LINE_GAP_PX, dimModel, EDGE_LABEL_GAP_PX, MIN_LABEL_SPAN_PX, RADIUS_LABEL_GAP_PX, SEG_ROW_PX } from './dimLabels'
+import { DIM_INSIDE_GAP_PX, DIM_LINE_GAP_PX, dimModel, EDGE_LABEL_GAP_PX, edgeLabelGap, MIN_LABEL_SPAN_PX, PLUS_CLEAR_PX, RADIUS_LABEL_GAP_PX, SEG_ROW_PX } from './dimLabels'
 
 const V = { zoom: 2, panX: 500, panY: 400 }
 const AT0 = { x: 0, y: 0, rotation: 0 }
@@ -35,11 +35,37 @@ describe('dimModel', () => {
       const edges = m.labels.filter((l) => l.key.kind === 'edge')
       expect(edges).toHaveLength(4)
       for (const l of edges) {
-        // 가운데(500,400)에서 100px(변) + 18px
-        expect(Math.hypot(l.at[0] - 500, l.at[1] - 400)).toBeCloseTo(100 + EDGE_LABEL_GAP_PX, 6)
+        // 가운데(500,400)에서 100px(변) + 띄우는 거리(변 가운데 「+」를 누름 영역이 덮지 않게, 변 방향마다)
+        const n: [number, number] = [Math.sign(Math.round(l.at[0] - 500)), Math.sign(Math.round(l.at[1] - 400))]
+        expect(Math.hypot(l.at[0] - 500, l.at[1] - 400)).toBeCloseTo(100 + edgeLabelGap(l.text, n), 6)
         expect(l.text).toBe('100')
       }
     }
+  })
+
+  it('변 숫자 누름 영역(위아래 8px·좌우 4px 넓힘)이 변 가운데 「+」 점을 덮지 않는다(전체 점검 2026-11-30)', () => {
+    // 가로 변: 단추 높이 22 → 반 11 + 넓힘 8 = 19, 그 바깥 PLUS_CLEAR_PX
+    expect(edgeLabelGap('320', [0, 1])).toBeCloseTo(19 + PLUS_CLEAR_PX, 6)
+    // 세로 변: 글자 폭이 반폭이 됨(「320」 ≈ 36.5px → 반 18.25 + 4)
+    expect(edgeLabelGap('320', [1, 0])).toBeGreaterThanOrEqual(22 + PLUS_CLEAR_PX)
+    expect(edgeLabelGap('1320.5', [1, 0])).toBeGreaterThan(edgeLabelGap('320', [1, 0]))
+    // 예전 거리(18px)보다 가까워지지는 않음
+    expect(edgeLabelGap('', [Math.SQRT1_2, Math.SQRT1_2])).toBeGreaterThanOrEqual(EDGE_LABEL_GAP_PX)
+  })
+
+  it('일직선 위 꼭짓점(「+」로 넣은 점)의 모서리 포인트는 꼭짓점이 아니라 변 바깥쪽으로 띄운다(전체 점검 2026-11-30)', () => {
+    // 오른쪽 변 가운데 (120, 0)에 넣은 꼭짓점 2. 화면 (740, 400)
+    const shape: Shape = { kind: 'polygon', points: [[-120, -120], [120, -120], [120, 0], [120, 120], [-120, 120]] }
+    for (const s of [shape, { kind: 'polygon', points: [...(shape as { points: [number, number][] }).points].reverse() } as Shape]) {
+      const r = dimModel(s, AT0, V).labels.filter((l) => l.key.kind === 'radius')
+      const mid = r.find((l) => Math.abs(l.at[1] - 400) < 1e-6)!
+      expect(mid.at[0]).toBeCloseTo(740 + RADIUS_LABEL_GAP_PX, 6)
+      expect(mid.dir![0]).toBeCloseTo(1, 6)
+    }
+    // 돌린 도형(부동소수 오차)도 변 바깥 법선으로: 30° 돌리면 꼭짓점 2의 바깥 방향은 (cos30°, sin30°)
+    const rot = dimModel(shape, { x: 0, y: 0, rotation: 30 }, V).labels.find((l) => l.id === 'r2')!
+    expect(rot.dir![0]).toBeCloseTo(Math.cos(Math.PI / 6), 6)
+    expect(rot.dir![1]).toBeCloseTo(Math.sin(Math.PI / 6), 6)
   })
 
   it('화면에서 짧은 변은 숫자를 숨김, 도형이 아주 작으면 아무것도 없음', () => {

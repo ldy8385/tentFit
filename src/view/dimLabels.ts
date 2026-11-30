@@ -12,8 +12,28 @@ import { cornerRing, effectiveRadii, ringBBox, shapeRing, transformRing } from '
 import { round1, type Pt, type Shape } from '../core/model'
 import { worldToScreen, type View } from './viewport'
 
-/** 변 숫자를 변에서 띄우는 거리(px) */
+/** 변 숫자를 변에서 띄우는 최소 거리(px). 실제 거리는 edgeLabelGap */
 export const EDGE_LABEL_GAP_PX = 18
+/** 변 숫자 누름 영역과 변 가운데 「+」 점(TentLayer PLUS_DOT_PX 12, 테두리 포함) 사이에 비워 두는 거리(px) */
+export const PLUS_CLEAR_PX = 8
+// 변 숫자 단추 크기 어림(dimOverlay.css .tf-dim: 글자 12px 숫자 한 자 ≈ 7.5px, 좌우 패딩 6·테두리 1, 높이 18+2+2, 최소 폭 28,
+// 누름 영역 ::before 위아래 8px·좌우 4px 넓힘). CSS를 바꾸면 같이 고칩니다.
+const LABEL_CHAR_PX = 7.5
+const LABEL_PAD_W_PX = 14
+const LABEL_MIN_W_PX = 28
+const LABEL_H_PX = 22
+const LABEL_HIT_X_PX = 4
+const LABEL_HIT_Y_PX = 8
+
+/**
+ * 변 숫자를 변에서 띄우는 거리(px, 변 바깥 법선 normal 방향). 변 가운데에는 꼭짓점을 넣는 「+」가 있어서,
+ * 숫자 단추의 누름 영역(법선 방향 반폭)이 「+」 점을 PLUS_CLEAR_PX 넘게 비키게 둡니다(전체 점검 2026-11-30: 세로 변 「+」를 누르면 변 길이 창이 열림).
+ */
+export function edgeLabelGap(text: string, normal: Pt): number {
+  const w = Math.max(LABEL_MIN_W_PX, text.length * LABEL_CHAR_PX + LABEL_PAD_W_PX)
+  const half = Math.abs(normal[0]) * (w / 2 + LABEL_HIT_X_PX) + Math.abs(normal[1]) * (LABEL_H_PX / 2 + LABEL_HIT_Y_PX)
+  return Math.max(EDGE_LABEL_GAP_PX, half + PLUS_CLEAR_PX)
+}
 /** 치수선을 도형 윤곽 상자에서 띄우는 거리(px) */
 export const DIM_LINE_GAP_PX = 46
 /** 치수 보조선이 치수선을 넘어가는 길이(px) */
@@ -264,13 +284,15 @@ export function dimModel(shape: Shape, place: DimPlacement, view: View, bounds?:
       const nx = (outwardSign * (b[1] - a[1])) / len
       const ny = (outwardSign * -(b[0] - a[0])) / len
       const v = dimValue(shape, { kind: 'edge', index: i }) ?? 0
+      const text = fmt(v)
+      const gap = edgeLabelGap(text, [nx, ny])
       labels.push({
         id: `e${i}`,
         key: { kind: 'edge', index: i },
         name: `변 ${i + 1}`,
-        text: fmt(v),
+        text,
         value: round1(v),
-        at: [(a[0] + b[0]) / 2 + nx * EDGE_LABEL_GAP_PX, (a[1] + b[1]) / 2 + ny * EDGE_LABEL_GAP_PX],
+        at: [(a[0] + b[0]) / 2 + nx * gap, (a[1] + b[1]) / 2 + ny * gap],
       })
     }
   }
@@ -285,7 +307,11 @@ export function dimModel(shape: Shape, place: DimPlacement, view: View, bounds?:
     const q = corners[(i + 1) % n] as Pt
     const u1 = unit(p[0] - v[0], p[1] - v[1])
     const u2 = unit(q[0] - v[0], q[1] - v[1])
-    const d = unit(-(u1[0] + u2[0]), -(u1[1] + u2[1]))
+    // 일직선 위 꼭짓점(「+」로 넣은 점 등)은 양쪽 방향이 상쇄돼 0 → 변의 바깥 법선으로(꼭짓점 위에 놓이면 꼭짓점을 못 끎, 전체 점검 2026-11-30)
+    // (돌린 도형은 부동소수 오차로 정확히 0이 아니어서 아주 작은 합도 일직선으로 봅니다)
+    const sx = u1[0] + u2[0]
+    const sy = u1[1] + u2[1]
+    const d: Pt = Math.hypot(sx, sy) < 1e-6 ? [outwardSign * u2[1], outwardSign * -u2[0]] : unit(-sx, -sy)
     labels.push({
       id: `r${i}`,
       key: { kind: 'radius', index: i },

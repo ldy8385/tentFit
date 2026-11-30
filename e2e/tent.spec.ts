@@ -434,6 +434,23 @@ test.describe('텐트 편집 모드', () => {
     expect((await getDoc(page)).canUndo).toBe(true)
   })
 
+  test('「+」로 넣은 꼭짓점을 바로 끌 수 있고, 다각형이 된 뒤 세로 변 「+」도 변 길이 창 대신 꼭짓점을 넣는다(전체 점검 2026-11-30)', async ({ page }) => {
+    await selectOuter(page)
+    await page.mouse.click(...xy(await worldToClient(page, 310, 0)))
+    await expect.poll(async () => (await getUi(page)).vertexIndex).toBe(2)
+    const { zoom } = (await getUi(page)).view
+    // 새 꼭짓점(일직선 위)을 오른쪽으로 끔: 모서리 포인트가 그 자리를 덮으면 끌리지 않음
+    const from = await worldToClient(page, 310, 0)
+    await dragBetween(page, from, { x: from.x + 40, y: from.y })
+    await expect.poll(async () => (await vertexWorld(page, 'outer', 2))[0]).toBe(310 + Math.round(40 / zoom / 10) * 10)
+    await expect(page.locator('.tf-dimedit')).toHaveCount(0)
+    // 왼쪽 세로 변(꼭짓점 4 → 0)의 「+」: 변 숫자 「320」 단추가 덮으면 「변 5 고치기」가 열림
+    await page.mouse.click(...xy(await worldToClient(page, -310, 0)))
+    await expect.poll(async () => { const t = await getTent(page); return t.outer.kind === 'polygon' ? t.outer.points.length : 0 }).toBe(6)
+    expect(await vertexWorld(page, 'outer', 5)).toEqual([-310, 0])
+    await expect(page.locator('.tf-dimedit')).toHaveCount(0)
+  })
+
   test('구간 치수(2026-10-16): [보기]에서 켜면 전체 가로를 꼭짓점 자리로 나눈 숫자가 보이고, 끄면 사라짐', async ({ page }) => {
     await selectOuter(page)
     // 위 변 가운데 (0, −160)에 꼭짓점 → 가로 620이 310 / 310으로
