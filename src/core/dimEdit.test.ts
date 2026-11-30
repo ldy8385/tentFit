@@ -210,6 +210,25 @@ describe('반올림해도 입력한 값 그대로(소유자 피드백 2026-10-14
     expect(shown(edgeLengths(cornerRing(off.shape))[2]!)).toBe(44.4)
   })
 
+  it('정N각형 예시를 비율 유지로: 짝수 십분위 입력은 저장(크기 0.1cm 반올림) 뒤에도 그대로, 홀수는 0.1cm 안(전체 점검 2026-11-30)', () => {
+    // 꼭짓점이 대칭으로 반올림돼 정N각형의 가로·세로는 대개 0.2cm 단위라 홀수 십분위는 템플릿을 지키는 한 정확히 나타낼 수 없습니다.
+    for (const n of [5, 7, 8, 9, 12]) {
+      const template = { kind: 'ngon', n, sizeBy: 'diameter', size: 400 } as const
+      const shape = shapeFromTemplate(template)
+      for (const key of [W, H]) {
+        for (let v = 2000; v <= 3200; v += 1) {
+          const value = v / 10
+          const out = ok(editDim({ shape, template }, key, value, true))
+          const t = out.template
+          if (t?.kind !== 'ngon') throw new Error('템플릿이 남아야 함')
+          const got = dimValue(shapeFromTemplate({ ...t, size: Math.round(t.size * 10) / 10 }), key) as number
+          if (v % 2 === 0) expect(shown(got), `n=${n} ${key.kind} ${value}`).toBe(value)
+          else expect(Math.abs(shown(got) - value), `n=${n} ${key.kind} ${value}`).toBeLessThan(0.1 + 1e-9)
+        }
+      }
+    }
+  })
+
   it('둥근 모서리 바깥 상자는 원의 식으로 정확히(현 근사 오차 없음)', () => {
     const diamond: Shape = { kind: 'polygon', points: [[0, -50], [50, 0], [0, 50], [-50, 0]], radii: [0, 10, 0, 0] }
     expect(outlineSize(diamond).w).toBeCloseTo(50 + 50 - 10 * Math.SQRT2 + 10, 9)

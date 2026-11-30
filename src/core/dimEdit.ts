@@ -8,7 +8,7 @@
 //   (전체가 그만큼 늘거나 줄어듦). 꼭짓점 상자 가운데 기준: 가운데를 지나는 구간은 양쪽이 반씩, 한쪽 구간은 가운데에서 먼 쪽 꼭짓점들이
 //   통째로 밀립니다. 대칭 「자동 맞춤」이고 대칭이면 반대편 짝 구간도 같이. 자유 다각형이 됩니다.
 import { cornerRing, effectiveRadii, outlineBBox, ringBBox } from './geom'
-import { LIMITS, type Pt, type Shape, type ShapeTemplate } from './model'
+import { LIMITS, round1, type Pt, type Shape, type ShapeTemplate } from './model'
 import { edgeLengths, MIN_EDGE_CM, setAnyEdgeLength } from './polygonEdit'
 import { normalizeShape } from './ops/util'
 import { radiiOf, withRadii } from './radii'
@@ -210,11 +210,33 @@ function scalePoints(points: readonly Pt[], sx: number, sy: number): Pt[] {
   return points.map(([x, y]): Pt => [cx + (x - cx) * sx, cy + (y - cy) * sy])
 }
 
-/** 전체를 같은 배율 k로(가운데 그대로). 다각형은 fit(바꾼 치수·입력값)이 반올림 뒤에도 그대로 보이게 고릅니다. */
+/**
+ * 정N각형 템플릿을 배율 k로: 저장할 때 크기(size)가 0.1cm로 반올림되므로, 반올림한 크기 후보(±0.3cm) 중 바꾼 치수가 입력값에
+ * 가장 가까운 것을 씁니다(다각형의 fitPolygon과 같은 목적, 전체 점검 2026-11-30). 꼭짓점이 대칭으로 반올림돼 가로·세로는 대개
+ * 0.2cm 단위라 홀수 십분위 값은 템플릿을 지키는 한 0.1cm 어긋날 수 있습니다.
+ */
+function fitNgon(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly number[], k: number, fit: { key: DimKey; value: number }): DimResult {
+  const base = round1(t.size * k)
+  let best: { size: number; err: number } | null = null
+  for (const j of [0, 1, -1, 2, -2, 3, -3]) {
+    const size = round1(base + j * 0.1)
+    const cand = { ...t, size }
+    if (templateReason(cand) !== null) continue
+    const m = dimValue(withRadii(shapeFromTemplate(cand), radii.map((r) => (r * size) / t.size)), fit.key)
+    if (m === null) continue
+    const err = Math.abs(m - fit.value)
+    if (best === null || err < best.err - 1e-9) best = { size, err }
+  }
+  if (best === null) return fromTemplate(scaleTemplate(t, k), radii, k)
+  return fromTemplate({ ...t, size: best.size }, radii, best.size / t.size)
+}
+
+/** 전체를 같은 배율 k로(가운데 그대로). 다각형·정N각형은 fit(바꾼 치수·입력값)이 반올림 뒤에도 그대로 보이게 고릅니다. */
 function scaleUniform(spec: ShapeSpec, k: number, fit: { key: DimKey; value: number }): DimResult {
   if (!(k > 0) || !Number.isFinite(k)) return { ok: false, reason: 'invalid' }
   const { shape, template } = spec
   const radii = radiiOf(shape)
+  if (template?.kind === 'ngon') return fitNgon(template, radii, k, fit)
   if (template !== undefined) return fromTemplate(scaleTemplate(template, k), radii, k)
   switch (shape.kind) {
     case 'rect': {
