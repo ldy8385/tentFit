@@ -360,6 +360,20 @@ describe('빈 곳 동작 인자(텐트 모드 R10)', () => {
   })
 })
 
+describe('tracks', () => {
+  it('누른 포인터만 추적 중이고, 떼거나 취소하면 아니다', () => {
+    const g = new GestureArbiter()
+    expect(g.tracks(1)).toBe(false)
+    g.down(touch(1, 0, 0), false)
+    g.down(touch(2, 50, 0), false)
+    expect([g.tracks(1), g.tracks(2), g.tracks(3)]).toEqual([true, true, false])
+    g.up(touch(2, 50, 0))
+    expect(g.tracks(2)).toBe(false)
+    g.cancel()
+    expect(g.tracks(1)).toBe(false)
+  })
+})
+
 describe('놓친 pointerup 회복(보류 Minor #8)', () => {
   it('startsNew: 비었거나, 같은 id거나, 같은 종류의 새 주 포인터면 새 제스처', () => {
     const g = new GestureArbiter()

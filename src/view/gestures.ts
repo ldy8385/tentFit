@@ -98,6 +98,11 @@ export class GestureArbiter {
     return this.pointers.size
   }
 
+  /** 이 포인터를 추적 중인지(캔버스에서 눌려 아직 떼지 않음). 캔버스 밖 손가락의 취소를 거르는 데 씁니다. */
+  tracks(id: number): boolean {
+    return this.pointers.has(id)
+  }
+
   /**
    * 이 누름이 새 제스처의 첫 포인터인지. 추적 중인 포인터가 없거나, 같은 id가 또 눌렸거나(앞의 떼기를 놓침),
    * 첫 포인터와 같은 종류의 새 주 포인터(isPrimary)면 true. 다른 종류(터치 중의 마우스 등)는 false(무시 규칙).

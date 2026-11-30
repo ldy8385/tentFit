@@ -471,7 +471,7 @@ class BoardController {
     }
   }
 
-  /** pointercancel·touchcancel·visibilitychange(hidden): 시작 상태로 되돌리고 커밋하지 않습니다(§4.5). */
+  /** 캔버스 포인터의 pointercancel·touchcancel·visibilitychange(hidden): 시작 상태로 되돌리고 커밋하지 않습니다(§4.5). */
   readonly cancelAll = (): void => {
     this.handle(this.arbiter.cancel())
     if (this.session || this.isKonvaBusy() || this.tentDrag !== null) this.cancelNodeGesture()
@@ -480,6 +480,18 @@ class BoardController {
     this.pressInDraw = false
     this.pressStart = null
     this.afterAllUp()
+  }
+
+  /** pointercancel: 캔버스에서 누른(판정기가 추적 중인) 포인터만. 시트를 스크롤하던 다른 손가락의 취소는 무시합니다. */
+  readonly onPointerCancel = (e: PointerEvent): void => {
+    if (!this.arbiter.tracks(e.pointerId)) return
+    this.cancelAll()
+  }
+
+  /** touchcancel: 취소된 손가락 중 캔버스에서 시작한 것이 있을 때만. */
+  readonly onTouchCancel = (e: TouchEvent): void => {
+    if (!Array.from(e.changedTouches).some((t) => this.isCanvasTouch(t))) return
+    this.cancelAll()
   }
 
   /** 떼기를 놓친 앞 제스처의 흔적(끌던 노드·텐트 미리보기·범위 선택 사각형·잠금)을 지웁니다. 새 누름 직전에 부릅니다. */
@@ -491,9 +503,20 @@ class BoardController {
     this.unlock()
   }
 
+  /**
+   * 캔버스에서 시작한 손가락인지(캔버스 위 버튼 제외). 판정기가 세는 포인터와 같은 기준입니다.
+   * TouchEvent.touches는 화면 전체(위 막대·시트 포함)라 그대로 세면 캔버스 한 손가락 끌기가 두 손가락으로 오인됐음(전체 점검 2026-11-30).
+   */
+  private isCanvasTouch(t: Touch): boolean {
+    const host = this.host
+    return host !== null && t.target instanceof Node && host.contains(t.target) && !inCanvasUi(t.target)
+  }
+
   /** touchstart가 두 번째 pointerdown보다 먼저 오는 브라우저 대비(스파이크의 multiTouchHint와 같은 역할). */
   readonly onTouchStart = (e: TouchEvent): void => {
-    if (e.touches.length < 2) return
+    let n = 0
+    for (const t of Array.from(e.touches)) if (this.isCanvasTouch(t)) n += 1
+    if (n < 2) return
     if (this.session || this.isKonvaBusy() || this.tentDrag !== null) this.cancelNodeGesture()
     this.lock()
     this.hideRubber()
@@ -1423,8 +1446,8 @@ export function Board(): JSX.Element {
     el.addEventListener('wheel', ctl.onWheel, { passive: false })
     window.addEventListener('pointermove', ctl.onPointerMove, true)
     window.addEventListener('pointerup', ctl.onPointerUp, true)
-    window.addEventListener('pointercancel', ctl.cancelAll, true)
-    window.addEventListener('touchcancel', ctl.cancelAll, true)
+    window.addEventListener('pointercancel', ctl.onPointerCancel, true)
+    window.addEventListener('touchcancel', ctl.onTouchCancel, true)
     window.addEventListener('keydown', ctl.onKeyDown)
     window.addEventListener('keyup', ctl.onKeyUp)
     window.addEventListener('blur', ctl.releaseSpace)
@@ -1438,8 +1461,8 @@ export function Board(): JSX.Element {
       el.removeEventListener('wheel', ctl.onWheel)
       window.removeEventListener('pointermove', ctl.onPointerMove, true)
       window.removeEventListener('pointerup', ctl.onPointerUp, true)
-      window.removeEventListener('pointercancel', ctl.cancelAll, true)
-      window.removeEventListener('touchcancel', ctl.cancelAll, true)
+      window.removeEventListener('pointercancel', ctl.onPointerCancel, true)
+      window.removeEventListener('touchcancel', ctl.onTouchCancel, true)
       window.removeEventListener('keydown', ctl.onKeyDown)
       window.removeEventListener('keyup', ctl.onKeyUp)
       window.removeEventListener('blur', ctl.releaseSpace)

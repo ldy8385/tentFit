@@ -155,6 +155,49 @@ test('물건을 끄는 중 터치가 취소되면 시작 위치로 되돌리고 
   expect((await getDoc(page)).canUndo).toBe(false)
 })
 
+test('위 막대에 다른 손가락이 닿아 있어도 캔버스 한 손가락 끌기는 그대로 되고, 그 손가락의 취소도 끌기를 끊지 않는다(전체 점검 2026-11-30)', async ({
+  page,
+}) => {
+  const { item, at: start } = await addMatAndFrame(page)
+  await setSnap(page, false)
+  const { zoom } = (await getUi(page)).view
+  // 위 막대에서 버튼이 아닌 자리(엄지를 올려 둔 곳)
+  const thumb = await page.evaluate(() => {
+    const bar = document.querySelector('header.shell-mtopbar')!.getBoundingClientRect()
+    for (let x = bar.left + 4; x < bar.right; x += 4) {
+      const y = bar.top + bar.height / 2
+      const el = document.elementFromPoint(x, y)
+      if (el !== null && el.closest('button, a, input, [role="button"]') === null) return { x, y }
+    }
+    return null
+  })
+  expect(thumb).not.toBeNull()
+
+  const fingers = await Fingers.open(page)
+  try {
+    await fingers.down(1, thumb!)
+    await fingers.down(2, start)
+    await fingers.move({ 2: { x: start.x + 40, y: start.y } }, 8)
+    await expect.poll(async () => (await getDoc(page)).inGesture).toBe(true)
+    // 캔버스 밖 손가락의 취소(시트 스크롤 등)는 캔버스 끌기와 무관
+    await page.evaluate(() => {
+      const bar = document.querySelector('header.shell-mtopbar')!
+      window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 9999, pointerType: 'touch' }))
+      const t = new Touch({ identifier: 9999, target: bar, clientX: 0, clientY: 0 })
+      window.dispatchEvent(new TouchEvent('touchcancel', { changedTouches: [t], touches: [] }))
+    })
+    expect((await getDoc(page)).inGesture).toBe(true)
+    await fingers.move({ 2: { x: start.x + 60, y: start.y } }, 4)
+    await fingers.up(2)
+    await fingers.up(1)
+  } finally {
+    await fingers.detach()
+  }
+  await expect.poll(async () => (await getDoc(page)).inGesture).toBe(false)
+  const moved = await itemById(page, item.id)
+  expect(Math.abs((moved?.x ?? 0) - (item.x + 60 / zoom))).toBeLessThan(1)
+})
+
 test('입력칸 글자는 16px 이상이다(iOS 포커스 확대 방지)', async ({ page }) => {
   for (const size of await visibleInputFontSizes(page)) expect(size).toBeGreaterThanOrEqual(16)
 
