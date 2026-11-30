@@ -50,4 +50,15 @@ describe('presets/tents.json 쓰기', () => {
     expect(upsertTentEntry([a], { ...a, model: 'B' })).toEqual([{ ...a, model: 'B' }])
     expect(upsertTentEntry([a], { ...a, id: 's/x' })).toHaveLength(2)
   })
+
+  it('[프리셋 고치기]는 손으로 적은 source·checkedAt·note를 남기고 텐트·제조사·모델만 바꾼다(전체 점검 2026-11-30)', () => {
+    const a = { ...entryFromTent(TENT, { brand: 'S', model: 'A' }), source: 'https://example.com/a', checkedAt: '2026-11-01', note: '전실 깊이는 실측' }
+    const fixed = entryFromTent({ ...TENT, name: '고친 랜드락' }, { brand: 'S', model: 'A2', id: a.id })
+    const [out] = upsertTentEntry([a], fixed)
+    expect(out).toEqual({ ...fixed, source: a.source, checkedAt: a.checkedAt, note: a.note })
+    expect(Object.keys(out!)).toEqual(Object.keys(a)) // 파일의 필드 순서도 그대로(변경 줄이 늘지 않게)
+    const text = formatTentFile([out!])
+    expect(text).toContain('"source": "https://example.com/a"')
+    expect(text).toContain('"note": "전실 깊이는 실측"')
+  })
 })

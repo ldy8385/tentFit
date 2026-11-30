@@ -87,11 +87,14 @@ export function formatTentFile(presets: readonly TentFileEntry[]): string {
   return `{\n  "$schema": "./tents.schema.json",\n${body}\n}\n`
 }
 
-/** 같은 id면 그 자리를 바꾸고, 없으면 끝에 더합니다. */
+/**
+ * 같은 id면 그 자리를 바꾸고, 없으면 끝에 더합니다. 바꿀 때 entry에 없는 기존 필드(손으로 적은 source·checkedAt·note,
+ * presets/README.md)는 남기고 필드 순서도 그대로 둡니다. 통째로 바꿔 지워지던 문제(전체 점검 2026-11-30).
+ */
 export function upsertTentEntry(list: readonly TentFileEntry[], entry: TentFileEntry): TentFileEntry[] {
   const i = list.findIndex((p) => p.id === entry.id)
   if (i < 0) return [...list, entry]
   const next = [...list]
-  next[i] = entry
+  next[i] = { ...list[i], ...entry }
   return next
 }
