@@ -37,6 +37,8 @@ const IMPORTED = ' (가져옴)'
 let kv: Kv | null = null
 let status: StorageStatus = 'unknown'
 let restoredLast: string | null = null
+/** 저장소 settings에 지금 적힌 마지막 배치(시작 때 읽은 값 → 쓸 때마다 갱신). 지운 배치가 이것일 때만 settings를 비웁니다 */
+let savedLast: string | null = null
 let myTents: TentPreset[] = []
 let myItems: ItemPreset[] = []
 const pendingLayouts = new Map<string, Layout>()
@@ -176,6 +178,7 @@ export async function initStorage(store: Kv | null): Promise<void> {
       } else if (key === 'settings') {
         const last = (value as { lastLayoutId?: unknown } | null)?.lastLayoutId
         restoredLast = typeof last === 'string' ? last : null
+        savedLast = restoredLast
       } else if (key === 'myTents') {
         try {
           myTents = migrateMyTents(value)
@@ -263,6 +266,7 @@ export async function flushSaves(): Promise<void> {
   pendingLayouts.clear()
   if (pendingLast !== undefined) {
     entries.push(['settings', { lastLayoutId: pendingLast ?? undefined }])
+    savedLast = pendingLast
     pendingLast = undefined
   }
   await write(entries)
@@ -297,17 +301,21 @@ export async function deleteMyTent(id: string): Promise<void> {
 
 // ── 배치 지우기 ──────────────────────────────────────────────────
 
-/** 배치를 메모리·저장소에서 지웁니다. 마지막으로 연 배치였으면 그 기억도 비웁니다. */
+/**
+ * 배치를 메모리·저장소에서 지웁니다. 저장소에 마지막 배치로 적혀 있으면(아직 쓰지 않은 것 포함) 그 기억도 비웁니다.
+ * 시작 때 읽은 값만 보면, 그 뒤 다른 배치를 연 기억까지 지워 새로 고칠 때 엉뚱한 배치가 열렸음(전체 점검 2026-11-30).
+ */
 export async function deleteStoredLayout(id: string): Promise<void> {
   deleteMemoryLayout(id)
   pendingLayouts.delete(id)
-  if (restoredLast === id) {
-    restoredLast = null
-    pendingLast = null
+  if (restoredLast === id) restoredLast = null
+  const clearLast = pendingLast === id || (pendingLast === undefined && savedLast === id)
+  if (clearLast) {
+    pendingLast = undefined
+    savedLast = null
   }
   notify()
-  await write(pendingLast === null ? [['settings', { lastLayoutId: undefined }]] : [], [`layout:${id}`])
-  if (pendingLast === null) pendingLast = undefined
+  await write(clearLast ? [['settings', { lastLayoutId: undefined }]] : [], [`layout:${id}`])
 }
 
 /**
@@ -319,6 +327,7 @@ export async function deleteAllStoredLayouts(): Promise<void> {
   for (const id of ids) deleteMemoryLayout(id)
   pendingLayouts.clear()
   restoredLast = null
+  savedLast = null
   pendingLast = undefined
   notify()
   await write([['settings', { lastLayoutId: undefined }]], [...ids].map((id) => `layout:${id}`))
@@ -423,6 +432,7 @@ export function resetStorageForTest(): void {
   kv = null
   status = 'unknown'
   restoredLast = null
+  savedLast = null
   myTents = []
   myItems = []
   tentOps.length = 0

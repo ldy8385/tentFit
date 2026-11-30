@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLayout, type Layout, type Tent } from '../../core/model'
-import { clearLayoutRepo, deleteAllLayouts, getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from '../layoutRepo'
+import { clearLayoutRepo, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from '../layoutRepo'
 import { memoryKv } from './kv'
 import {
   buildBackup,
@@ -240,5 +240,23 @@ describe('쓰기 실패(전체 점검 2026-11-30): 저장 공간 부족 등으�
     const t = await saveMyTent(TENT)
     expect(t.writeFailed).toBe(false)
     expect(savedToast(t, '저장했어요')).toBe('저장했어요')
+  })
+})
+
+describe('마지막 배치 기억(전체 점검 2026-11-30)', () => {
+  it('시작 때 기억된 배치를 지워도, 그 뒤에 연 배치 기억은 남는다(저장 전·후 모두)', async () => {
+    for (const flushFirst of [true, false]) {
+      resetStorageForTest()
+      clearLayoutRepo()
+      const kv = memoryKv([['layout:a', layout('a')], ['layout:b', layout('b')], ['settings', { lastLayoutId: 'a' }]])
+      await initStorage(kv)
+      setLastLayoutId('a')
+      setLastLayoutId('b')
+      if (flushFirst) await flushSaves()
+      await deleteLayout('a')
+      await flushSaves()
+      expect(kv.data.get('settings')).toEqual({ lastLayoutId: 'b' })
+      expect(getLastLayoutId()).toBe('b')
+    }
   })
 })
