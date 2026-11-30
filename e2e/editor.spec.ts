@@ -423,6 +423,25 @@ test.describe('자석 맞춤·거리 재기', () => {
     await expect.poll(async () => (await itemById(page, item.id))!.x + 100).toBeLessThan(309.5)
   })
 
+  test('끌기가 취소되면(pointercancel) 자석 안내선도 함께 사라진다(전체 점검 2026-11-30)', async ({ page }) => {
+    const item = await createItem(page, MAT_ITEM) // 200×60, 터널 외곽 오른쪽 벽 x = 310
+    const { zoom } = (await getUi(page)).view
+    const from = await worldToClient(page, item.x, item.y)
+    const target = 310 - 100 - 4 / zoom
+    const guides = (): Promise<number> => page.evaluate(
+        () => (window as unknown as { Konva: { stages: { find(s: string): unknown[] }[] } }).Konva.stages[0]!.find('.snap-guide').length,
+      )
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + (target - item.x) * zoom, from.y, { steps: 12 })
+    await expect.poll(guides).toBeGreaterThan(0)
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })))
+    await expect.poll(guides).toBe(0)
+    await page.mouse.up()
+    expect((await itemById(page, item.id))!.x).toBeCloseTo(item.x, 5)
+    await expect.poll(guides).toBe(0)
+  })
+
   test('여러 개를 함께 끄는 동안 따라오는 물건도 리드와 같은 만큼만 움직인다(Shift로 상하좌우, 전체 점검 2026-11-30)', async ({ page }) => {
     const a = await createItem(page, MAT_ITEM)
     const b0 = await createItem(page, BOX_ITEM) // 같은 자리에 생기고 위에 그려짐 → 아래로 옮김

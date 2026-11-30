@@ -917,6 +917,11 @@ class BoardController {
     if (tr?.isDragging()) tr.stopDrag()
     this.restoreNodes(this.nodes.keys())
     tr?.forceUpdate()
+    // 멈춘 끌기의 onDragEnd는 suppress 분기로 바로 돌아가므로 자석 안내선·기준점은 여기서 지웁니다(전체 점검 2026-11-30).
+    this.dragStartAbs = null
+    this.dragStarts = new Map()
+    this.snap = null
+    if (this.overlay.getState().snapGuides.length > 0) this.overlay.setState({ snapGuides: [] })
     // 텐트 끌기(꼭짓점·이너)도 시작 위치로: 미리보기를 지우고 커밋하지 않으며, 누를 때 바꾼 대상을 되돌립니다.
     this.cancelTentPress()
     this.endSession()
@@ -1120,6 +1125,7 @@ function SnapGuides(props: { overlay: StoreApi<Overlay> }): JSX.Element | null {
       {guides.map((g, i) => (
         <Line
           key={i}
+          name="snap-guide"
           points={[g.a[0], g.a[1], g.b[0], g.b[1]]}
           stroke={THEME['select']}
           strokeWidth={2}
