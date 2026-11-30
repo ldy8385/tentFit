@@ -39,7 +39,7 @@
       "brand": "Awesome Holiday",
       "model": "Radiance 2p ul",
       "tent": {
-        "name": "radiance 2p ul",
+        "name": "Radiance 2p ul",
         "outerTemplate": { "kind": "hexagon", "w": 280, "h": 230, "edge": 140 },
         "inners": [
           { "id": "328af745-0c07-45fe-b303-a8bd22001c2e", "name": "이너", "x": 0, "y": 0, "rotation": 90, "template": { "kind": "rect", "w": 220, "h": 130 } }
@@ -63,7 +63,7 @@
       "brand": "Awesome Holiday",
       "model": "Ethos",
       "tent": {
-        "name": "ethos",
+        "name": "Ethos",
         "outerTemplate": { "kind": "pentagon", "w": 295, "h": 100, "tip": 55, "dir": "right" },
         "inners": [
           { "id": "b0748cf2-92dc-4acf-8b7c-67a3c8a25014", "name": "이너", "x": -26.9, "y": 0, "rotation": 0, "template": { "kind": "rect", "w": 220, "h": 90 } }
@@ -280,7 +280,7 @@
       "brand": "Kolon",
       "model": "Aerolite X2",
       "tent": {
-        "name": "내 텐트",
+        "name": "Aerolite X2",
         "outer": { "kind": "polygon", "points": [[132.5, -70], [132.5, 50], [-87.5, 60], [-132.5, 30], [-132.5, -50], [-87.5, -80]] },
         "inners": [
           {
