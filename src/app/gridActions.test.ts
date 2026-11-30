@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { createLayout } from '../core/model'
-import { loadGridStep, loadGuidesVisible, loadSegmentDims, loadSymmetryMode, setGridStep, setGuidesVisible, setSegmentDims, setSymmetryAxis, setSymmetryMode } from './gridActions'
+import { loadGridStep, loadGuidesVisible, loadSegmentDims, loadSymmetryMode, onRememberedChange, setGridStep, setGuidesVisible, setSegmentDims, setSymmetryAxis, setSymmetryMode } from './gridActions'
 import { createStores } from './stores'
 
 const KEY = 'tentfit.gridStep'
@@ -93,5 +93,24 @@ describe('대칭 맞춤 축(소유자 요청 2026-10-15: 좌우·상하 고르�
     expect(setup().ui.getState().symmetryMode).toBe('guide')
     localStorage.setItem('tentfit.symmetryMode', 'zz')
     expect(loadSymmetryMode()).toBe('mirror')
+  })
+})
+
+describe('기억값을 같은 탭의 다른 화면에도(전체 점검 2026-11-30: 만들기 화면에서 바꾼 값이 편집기에 새로 고침 전까지 안 보임)', () => {
+  it('만들기 화면 스토어에서 바꾸면 구독한 편집기 스토어에도 그 값만 들어가고, 구독을 풀면 멈춘다', () => {
+    const editor = setup()
+    const maker = setup()
+    editor.ui.getState().patch({ gridStep: 5 })
+    const off = onRememberedChange((patch) => editor.ui.getState().patch(patch))
+    setSegmentDims(maker, true)
+    expect(editor.ui.getState()).toMatchObject({ segmentDims: true, gridStep: 5 }) // 바꾼 값만
+    setGridStep(maker, 1)
+    setSymmetryMode(maker, 'guide')
+    setGuidesVisible(maker, false)
+    expect(editor.ui.getState()).toMatchObject({ gridStep: 1, symmetryMode: 'guide', guidesVisible: false })
+    off()
+    setGridStep(maker, 50)
+    expect(editor.ui.getState().gridStep).toBe(1)
+    for (const k of ['tentfit.segmentDims', 'tentfit.symmetryMode', 'tentfit.guidesVisible']) localStorage.removeItem(k)
   })
 })

@@ -5,6 +5,26 @@ import type { SymAxis } from '../core/symmetry'
 import type { SymmetryMode } from '../store/ui'
 import type { Stores } from './stores'
 
+/** 기억하는 화면 설정 중 바뀐 값 */
+export type RememberedPatch = Partial<{ gridStep: number; guidesVisible: boolean; segmentDims: boolean; symmetryMode: SymmetryMode }>
+
+const rememberedListeners = new Set<(patch: RememberedPatch) => void>()
+
+/**
+ * 기억값이 바뀌면 같은 탭의 다른 화면에도 그 값만 알립니다(만들기 화면은 임시 스토어라, 거기서 바꾼 격자 간격·구간 치수·대칭 방식이
+ * 편집기에는 새로 고칠 때까지 안 보였음 — 전체 점검 2026-11-30). 편집기가 열려 있는 동안 구독합니다. 반환 = 구독 풀기
+ */
+export function onRememberedChange(cb: (patch: RememberedPatch) => void): () => void {
+  rememberedListeners.add(cb)
+  return () => {
+    rememberedListeners.delete(cb)
+  }
+}
+
+function announce(patch: RememberedPatch): void {
+  for (const cb of rememberedListeners) cb(patch)
+}
+
 const KEY = 'tentfit.gridStep'
 const [MIN, MAX] = GRID_STEP_RANGE
 
@@ -31,6 +51,7 @@ export function setGridStep(stores: Stores, cm: number): void {
   } catch {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
+  announce({ gridStep: step })
 }
 
 const GUIDES_KEY = 'tentfit.guidesVisible'
@@ -52,6 +73,7 @@ export function setGuidesVisible(stores: Stores, on: boolean): void {
   } catch {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
+  announce({ guidesVisible: on })
 }
 
 const SEGMENT_DIMS_KEY = 'tentfit.segmentDims'
@@ -73,6 +95,7 @@ export function setSegmentDims(stores: Stores, on: boolean): void {
   } catch {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
+  announce({ segmentDims: on })
 }
 
 /**
@@ -103,4 +126,5 @@ export function setSymmetryMode(stores: Stores, mode: SymmetryMode): void {
   } catch {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
+  announce({ symmetryMode: mode })
 }

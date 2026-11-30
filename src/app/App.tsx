@@ -10,6 +10,7 @@ import { toPointerKind } from '../store/ui'
 import { DesktopShell } from '../ui/shell/DesktopShell'
 import { MobileShell } from '../ui/shell/MobileShell'
 import { useIsDesktop } from '../ui/shell/useIsDesktop'
+import { onRememberedChange } from './gridActions'
 import { getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from './layoutRepo'
 import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, useStorageStatus } from './persist/storage'
 import { PickRoute } from './PickRoute'
@@ -64,6 +65,9 @@ function Editor(p: { layout: Layout }) {
       void flushSaves()
     }
   }, [stores])
+
+  // 만들기 화면(임시 스토어)에서 바꾼 기억값(격자 간격·구간 치수·정렬 안내선·대칭 방식)을 편집기에도 바로
+  useEffect(() => onRememberedChange((patch) => stores.ui.getState().patch(patch)), [stores])
 
   // 저장되지 않는 환경이면 한 번 알립니다(§9.6).
   const storage = useStorageStatus()
