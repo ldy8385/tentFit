@@ -29,6 +29,11 @@ export function filterByCategory(presets: ItemPreset[], filter: CategoryFilter):
   return presets.filter((p) => p.category === filter)
 }
 
+/** 고른 칩이 칩 목록에서 사라졌으면(마지막 내 도형을 지움 등) 전체로. 눌린 칩 없이 빈 목록이 남지 않게(전체 점검 2026-11-30) */
+export function liveCategory(presets: readonly ItemPreset[], filter: CategoryFilter): CategoryFilter {
+  return categoryFilters(presets).some((c) => c.value === filter) ? filter : 'ALL'
+}
+
 /** 목록이 비었을 때 안내(카테고리를 고르면 그 이름으로) */
 export function emptyLibraryText(filter: CategoryFilter): string {
   const what = filter === 'ALL' ? '물건' : filter === 'MINE' ? '내 도형' : CATEGORY_LABELS[filter]
@@ -47,6 +52,11 @@ export function brandOptions(presets: readonly ItemPreset[]): string[] {
   const set = new Set<string>()
   for (const p of presets) if (p.brand !== undefined) set.add(p.brand)
   return [...set].sort((a, b) => a.localeCompare(b, 'ko'))
+}
+
+/** 고른 제조사가 목록에서 사라졌으면 전체(null)로 */
+export function liveBrand(presets: readonly ItemPreset[], brand: string | null): string | null {
+  return brand !== null && brandOptions(presets).includes(brand) ? brand : null
 }
 
 /** brand가 null이면 그대로, 아니면 그 제조사 프리셋만 */

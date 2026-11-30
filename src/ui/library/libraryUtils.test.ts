@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemPreset } from '../../core/model'
-import { brandOptions, categoryFilters, emptyLibraryText, filterByBrand, filterByCategory, sortByName } from './libraryUtils'
+import { brandOptions, categoryFilters, emptyLibraryText, filterByBrand, filterByCategory, liveBrand, liveCategory, sortByName } from './libraryUtils'
 
 const p = (id: string, category: ItemPreset['category']): ItemPreset => ({
   id,
@@ -48,6 +48,23 @@ describe('제조사 필터', () => {
   it('null이면 그대로, 제조사면 그 제조사만', () => {
     expect(filterByBrand(list, null)).toBe(list)
     expect(filterByBrand(list, '써머레스트').map((x) => x.id)).toEqual(['a', 'd'])
+  })
+})
+
+describe('liveCategory·liveBrand(고른 칩·제조사가 사라지면 전체로, 전체 점검 2026-11-30)', () => {
+  const mine: ItemPreset = { id: 'my/1', name: '내 의자', category: 'CHAIR', shape: { kind: 'rect', w: 50, h: 50 }, color: 'blue', countsArea: true, brand: '내 브랜드' }
+  const mat: ItemPreset = { id: 'items/m', name: '매트', category: 'MAT', shape: { kind: 'rect', w: 200, h: 60 }, color: 'blue', countsArea: true }
+  it('칩 목록에 있으면 그대로, 없으면 ALL', () => {
+    expect(liveCategory([mine, mat], 'MINE')).toBe('MINE')
+    expect(liveCategory([mine, mat], 'CHAIR')).toBe('CHAIR')
+    expect(liveCategory([mat], 'MINE')).toBe('ALL')
+    expect(liveCategory([mat], 'CHAIR')).toBe('ALL')
+    expect(liveCategory([mat], 'MAT')).toBe('MAT') // 매트는 늘 있음
+  })
+  it('제조사 목록에 있으면 그대로, 없으면 null', () => {
+    expect(liveBrand([mine, mat], '내 브랜드')).toBe('내 브랜드')
+    expect(liveBrand([mat], '내 브랜드')).toBeNull()
+    expect(liveBrand([mat], null)).toBeNull()
   })
 })
 

@@ -7,7 +7,7 @@ import { useStores } from '../../app/stores'
 import { BottomSheet } from '../sheets/BottomSheet'
 import { CategoryChips } from './CategoryChips'
 import { BrandSelect } from './BrandSelect'
-import { emptyLibraryText, filterByBrand, filterByCategory, isMine, rowMeta, sortByName, type CategoryFilter } from './libraryUtils'
+import { emptyLibraryText, filterByBrand, filterByCategory, isMine, liveBrand, liveCategory, rowMeta, sortByName, type CategoryFilter } from './libraryUtils'
 import { ShapeSwatch } from './ShapeSwatch'
 import './library.css'
 
@@ -17,11 +17,14 @@ import './library.css'
  */
 export function LibrarySheet() {
   const stores = useStores()
-  const [filter, setFilter] = useState<CategoryFilter>('ALL')
-  const [brand, setBrand] = useState<string | null>(null)
+  const [pickedFilter, setFilter] = useState<CategoryFilter>('ALL')
+  const [pickedBrand, setBrand] = useState<string | null>(null)
   const mine = useMyItems()
   const shared = useItemPresets()
   const all = useMemo(() => [...mine, ...shared], [mine, shared])
+  // 고른 칩·제조사가 목록에서 사라졌으면 전체로(마지막 내 도형을 지운 뒤 빈 목록이 남지 않게)
+  const filter = liveCategory(all, pickedFilter)
+  const brand = liveBrand(all, pickedBrand)
   const presets = useMemo(() => sortByName(filterByBrand(filterByCategory(all, filter), brand)), [all, filter, brand])
 
   const pick = (preset: ItemPreset) => {
