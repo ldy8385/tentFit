@@ -442,6 +442,32 @@ test.describe('자석 맞춤·거리 재기', () => {
     await expect.poll(guides).toBe(0)
   })
 
+  test('물건을 끄는 중 떼기를 놓치면(버튼을 뗀 채 움직임) 그 자리에서 끝나고 더는 커서를 따라오지 않는다(전체 점검 2026-11-30)', async ({ page }) => {
+    const item = await createItem(page, MAT_ITEM)
+    await setSnap(page, false)
+    const { zoom } = (await getUi(page)).view
+    const from = await worldToClient(page, item.x, item.y)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x - 40, from.y, { steps: 8 })
+    await expect.poll(async () => (await getDoc(page)).inGesture).toBe(true)
+    // ⌘/Alt+Tab 등으로 mouseup을 놓친 뒤 버튼 없이 돌아와 움직임
+    await page.evaluate(
+      ({ x, y }) => {
+        const init = { pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0, clientX: x, clientY: y, bubbles: true }
+        document.querySelector('.konvajs-content canvas')!.dispatchEvent(new PointerEvent('pointermove', init))
+      },
+      { x: from.x - 40, y: from.y },
+    )
+    await expect.poll(async () => (await getDoc(page)).inGesture).toBe(false)
+    const placed = (await itemById(page, item.id))!.x
+    expect(placed).toBeCloseTo(item.x - 40 / zoom, 0)
+    // 더 움직여도(버튼은 이미 뗀 것으로 봄) 따라오지 않음
+    await page.mouse.move(from.x - 120, from.y, { steps: 6 })
+    await page.mouse.up()
+    expect((await itemById(page, item.id))!.x).toBeCloseTo(placed, 5)
+  })
+
   test('여러 개를 함께 끄는 동안 따라오는 물건도 리드와 같은 만큼만 움직인다(Shift로 상하좌우, 전체 점검 2026-11-30)', async ({ page }) => {
     const a = await createItem(page, MAT_ITEM)
     const b0 = await createItem(page, BOX_ITEM) // 같은 자리에 생기고 위에 그려짐 → 아래로 옮김

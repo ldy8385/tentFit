@@ -419,7 +419,9 @@ class BoardController {
       buttons: e.buttons,
     })
     // 마우스·펜이 버튼을 뗀 채 움직임 = 떼기를 놓쳤음. 판정기가 떼기로 처리했으므로 여기서도 떼기로 마무리합니다.
+    // Konva 물건 끌기·변형은 window mouseup으로만 끝나므로 직접 끝냅니다(텐트 끌기처럼 지금 자리에서 커밋).
     if (this.arbiter.pointerCount < before) {
+      this.finishKonvaGesture()
       this.release(e.pointerId, p, outs)
       return
     }
@@ -594,6 +596,14 @@ class BoardController {
 
   readonly onVisibility = (): void => {
     if (document.visibilityState === 'hidden') this.cancelAll()
+  }
+
+  /** 떼기를 놓쳤을 때: 진행 중인 물건 끌기·변형을 지금 자리에서 끝냅니다(dragend·transformend가 평소처럼 커밋). */
+  private finishKonvaGesture(): void {
+    const tr = this.tr
+    if (tr?.isTransforming()) tr.stopTransform()
+    for (const n of this.nodes.values()) if (n.isDragging()) n.stopDrag()
+    if (tr?.isDragging()) tr.stopDrag()
   }
 
   private isKonvaBusy(): boolean {
