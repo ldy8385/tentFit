@@ -305,4 +305,27 @@ describe('구간 치수 고치기(소유자 요청 2026-10-16, 가운데 기준)
     expect(editDim({ shape: ROOF }, S('w', 3), 100, false)).toEqual({ ok: false, reason: 'invalid' })
     expect(editDim({ shape: { kind: 'rect', w: 200, h: 60 } }, S('w', 0), 100, false)).toEqual({ ok: false, reason: 'invalid' })
   })
+
+  it('끝 구간이 둥근 뾰족 꼭짓점(전실 끝·육각형 좌우)으로 끝나도 넣은 값이 그대로 보인다(전체 점검 2026-11-30)', () => {
+    const roundTip = (shape: Shape, r: number, pick: (p: Pt) => boolean): Shape => withRadii(shape, cornerRing(shape).map((p) => (pick(p) ? r : 0)))
+    const lastSeg = (s: Shape) => (segmentStops(s, 'w') as number[]).length - 2
+    // 오각형(전실 오른쪽) 전실 끝 R10·30·60: 전실 구간을 ±20
+    const penta = shapeFromTemplate({ kind: 'pentagon', w: 500, h: 300, tip: 100, dir: 'right' })
+    const tipX = Math.max(...cornerRing(penta).map((p) => p[0]))
+    for (const r of [10, 30, 60]) {
+      const shape = roundTip(penta, r, (p) => p[0] === tipX)
+      const key = S('w', lastSeg(shape))
+      const cur = dimValue(shape, key) as number
+      for (const value of [cur + 20, cur - 20]) {
+        expect(dimValue(ok(editDim({ shape }, key, value, false)).shape, key)).toBeCloseTo(value, 1)
+      }
+    }
+    // 육각형 좌우 R60, 대칭 자동 맞춤: 왼쪽 끝 구간(오른쪽 짝도 같이)
+    const hexa = shapeFromTemplate({ kind: 'hexagon', w: 400, h: 346.4, edge: 200 })
+    const xs = cornerRing(hexa).map((p) => p[0])
+    const shape = roundTip(hexa, 60, (p) => p[0] === Math.min(...xs) || p[0] === Math.max(...xs))
+    const out = ok(editDim({ shape }, S('w', 0), 111, false, 'x')).shape
+    expect(dimValue(out, S('w', 0))).toBeCloseTo(111, 1)
+    expect(dimValue(out, S('w', lastSeg(out)))).toBeCloseTo(111, 1)
+  })
 })

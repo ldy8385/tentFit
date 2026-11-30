@@ -363,7 +363,23 @@ function segmentOnly(spec: ShapeSpec, key: { kind: 'seg'; axis: 'w' | 'h'; index
     }),
     radii,
   })
-  return fitPolygon(candidates1(make, value - current, 0.01), (sh) => {
+  const measure = (d: number): number | null => {
+    const cand = make(d)
+    return dimValue(withRadii({ kind: 'polygon', points: cand.points }, cand.radii), key)
+  }
+  // 꼭짓점을 d만큼 밀면 구간도 d만큼 는다고 보고 시작합니다. 둥근 뾰족 끝(전실 끝 등)은 밀면 각이 바뀌어 원호 끝이 덜 움직이므로
+  // 기울기를 재며 몇 번 고쳐 풉니다(scaleAxis처럼). 이 앞풀이 없이 ±0.4cm만 찾아 0.4~4.4cm 모자랐음(전체 점검 2026-11-30).
+  let d = value - current
+  let prev: { d: number; m: number } = { d: 0, m: current }
+  for (let i = 0; i < 12; i++) {
+    const m = measure(d)
+    if (m === null || !Number.isFinite(m)) break
+    if (Math.abs(m - value) < 0.001) break
+    const slope = d !== prev.d ? (m - prev.m) / (d - prev.d) : 1
+    prev = { d, m }
+    d += (value - m) / (slope > 0.05 ? slope : 1)
+  }
+  return fitPolygon(candidates1(make, d, 0.01), (sh) => {
     const m = dimValue(sh, key)
     return m === null ? null : Math.abs(m - value)
   })
