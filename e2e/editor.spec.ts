@@ -423,6 +423,51 @@ test.describe('자석 맞춤·거리 재기', () => {
     await expect.poll(async () => (await itemById(page, item.id))!.x + 100).toBeLessThan(309.5)
   })
 
+  test('여러 개를 함께 끄는 동안 따라오는 물건도 리드와 같은 만큼만 움직인다(Shift로 상하좌우, 전체 점검 2026-11-30)', async ({ page }) => {
+    const a = await createItem(page, MAT_ITEM)
+    const b0 = await createItem(page, BOX_ITEM) // 같은 자리에 생기고 위에 그려짐 → 아래로 옮김
+    const { zoom } = (await getUi(page)).view
+    const c = await worldToClient(page, b0.x, b0.y)
+    await dragBetween(page, c, { x: c.x, y: c.y + 120 })
+    await expect.poll(async () => (await itemById(page, b0.id))!.y).not.toBe(b0.y)
+    const b = (await itemById(page, b0.id))!
+    await setSnap(page, false)
+    const at = await worldToClient(page, a.x, a.y)
+    await page.mouse.click(at.x, at.y)
+    const bt = await worldToClient(page, b.x, b.y)
+    await page.keyboard.down('Shift')
+    await page.mouse.click(bt.x, bt.y)
+    await page.keyboard.up('Shift')
+    await expect.poll(async () => (await getUi(page)).selection.length).toBe(2)
+
+    const nodeAt = (id: string) =>
+      page.evaluate((nid) => {
+        const n = (window as unknown as { Konva: { stages: { findOne(s: string): { x(): number; y(): number } }[] } }).Konva.stages[0]!.findOne(`#${nid}`)
+        return [n.x(), n.y()] as const
+      }, id)
+    await page.mouse.move(at.x, at.y)
+    await page.mouse.down()
+    await page.keyboard.down('Shift')
+    try {
+      await page.mouse.move(at.x + 80, at.y + 14, { steps: 10 })
+      await nextFrames(page)
+      const [ax, ay] = await nodeAt(a.id)
+      const [bx, by] = await nodeAt(b.id)
+      expect(ay).toBeCloseTo(a.y, 1) // 리드는 가로로만
+      expect(by).toBeCloseTo(b.y, 1) // 따라오는 물건은 리드 줄로 붙지 않고 제 줄에
+      expect(bx - b.x).toBeCloseTo(ax - a.x, 1)
+    } finally {
+      await page.mouse.up()
+      await page.keyboard.up('Shift')
+    }
+    await expect.poll(async () => (await itemById(page, a.id))!.x).not.toBe(a.x)
+    const a2 = (await itemById(page, a.id))!
+    const b2 = (await itemById(page, b.id))!
+    expect(a2.x - a.x).toBeCloseTo(80 / zoom, 0)
+    expect([a2.y, b2.y]).toEqual([a.y, b.y])
+    expect(b2.x - b.x).toBeCloseTo(a2.x - a.x, 6)
+  })
+
   test('[측정] → 매트·오른쪽 벽 → 거리, Esc로 끝내면 지워지고 문서는 그대로', async ({ page }) => {
     const item = await createItem(page, MAT_ITEM)
     const before = (await getDoc(page)).layout

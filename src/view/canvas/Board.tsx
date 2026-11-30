@@ -226,6 +226,10 @@ class BoardController {
   private shiftDown = false
   /** 지금 Konva로 끄는 물건의 끌기 시작 절대 위치(상하좌우로만 이동 기준점) */
   private dragStartAbs: { x: number; y: number } | null = null
+  /** 함께 끄는 물건들의 끌기 시작 절대 위치(따라오는 물건은 「자기 시작 + 리드 이동량」으로만 움직임) */
+  private dragStarts = new Map<string, { x: number; y: number }>()
+  /** 리드가 이번 프레임에 실제로 움직인 양(맞춤·상하좌우 적용 뒤, 절대 px) */
+  private leadDelta = { x: 0, y: 0 }
 
   constructor(
     private readonly stores: Stores,
@@ -271,8 +275,29 @@ class BoardController {
     return this.shiftDown || this.stores.ui.getState().axisLock
   }
 
-  /** Konva dragBoundFunc: 상하좌우로만이면 끌기 시작 절대 위치 기준 한 축으로 고정(여러 개·그룹은 Transformer가 같은 이동량으로 따라옴) */
-  readonly dragBound = (pos: { x: number; y: number }): { x: number; y: number } => {
+  /**
+   * Konva dragBoundFunc(this = 그 노드). 리드: 상하좌우로만이면 끌기 시작 절대 위치 기준 한 축으로 고정하고 자석 맞춤.
+   * 따라오는 물건(여러 개·그룹): Konva가 첫 이동 뒤 각자 끌며 이 함수를 따로 부르므로, 리드 기준 계산을 하지 않고
+   * 「자기 시작 + 리드 이동량」만 씁니다(리드가 매 프레임 먼저 불림). 리드 계산을 그대로 받으면 리드 줄로 붙거나 출렁였음(전체 점검 2026-11-30).
+   */
+  readonly dragBound = ((ctl: BoardController) =>
+    function (this: Konva.Node | undefined, pos: { x: number; y: number }): { x: number; y: number } {
+      return ctl.boundFor(this, pos)
+    })(this)
+
+  private boundFor(node: Konva.Node | undefined, pos: { x: number; y: number }): { x: number; y: number } {
+    const s = this.session
+    if (node !== undefined && s?.kind === 'drag' && node.id() !== s.leadId) {
+      const st = this.dragStarts.get(node.id())
+      return st === undefined ? pos : { x: st.x + this.leadDelta.x, y: st.y + this.leadDelta.y }
+    }
+    const out = this.leadBound(pos)
+    const start = this.dragStartAbs
+    if (start !== null) this.leadDelta = { x: out.x - start.x, y: out.y - start.y }
+    return out
+  }
+
+  private leadBound(pos: { x: number; y: number }): { x: number; y: number } {
     const start = this.dragStartAbs
     if (start === null) return pos
     const locked = this.axisLocked()
@@ -921,6 +946,12 @@ class BoardController {
     const layout = this.stores.doc.getState().layout
     const ids = ui.selection.includes(id) ? [...ui.selection] : expandSelection(layout, [id], ui.scopeGroupId ?? undefined)
     this.snap = snapPrepFor(layout, ids, this.stores.ui.getState().gridStep)
+    this.leadDelta = { x: 0, y: 0 }
+    this.dragStarts = new Map()
+    for (const other of ids) {
+      const n = this.nodes.get(other)
+      if (n) this.dragStarts.set(other, n.absolutePosition())
+    }
     this.beginSession({ kind: 'drag', leadId: id, ids })
   }
 
@@ -933,6 +964,7 @@ class BoardController {
       return
     }
     this.dragStartAbs = null
+    this.dragStarts = new Map()
     this.snap = null
     this.overlay.setState({ snapGuides: [] })
     const lead = this.nodes.get(s.leadId)
