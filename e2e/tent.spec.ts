@@ -336,6 +336,24 @@ test.describe('텐트 편집 모드', () => {
     expect((await getDoc(page)).canUndo).toBe(false)
   })
 
+  test('꼭짓점을 끄는 도중 창이 좁아져 셸이 바뀌어도 「제스처 중」·「캔버스 누름」이 남지 않는다(단축키·실행 취소가 막히지 않음, 전체 점검 2026-11-30)', async ({ page }) => {
+    const original = await getTent(page)
+    await selectOuter(page)
+    const from = await vertexClient(page, 'outer', 1)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    await page.mouse.move(from.x + 40, from.y - 30, { steps: 8 })
+    await expect.poll(async () => (await getDoc(page)).inGesture).toBe(true)
+    const size = page.viewportSize()!
+    await page.setViewportSize({ width: 700, height: size.height }) // PC 셸 → 휴대폰 셸(Board 다시 마운트)
+    await expect(page.locator('header.shell-mtopbar')).toBeVisible()
+    await page.mouse.up()
+    await expect.poll(async () => (await getDoc(page)).inGesture).toBe(false)
+    expect((await getUi(page)).canvasPressed).toBe(false)
+    expect((await getTent(page)).outer).toEqual(original.outer) // 끊긴 끌기는 커밋하지 않음
+    await page.setViewportSize(size)
+  })
+
   test('꼭짓점 정렬(2026-10-15): 다른 꼭짓점과 가로 줄이 맞으면 반투명 점선·그 줄에 붙음, 자석 맞춤을 끄면 붙지 않음', async ({ page }) => {
     // 이너 1 오른쪽 위 꼭짓점 = (−90, −150). 외곽 오른쪽 위 꼭짓점(310, −160)을 (330, −152) 쪽으로 끌면 y가 −150에 붙음
     await selectOuter(page)

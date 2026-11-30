@@ -494,6 +494,20 @@ class BoardController {
     this.cancelAll()
   }
 
+  /**
+   * Board가 내려감(PC↔휴대폰 셸 전환 등): 열린 제스처를 커밋 없이 닫고 캔버스 누름 표시를 지웁니다.
+   * 새 컨트롤러는 남은 doc.inGesture를 몰라 다음 끌기를 마칠 때까지 단축키·실행 취소가 막혔음(전체 점검 2026-11-30).
+   * 이때 Konva 노드는 이미 지워졌을 수 있어 건드리지 않습니다(물건 끌기는 노드가 지워지며 dragend로 끝남).
+   */
+  dispose(): void {
+    this.arbiter.cancel()
+    this.tentDrag = null
+    this.tentDragLive = false
+    this.session = null
+    this.closeGesture()
+    this.stores.ui.getState().setCanvasPressed(false)
+  }
+
   /** 떼기를 놓친 앞 제스처의 흔적(끌던 노드·텐트 미리보기·범위 선택 사각형·잠금)을 지웁니다. 새 누름 직전에 부릅니다. */
   private recoverStale(): void {
     this.handle(this.arbiter.cancel())
@@ -1467,6 +1481,7 @@ export function Board(): JSX.Element {
       window.removeEventListener('keyup', ctl.onKeyUp)
       window.removeEventListener('blur', ctl.releaseSpace)
       document.removeEventListener('visibilitychange', ctl.onVisibility)
+      ctl.dispose()
     }
   }, [ctl])
 
