@@ -5,7 +5,7 @@ import { cornerRing, ringBBox } from './geom'
 import type { Pt, Shape } from './model'
 import { edgeLengths, setAnyEdgeLength } from './polygonEdit'
 import { withRadii } from './radii'
-import { shapeFromTemplate } from './templates'
+import { shapeFromTemplate, shapesEqual } from './templates'
 
 const E = (index: number): DimKey => ({ kind: 'edge', index })
 const W: DimKey = { kind: 'w' }
@@ -210,23 +210,43 @@ describe('반올림해도 입력한 값 그대로(소유자 피드백 2026-10-14
     expect(shown(edgeLengths(cornerRing(off.shape))[2]!)).toBe(44.4)
   })
 
-  it('정N각형 예시를 비율 유지로: 짝수 십분위 입력은 저장(크기 0.1cm 반올림) 뒤에도 그대로, 홀수는 0.1cm 안(전체 점검 2026-11-30)', () => {
-    // 꼭짓점이 대칭으로 반올림돼 정N각형의 가로·세로는 대개 0.2cm 단위라 홀수 십분위는 템플릿을 지키는 한 정확히 나타낼 수 없습니다.
-    for (const n of [5, 7, 8, 9, 12]) {
+  it('정N각형 예시를 비율 유지로: 넣은 값이 저장 뒤에도 그대로 보이고 정N각형으로 남는다(홀수 십분위도, 전체 점검 2026-11-30)', () => {
+    // 꼭짓점을 좌우 대칭으로만 반올림하면 가로·세로가 0.2cm씩 뛰어 200.7이 200.6으로 보였습니다.
+    for (const n of [5, 6, 7, 8, 9, 10, 11, 12]) {
       const template = { kind: 'ngon', n, sizeBy: 'diameter', size: 400 } as const
       const shape = shapeFromTemplate(template)
-      for (const key of [W, H]) {
-        for (let v = 2000; v <= 3200; v += 1) {
+      for (const key of [W, H, E(0), E(1)]) {
+        for (let v = 2001; v <= 2600; v += 7) {
           const value = v / 10
           const out = ok(editDim({ shape, template }, key, value, true))
-          const t = out.template
-          if (t?.kind !== 'ngon') throw new Error('템플릿이 남아야 함')
-          const got = dimValue(shapeFromTemplate({ ...t, size: Math.round(t.size * 10) / 10 }), key) as number
-          if (v % 2 === 0) expect(shown(got), `n=${n} ${key.kind} ${value}`).toBe(value)
-          else expect(Math.abs(shown(got) - value), `n=${n} ${key.kind} ${value}`).toBeLessThan(0.1 + 1e-9)
+          const name = `n=${n} ${JSON.stringify(key)} ${value}`
+          expect(shown(dimValue(out.shape, key) as number), name).toBe(value)
+          // 문서 검사(validate)가 정N각형으로 받아들이는 차이(0.1cm) 안
+          expect(out.template?.kind, name).toBe('ngon')
+          expect(shapesEqual(out.shape, shapeFromTemplate(out.template!)), name).toBe(true)
         }
       }
     }
+  })
+
+  it('작은 정N각형을 크게 키워도 넣은 값 그대로(처음 도형의 반올림 오차가 배율만큼 커지지 않음)', () => {
+    for (const sizeBy of ['diameter', 'side'] as const) {
+      const template = { kind: 'ngon', n: 5, sizeBy, size: 30 } as const
+      const shape = shapeFromTemplate(template)
+      for (const key of [W, H, E(2)]) {
+        for (const value of [357.4, 361.1, 1387, 2500.3]) {
+          const out = ok(editDim({ shape, template }, key, value, true))
+          expect(shown(dimValue(out.shape, key) as number), `${sizeBy} ${JSON.stringify(key)} ${value}`).toBe(value)
+          expect(out.template?.kind).toBe('ngon')
+        }
+      }
+    }
+  })
+
+  it('모서리를 둥글린 정N각형도 넣은 값 그대로(잰 도형과 돌려주는 도형의 반지름 반올림이 같음)', () => {
+    const template = { kind: 'ngon', n: 5, sizeBy: 'diameter', size: 60 } as const
+    const shape = withRadii(shapeFromTemplate(template), [0, 25, 0, 25, 0])
+    expect(shown(outlineSize(ok(editDim({ shape, template }, W, 87.3, true)).shape).w)).toBe(87.3)
   })
 
   it('둥근 모서리 바깥 상자는 원의 식으로 정확히(현 근사 오차 없음)', () => {

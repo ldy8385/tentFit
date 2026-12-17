@@ -12,8 +12,8 @@ export function ngonDiameterFromSide(n: number, side: number): number {
   return side / Math.sin(Math.PI / n)
 }
 
-/** 바운딩 박스 중심이 원점이 되도록 옮기고 꼭짓점을 0.1cm로 반올림합니다. */
-function centerAndRound(points: Pt[]): Pt[] {
+/** 바운딩 박스 중심이 원점이 되도록 옮깁니다(반올림 전). */
+function centered(points: readonly Pt[]): Pt[] {
   let minX = Infinity
   let minY = Infinity
   let maxX = -Infinity
@@ -26,7 +26,12 @@ function centerAndRound(points: Pt[]): Pt[] {
   }
   const cx = (minX + maxX) / 2
   const cy = (minY + maxY) / 2
-  return points.map(([x, y]): Pt => [round1(x - cx), round1(y - cy)])
+  return points.map(([x, y]): Pt => [x - cx, y - cy])
+}
+
+/** 바운딩 박스 중심이 원점이 되도록 옮기고 꼭짓점을 0.1cm로 반올림합니다. */
+function centerAndRound(points: readonly Pt[]): Pt[] {
+  return centered(points).map(([x, y]): Pt => [round1(x), round1(y)])
 }
 
 /**
@@ -47,7 +52,7 @@ function trapezoidPoints(front: number, back: number, depth: number, offset: num
 /**
  * 정N각형: 외접원 지름 기준, 한 변이 아래쪽(y+)에 수평.
  * 꼭짓점 순서: 아래 변 왼쪽에서 시작해 왼쪽 변을 타고 올라가 오른쪽으로 돌아 아래 변 오른쪽에서 끝납니다.
- * 좌우 대칭을 정확히 맞추려고 오른쪽 절반은 왼쪽 절반을 뒤집어 만듭니다.
+ * 좌우 대칭을 정확히 맞추려고 오른쪽 절반은 왼쪽 절반을 뒤집어 만듭니다. 반올림 전 값입니다.
  */
 function ngonPoints(n: number, diameter: number): Pt[] {
   const r = diameter / 2
@@ -64,7 +69,12 @@ function ngonPoints(n: number, diameter: number): Pt[] {
     const mid = pts[(n - 1) / 2]
     if (mid) pts[(n - 1) / 2] = [0, mid[1]]
   }
-  return centerAndRound(pts)
+  return pts
+}
+
+/** 정N각형 템플릿의 반올림 전 꼭짓점(바운딩 박스 중심이 원점). 치수 편집이 반올림 자리를 고를 때 씁니다. */
+export function exactNgonPoints(t: Extract<ShapeTemplate, { kind: 'ngon' }>): Pt[] {
+  return centered(ngonPoints(t.n, t.sizeBy === 'diameter' ? t.size : ngonDiameterFromSide(t.n, t.size)))
 }
 
 /**
@@ -113,10 +123,8 @@ export function shapeFromTemplate(t: ShapeTemplate): Shape {
       return { kind: 'circle', d: round1(t.d) }
     case 'trapezoid':
       return { kind: 'polygon', points: trapezoidPoints(t.front, t.back, t.depth, t.offset) }
-    case 'ngon': {
-      const diameter = t.sizeBy === 'diameter' ? t.size : ngonDiameterFromSide(t.n, t.size)
-      return { kind: 'polygon', points: ngonPoints(t.n, diameter) }
-    }
+    case 'ngon':
+      return { kind: 'polygon', points: centerAndRound(exactNgonPoints(t)) }
     case 'hexagon':
       return { kind: 'polygon', points: hexagonPoints(t.w, t.h, t.edge) }
     case 'pentagon':

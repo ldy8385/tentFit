@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { dimValue } from '../core/dimEdit'
+import { cornerRing } from '../core/geom'
+import { migrateLayout } from '../core/migrate'
 import { createLayout, type Inner, type Item, type Layout } from '../core/model'
+import { shapeFromTemplate } from '../core/templates'
+import { validateLayout } from '../core/validate'
 import { applyAllRadii, applyDim, DIM_INVALID_MESSAGE, subjectSpec, type DimSubject } from './dimActions'
 import { createStores, type Stores } from './stores'
 import { HEXAGON_EDGE_MESSAGE } from './tentActions'
@@ -69,6 +74,36 @@ describe('applyDim(텐트 대상)', () => {
     expect(applyAllRadii(s, outer, 20)).toEqual({ ok: true })
     expect(s.doc.getState().layout.tent.outer).toEqual({ kind: 'rect', w: 600, h: 300, radii: [20, 20, 20, 20] })
     expect(applyAllRadii(s, { kind: 'tent', target: 'outer' }, -1)).toEqual({ ok: false, error: '0~5,000 사이로 입력해 주세요' })
+  })
+})
+
+describe('applyDim(정N각형 텐트): 넣은 값이 저장 뒤에도 그대로(전체 점검 2026-11-30)', () => {
+  const PENTA = { kind: 'ngon', n: 5, sizeBy: 'diameter', size: 400 } as const
+  const width = (s: Stores) => dimValue(s.doc.getState().layout.tent.outer, { kind: 'w' }) as number
+
+  function pentaStores(): Stores {
+    const layout = createLayout({ name: 't', outer: shapeFromTemplate(PENTA), outerTemplate: PENTA, inners: [] }, { name: 'l', id: 'l1', now: NOW })
+    return createStores(layout, { mode: 'tent' })
+  }
+
+  it('가로 200.7 → 200.7로 보이고 정5각형으로 남음, 다시 열어도(문서 검사) 그대로', () => {
+    const s = pentaStores()
+    expect(applyDim(s, outer, { kind: 'w' }, 200.7, true)).toEqual({ ok: true })
+    expect(width(s)).toBeCloseTo(200.7, 6)
+    const { layout } = s.doc.getState()
+    expect(layout.tent.outerTemplate?.kind).toBe('ngon')
+    const opened = validateLayout(migrateLayout(JSON.parse(JSON.stringify(layout))))
+    expect(opened.issues).toEqual([])
+    expect(opened.layout.tent.outer).toEqual(layout.tent.outer)
+  })
+
+  it('그 뒤 모서리를 둥글게 해도 꼭짓점 자리가 되돌아가지 않음', () => {
+    const s = pentaStores()
+    applyDim(s, outer, { kind: 'w' }, 200.7, true)
+    const before = cornerRing(s.doc.getState().layout.tent.outer)
+    expect(applyDim(s, outer, { kind: 'radius', index: 0 }, 5, true)).toEqual({ ok: true })
+    expect(cornerRing(s.doc.getState().layout.tent.outer)).toEqual(before)
+    expect(s.doc.getState().layout.tent.outerTemplate?.kind).toBe('ngon')
   })
 })
 

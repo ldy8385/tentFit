@@ -544,7 +544,10 @@ export function setTargetColor(d: Layout, target: TentTarget, color: Color | nul
  */
 export function setTargetSpec(d: Layout, target: TentTarget, spec: { shape: Shape; template?: ShapeTemplate }): void {
   const tpl = spec.template === undefined ? undefined : normalizeTemplate(spec.template)
-  const shape = tpl === undefined ? normalizeShape(spec.shape) : carryRadii(spec.shape, shapeFromTemplate(tpl))
+  const own = normalizeShape(spec.shape)
+  const made = tpl === undefined ? own : carryRadii(own, shapeFromTemplate(tpl))
+  // 정N각형은 넣은 치수가 그대로 보이게 꼭짓점을 비대칭으로 반올림한 도형일 수 있어(core/dimEdit nudgeNgon), 템플릿과 0.1cm 안이면 그 도형을 씁니다.
+  const shape = tpl?.kind === 'ngon' && shapesEqual(own, made) ? own : made
   const same = (cur: ShapeTemplate | undefined, curShape: Shape) =>
     shapesEqual(curShape, shape, 0) && (tpl === undefined ? cur === undefined : cur !== undefined && sameTemplate(cur, tpl))
   if (target === 'outer') {

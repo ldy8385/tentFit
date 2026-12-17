@@ -13,7 +13,7 @@ import { edgeLengths, MIN_EDGE_CM, setAnyEdgeLength } from './polygonEdit'
 import { normalizeShape } from './ops/util'
 import { radiiOf, withRadii } from './radii'
 import { symmetryCenter, symmetryPartners, type SymAxis } from './symmetry'
-import { shapeFromTemplate } from './templates'
+import { exactNgonPoints, shapeFromTemplate, shapesEqual } from './templates'
 import { ringIssue } from './validate'
 
 /** seg = 구간 치수 한 칸(axis 방향, 왼쪽·위부터 index번) */
@@ -210,25 +210,78 @@ function scalePoints(points: readonly Pt[], sx: number, sy: number): Pt[] {
   return points.map(([x, y]): Pt => [cx + (x - cx) * sx, cy + (y - cy) * sy])
 }
 
+/** 0.1cm로 보일 때 입력값 그대로인 차이(cm) */
+const SHOWN_TOL = 0.05 - 1e-6
+
 /**
  * 정N각형 템플릿을 배율 k로: 저장할 때 크기(size)가 0.1cm로 반올림되므로, 반올림한 크기 후보(±0.3cm) 중 바꾼 치수가 입력값에
- * 가장 가까운 것을 씁니다(다각형의 fitPolygon과 같은 목적, 전체 점검 2026-11-30). 꼭짓점이 대칭으로 반올림돼 가로·세로는 대개
- * 0.2cm 단위라 홀수 십분위 값은 템플릿을 지키는 한 0.1cm 어긋날 수 있습니다.
+ * 가장 가까운 것을 씁니다(다각형의 fitPolygon과 같은 목적, 전체 점검 2026-11-30). 꼭짓점이 대칭으로 반올림되면 가로·세로가 0.2cm씩
+ * 뛰어 홀수 십분위 값이 0.1cm 어긋나므로, 그때는 꼭짓점을 비대칭으로 반올림한 도형을 씁니다(nudgeNgon, 정N각형은 유지).
  */
 function fitNgon(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly number[], k: number, fit: { key: DimKey; value: number }): DimResult {
-  const base = round1(t.size * k)
-  let best: { size: number; err: number } | null = null
+  const ideal = exactNgonSize(t, radii, k, fit)
+  const base = round1(ideal)
+  let best: ShapeSpec | null = null
+  let bestErr = Infinity
   for (const j of [0, 1, -1, 2, -2, 3, -3]) {
-    const size = round1(base + j * 0.1)
-    const cand = { ...t, size }
-    if (templateReason(cand) !== null) continue
-    const m = dimValue(withRadii(shapeFromTemplate(cand), radii.map((r) => (r * size) / t.size)), fit.key)
+    const template = { ...t, size: round1(base + j * 0.1) }
+    if (templateReason(template) !== null) continue
+    const shape = withRadii(shapeFromTemplate(template), scaledRadii(radii, template.size / t.size))
+    const m = dimValue(shape, fit.key)
     if (m === null) continue
     const err = Math.abs(m - fit.value)
-    if (best === null || err < best.err - 1e-9) best = { size, err }
+    if (err >= bestErr - 1e-9) continue
+    best = { shape, template }
+    bestErr = err
   }
   if (best === null) return fromTemplate(scaleTemplate(t, k), radii, k)
-  return fromTemplate({ ...t, size: best.size }, radii, best.size / t.size)
+  return { ok: true, spec: (bestErr < SHOWN_TOL ? null : nudgeNgon(t, radii, ideal, fit, bestErr)) ?? best }
+}
+
+function scaledRadii(radii: readonly number[], k: number): number[] {
+  return radii.map((r) => r * k)
+}
+
+/** 바꾼 치수가 입력값이 되는 크기(반올림 전). 배율 k는 반올림된 도형으로 잰 것이라, 크게 키우면 그 오차도 커져 반올림 전 꼭짓점으로 다시 잽니다. */
+function exactNgonSize(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly number[], k: number, fit: { key: DimKey; value: number }): number {
+  let size = t.size * k
+  for (let i = 0; i < 3; i++) {
+    const m = dimValue(withRadii({ kind: 'polygon', points: exactNgonPoints({ ...t, size }) }, scaledRadii(radii, size / t.size)), fit.key)
+    if (m === null || !(m > 0)) break
+    size *= fit.value / m
+  }
+  return size
+}
+
+/**
+ * 정N각형의 반올림 전 꼭짓점을 0.1cm 미만으로 옮겨 반올림해 보고, 바꾼 치수가 입력값 그대로 보이는 도형을 고릅니다
+ * (없으면 limit보다 가까운 것, 그것도 없으면 null).
+ * 템플릿으로 만든 도형과 0.1cm 안이라 문서 검사(validate)에서도 정N각형으로 남습니다.
+ */
+function nudgeNgon(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly number[], ideal: number, fit: { key: DimKey; value: number }, limit: number): ShapeSpec | null {
+  let best: ShapeSpec | null = null
+  let bestErr = limit
+  for (const size of around(ideal, 0.01, SEARCH_STEPS)) {
+    const template = { ...t, size: round1(size) }
+    if (templateReason(template) !== null) continue
+    const made = shapeFromTemplate(template)
+    const exact = exactNgonPoints({ ...t, size })
+    for (const dx of ROUND_SHIFTS) {
+      for (const dy of ROUND_SHIFTS) {
+        const bare = normalizeShape({ kind: 'polygon', points: exact.map(([x, y]): Pt => [x + dx, y + dy]) })
+        if (!shapesEqual(bare, made)) continue
+        const shape = withRadii(bare, scaledRadii(radii, size / t.size))
+        const m = dimValue(shape, fit.key)
+        if (m === null) continue
+        const err = Math.abs(m - fit.value)
+        if (err >= bestErr - 1e-9) continue
+        best = { shape, template }
+        bestErr = err
+        if (err < SHOWN_TOL) return best
+      }
+    }
+  }
+  return best
 }
 
 /** 전체를 같은 배율 k로(가운데 그대로). 다각형·정N각형은 fit(바꾼 치수·입력값)이 반올림 뒤에도 그대로 보이게 고릅니다. */
