@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createLayout, type Inner, type Item, type Layout, type Shape, type Tent } from '../core/model'
 import { computeStats } from '../core/stats'
 import { buildZones } from '../core/zones'
+import { dimsText } from '../ui/panels/itemDims'
 import { objColor, THEME } from '../ui/theme'
 import {
   buildScene,
@@ -123,6 +124,12 @@ describe('itemLabel·pieceLabel', () => {
     const tri: Shape = { kind: 'polygon', points: [[-40, -20], [45.5, -20], [0, 30]] }
     expect(itemLabel(item('c', tri, 0, 0, { name: '삼각' }))).toBe('삼각 85.5×50')
     expect(itemLabel(item('d', { kind: 'rect', w: 90.25, h: 60 }, 0, 0, { name: '롤테이블' }))).toBe('롤테이블 90.3×60')
+  })
+
+  it('둥근 모서리가 있는 물건 이름표의 크기는 속성·라이브러리와 같은 보이는 윤곽 기준(2026-12-17)', () => {
+    const rounded: Shape = { kind: 'polygon', points: [[-251.6, -120.3], [109.3, -120.3], [251.7, 0], [109.3, 120.3], [-251.6, 120.3]], radii: [0, 0, 40.1, 0, 0] }
+    expect(itemLabel(item('r', rounded, 0, 0, { name: '둥근 매트' }))).toBe(`둥근 매트 ${dimsText(rounded)}`)
+    expect(itemLabel(item('r', rounded, 0, 0, { name: '둥근 매트' }))).toBe('둥근 매트 481.3×240.6')
   })
 
   it('전실 라벨은 m² 소수 첫째 자리', () => {

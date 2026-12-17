@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Shape, Tent } from '../../core/model'
+import { outlineSize } from '../../core/dimEdit'
+import { round1, type Shape, type Tent } from '../../core/model'
 import { shapeFromTemplate } from '../../core/templates'
 import {
   applyTemplateField,
@@ -11,6 +12,7 @@ import {
   samePoint,
   setSquare,
   shapeKindLabel,
+  shapeSizeText,
   shapeSummary,
   switchNgonSizeBy,
   targetKey,
@@ -76,6 +78,12 @@ describe('이름·도형', () => {
     expect(shapeKindLabel(shapeFromTemplate(ngon), ngon)).toBe('정6각형')
     const poly: Shape = { kind: 'polygon', points: [[0, 0], [100, 0], [0, 50]] }
     expect(shapeSummary(poly, undefined)).toBe('자유 다각형 · 100 × 50 cm')
+  })
+
+  it('둥근 모서리가 있으면 크기는 치수 칸·캔버스 숫자와 같은 보이는 윤곽 기준(어림 윤곽이라 0.1~0.2cm 작았음, 2026-12-17)', () => {
+    const rounded: Shape = { kind: 'polygon', points: [[-251.6, -120.3], [109.3, -120.3], [251.7, 0], [109.3, 120.3], [-251.6, 120.3]], radii: [0, 0, 40.1, 0, 0] }
+    expect(shapeSizeText(rounded)).toBe(`${round1(outlineSize(rounded).w)} × 240.6 cm`)
+    expect(shapeSizeText(rounded)).toBe('481.3 × 240.6 cm')
   })
 
   it('편집할 템플릿: 템플릿이 있으면 그것, 템플릿 없는 사각형·원은 같은 치수, 자유 다각형은 null', () => {

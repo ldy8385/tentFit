@@ -1,5 +1,5 @@
 // 텐트 편집 패널·시트가 쓰는 순수 계산(React 없음). 대상 키, 이름·모양 요약, 편집할 템플릿, 템플릿 칸 반영.
-import { ringBBox, shapeRing } from '../../core/geom'
+import { outlineSize } from '../../core/dimEdit'
 import { round1, type Pt, type Shape, type ShapeTemplate, type Tent } from '../../core/model'
 import type { TentTarget } from '../../core/ops/tent'
 import { ngonDiameterFromSide, ngonSideFromDiameter } from '../../core/templates'
@@ -106,12 +106,12 @@ export function shapeKindLabel(shape: Shape, template: ShapeTemplate | undefined
   }
 }
 
-/** 크기 글자: 사각형 '620 × 320 cm', 원 '지름 400 cm', 그 밖은 바운딩 박스 '가로 × 세로 cm' */
+/** 크기 글자: 사각형 '620 × 320 cm', 원 '지름 400 cm', 그 밖은 보이는 윤곽(둥근 모서리 포함, 치수 칸과 같은 기준) '가로 × 세로 cm' */
 export function shapeSizeText(shape: Shape): string {
   if (shape.kind === 'rect') return `${formatNumber(shape.w)} × ${formatNumber(shape.h)} cm`
   if (shape.kind === 'circle') return `지름 ${formatNumber(shape.d)} cm`
-  const b = ringBBox(shapeRing(shape))
-  return `${formatNumber(round1(b.maxX - b.minX))} × ${formatNumber(round1(b.maxY - b.minY))} cm`
+  const { w, h } = outlineSize(shape)
+  return `${formatNumber(round1(w))} × ${formatNumber(round1(h))} cm`
 }
 
 /** 구성 목록 행의 보조 글자: '사각형 · 620 × 320 cm' */

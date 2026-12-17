@@ -1,6 +1,7 @@
 // 장면 모델(스펙 §4.6): 문서·통계·보기를 Konva가 그릴 데이터로 바꾸는 순수 함수.
 // 색은 theme.ts에서만 가져오고, 계산(구역·경고·면적)은 core가 이미 한 결과를 읽기만 합니다.
 // 길이·좌표는 월드 cm, 선 굵기·대시·라벨 판정 기준은 화면 px입니다(Board가 strokeScaleEnabled=false로 그림).
+import { outlineSize } from '../core/dimEdit'
 import { outerRing, regionRings, ringBBox, worldRing } from '../core/geom'
 import { round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
 import { drawGridOrigin } from '../core/polygonEdit'
@@ -76,24 +77,10 @@ function fmt(v: number): string {
   return String(round1(v))
 }
 
-/** 도형의 로컬 바운딩 박스 가로·세로(cm). 원은 지름, 다각형은 점들의 bbox. */
-function shapeSize(s: Shape): { w: number; h: number } {
-  switch (s.kind) {
-    case 'rect':
-      return { w: s.w, h: s.h }
-    case 'circle':
-      return { w: s.d, h: s.d }
-    case 'polygon': {
-      const b = ringBBox(s.points)
-      return { w: b.maxX - b.minX, h: b.maxY - b.minY }
-    }
-  }
-}
-
-/** '매트 200×60', 원은 '스툴 ⌀35', 다각형은 bbox 가로×세로. 치수는 0.1cm 반올림, '.0' 없음. */
+/** '매트 200×60', 원은 '스툴 ⌀35', 다각형은 보이는 윤곽(둥근 모서리 포함, 속성·라이브러리와 같은 기준) 가로×세로. 치수는 0.1cm 반올림, '.0' 없음. */
 export function itemLabel(item: Item): string {
   if (item.shape.kind === 'circle') return `${item.name} ⌀${fmt(item.shape.d)}`
-  const { w, h } = shapeSize(item.shape)
+  const { w, h } = outlineSize(item.shape)
   return `${item.name} ${fmt(w)}×${fmt(h)}`
 }
 
@@ -194,7 +181,7 @@ function itemWarn(stats: Stats, id: string): ItemWarnKind {
 
 function itemNode(item: Item, input: SceneInput, zoom: number): ItemNode {
   const color = objColor(item.color)
-  const { w, h } = shapeSize(item.shape)
+  const { w, h } = outlineSize(item.shape)
   const outOfScope = input.scopeGroupId !== null && item.groupId !== input.scopeGroupId
   return {
     id: item.id,

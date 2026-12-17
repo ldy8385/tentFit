@@ -2,7 +2,7 @@
 // 브랜드마다 구역 하나와 브랜드 필터(소유자 요청 2026-10-15). 검색은 아직 없습니다. 내 텐트 구역은 Plan 7(R1).
 import type { LayoutSummary } from '../../app/layoutRepo'
 import type { TentCatalog } from '../../app/tentCatalog'
-import { outerRing, ringBBox } from '../../core/geom'
+import { outlineSize } from '../../core/dimEdit'
 import { round1, type Tent, type TentPreset } from '../../core/model'
 
 /** brand = 브랜드 구역의 브랜드 이름(제목과 같음). note가 ''이면 안내 문구 없음 */
@@ -41,14 +41,12 @@ export function brandNamesOf(catalog: TentCatalog | null): string[] {
   return catalog === null ? [] : catalog.brands.filter((b) => b.presets.length > 0).map((b) => b.brand)
 }
 
-/** 외곽 바운딩 박스의 가로·세로(cm). 원은 지름 × 지름. 계산할 수 없으면 null */
+/** 외곽의 보이는 윤곽(둥근 모서리 포함, 치수 칸과 같은 기준) 가로·세로(cm). 원은 지름 × 지름. 계산할 수 없으면 null */
 export function outerBBoxSize(tent: Tent): { w: number; h: number } | null {
   const o = tent.outer
   if (o.kind === 'circle') return Number.isFinite(o.d) && o.d > 0 ? { w: o.d, h: o.d } : null
   if (o.kind === 'polygon' && o.points.length < 3) return null
-  const b = ringBBox(outerRing(tent))
-  const w = b.maxX - b.minX
-  const h = b.maxY - b.minY
+  const { w, h } = outlineSize(o)
   return Number.isFinite(w) && Number.isFinite(h) ? { w, h } : null
 }
 

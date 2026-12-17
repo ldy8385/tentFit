@@ -80,6 +80,11 @@ describe('outerSizeText', () => {
     expect(outerSizeText(hex)).toBe('400 × 346.4 cm')
   })
 
+  it('둥근 모서리가 있으면 편집 화면과 같은 보이는 윤곽 기준(2026-12-17)', () => {
+    const outer: Tent['outer'] = { kind: 'polygon', points: [[-251.6, -120.3], [109.3, -120.3], [251.7, 0], [109.3, 120.3], [-251.6, 120.3]], radii: [0, 0, 40.1, 0, 0] }
+    expect(outerSizeText({ name: '둥근 텐트', outer, inners: [] })).toBe('481.3 × 240.6 cm')
+  })
+
   it('꼭짓점이 3개 미만인 손상 데이터는 —', () => {
     const broken: Tent = { name: '깨짐', outer: { kind: 'polygon', points: [[0, 0], [1, 1]] }, inners: [] }
     expect(outerSizeText(broken)).toBe('—')
