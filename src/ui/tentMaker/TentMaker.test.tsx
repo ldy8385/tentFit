@@ -262,6 +262,25 @@ describe('TentMaker — 포커스·history·확정 문구', () => {
 
 describe('TentMaker — 연 채로 PC↔휴대폰 화면이 바뀔 때(2026-12-17)', () => {
   afterEach(() => vi.unstubAllGlobals())
+  const field = (name: string) => within(maker()).getByLabelText(name, { exact: true }) as HTMLInputElement
+  /** 칸에 들어가 글자만 넣음(Enter·칸 벗어나기 없음) */
+  const typing = (name: string, text: string) => {
+    act(() => field(name).focus())
+    fireEvent.change(field(name), { target: { value: text } })
+  }
+
+  it('입력하던 중(Enter·칸 벗어나기 전)이어도 그 값이 반영돼 남는다', () => {
+    renderMaker()
+    fireEvent.click(tool('오각형(전실)'))
+    typing('텐트 이름', '왕복 텐트')
+    act(() => media.set(DESKTOP_QUERY, false))
+    expect(field('텐트 이름').value).toBe('왕복 텐트')
+    typing('전실 깊이', '77')
+    act(() => media.set(DESKTOP_QUERY, true))
+    expect(field('전실 깊이').value).toBe('77')
+    expect(doc().layout.tent.outerTemplate).toMatchObject({ kind: 'pentagon', tip: 77 })
+  })
+
   it('시트 높이는 휴대폰 화면일 때만: PC로 열었다가 바뀌어도 높이 변화를 따라가고, PC로 돌아오면 0', () => {
     FakeResizeObserver.all = []
     vi.stubGlobal('ResizeObserver', FakeResizeObserver)

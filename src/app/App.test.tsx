@@ -358,6 +358,19 @@ describe('만들기 화면을 연 채 PC↔휴대폰 화면이 바뀔 때(전체
   })
 })
 
+it('편집기에서 입력하던 중(Enter·칸 벗어나기 전) PC↔휴대폰 화면이 바뀌어도 그 값이 반영된다(2026-12-17)', async () => {
+  openAt(editHash(seedLayout().id))
+  render(<App />)
+  await screen.findByTestId('desktop-shell')
+  await waitFor(() => expect(hook()).toBeDefined())
+  const name = screen.getByLabelText('배치 이름')
+  act(() => name.focus())
+  fireEvent.change(name, { target: { value: '가을 캠핑' } })
+  act(() => media.set(DESKTOP_QUERY, false))
+  expect(screen.getByTestId('mobile-shell')).toBeTruthy()
+  expect(hook()!.getDoc().layout.name).toBe('가을 캠핑')
+})
+
 describe('열 수 없는 저장 데이터 안내(전체 점검 2026-11-30)', () => {
   afterEach(() => resetStorageForTest())
 
