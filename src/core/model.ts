@@ -161,16 +161,6 @@ export const ExportFileSchema = z.object({
   myItems: z.array(ItemPresetSchema),
 })
 
-export const MyTentsSchema = z.object({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  items: z.array(TentPresetSchema),
-})
-
-export const MyItemsSchema = z.object({
-  schemaVersion: z.literal(SCHEMA_VERSION),
-  items: z.array(ItemPresetSchema),
-})
-
 // ── 파일용 스키마(저장소 presets/) ─────────────────────────────────────
 // 템플릿이 있으면 outer(이너는 shape)를 생략할 수 있습니다(§5.4).
 const TentFileInnerSchema = PlacedSchema.extend({

@@ -12,6 +12,7 @@ import { MyLayoutsDialog } from '../ui/pick/MyLayoutsDialog'
 import { PickScreen } from '../ui/pick/PickScreen'
 import { createLayoutFromTent, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, layoutCount, listLayoutSummaries } from './layoutRepo'
 import { editHash, PICK_HASH } from './router'
+import { unreadableNotice } from './persist/storage'
 import { loadTentCatalog, type TentCatalog } from './tentCatalog'
 
 export const CATALOG_ERROR_TEXT = '텐트 목록을 불러오지 못했어요'
@@ -126,6 +127,7 @@ export function PickRoute(): JSX.Element {
       <PickScreen
         catalog={catalog}
         error={error}
+        notice={unreadableNotice()}
         layoutCount={layoutCount()}
         showCancel={returnTo !== null}
         onPick={pick}

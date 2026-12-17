@@ -16,6 +16,8 @@ export const APP_TAGLINE = '텐트 배치 시뮬레이터'
 export function PickScreen(p: {
   catalog: TentCatalog | null
   error?: string
+  /** 부제 아래 안내 한 줄(읽지 못한 저장 데이터) */
+  notice?: string | null
   layoutCount: number
   showCancel: boolean
   onPick(preset: TentPreset): void
@@ -54,6 +56,11 @@ export function PickScreen(p: {
         <div className="tf-pick__body">
           <h1 className="tf-pick__title">{PICK_TITLE}</h1>
           <p className="tf-pick__subtitle">{PICK_SUBTITLE}</p>
+          {p.notice != null && (
+            <p className="tf-pick__notice" role="status">
+              {p.notice}
+            </p>
+          )}
           <TentPickerList catalog={p.catalog} error={p.error} onPick={p.onPick} onMake={p.onMake} onRetry={p.onRetry} />
         </div>
       </main>

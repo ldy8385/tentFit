@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MigrateError, migrateExportFile, migrateLayout, migrateMyItems, migrateMyTents } from './migrate'
+import { MigrateError, migrateExportFile, migrateLayout, NewerVersionError, readMyItems, readMyTents } from './migrate'
 import type { ItemPreset, Layout, TentPreset } from './model'
 
 function layoutV1(): Layout {
@@ -150,25 +150,30 @@ describe('migrateExportFile', () => {
   })
 })
 
-describe('migrateMyTents / migrateMyItems', () => {
+describe('readMyTents / readMyItems', () => {
   it('정상 값에서 목록을 꺼낸다', () => {
-    expect(migrateMyTents({ schemaVersion: 1, items: [myTent] })).toEqual([myTent])
-    expect(migrateMyItems({ schemaVersion: 1, items: [myItem] })).toEqual([myItem])
+    expect(readMyTents({ schemaVersion: 1, items: [myTent] })).toEqual({ items: [myTent], unread: [] })
+    expect(readMyItems({ schemaVersion: 1, items: [myItem] })).toEqual({ items: [myItem], unread: [] })
   })
 
   it('키가 없으면(undefined) 빈 목록', () => {
-    expect(migrateMyTents(undefined)).toEqual([])
-    expect(migrateMyItems(undefined)).toEqual([])
+    expect(readMyTents(undefined)).toEqual({ items: [], unread: [] })
+    expect(readMyItems(undefined)).toEqual({ items: [], unread: [] })
   })
 
-  it('버전 2와 필드 오류는 MigrateError', () => {
-    expect(catchMigrate(() => migrateMyTents({ schemaVersion: 2, items: [] })).path).toBe('schemaVersion')
-    expect(catchMigrate(() => migrateMyTents({ schemaVersion: 1, items: [{ ...myTent, model: '' }] })).path).toBe(
-      'items.0.model',
-    )
-    expect(catchMigrate(() => migrateMyItems({ schemaVersion: 1, items: [{ ...myItem, color: 'red' }] })).path).toBe(
-      'items.0.color',
-    )
-    expect(catchMigrate(() => migrateMyItems(null)).path).toBe('')
+  it('항목 하나를 읽지 못해도 나머지는 읽고, 못 읽은 것은 원본 그대로 돌려준다(전체 점검 2026-11-30)', () => {
+    const badTent = { ...myTent, model: '' }
+    expect(readMyTents({ schemaVersion: 1, items: [badTent, myTent] })).toEqual({ items: [myTent], unread: [badTent] })
+    const badItem = { ...myItem, color: 'red' }
+    expect(readMyItems({ schemaVersion: 1, items: [myItem, badItem, null] })).toEqual({ items: [myItem], unread: [badItem, null] })
+  })
+
+  it('더 새 버전은 NewerVersionError, 목록이 아니면 MigrateError', () => {
+    expect(catchMigrate(() => readMyTents({ schemaVersion: 2, items: [] }))).toBeInstanceOf(NewerVersionError)
+    expect(catchMigrate(() => migrateLayout({ ...layoutV1(), schemaVersion: 2 }))).toBeInstanceOf(NewerVersionError)
+    expect(catchMigrate(() => readMyItems({ schemaVersion: 1, items: 'x' })).path).toBe('items')
+    const nothing = catchMigrate(() => readMyItems(null))
+    expect(nothing.path).toBe('')
+    expect(nothing).not.toBeInstanceOf(NewerVersionError)
   })
 })

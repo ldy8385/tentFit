@@ -384,6 +384,42 @@ test.describe('브라우저 저장', () => {
     await expect(page.locator('[data-section="mine"]').getByRole('button', { name: /지우기$/ })).toHaveCount(2)
   })
 
+  test('더 새 버전이 저장한 배치는 지우지 않고 알리며, 읽을 수 있게 되면 다시 열린다(전체 점검 2026-11-30)', async ({ page }) => {
+    await page.waitForTimeout(1300) // 배치 자동 저장
+    const { id, name } = (await getDoc(page)).layout
+    /** 저장소에 있는 그 배치의 schemaVersion을 바꾸고(null이면 그대로) 지금 저장소의 키를 돌려줌 */
+    const setVersion = (version: number | null) =>
+      page.evaluate(
+        async ([key, v]) => {
+          const req = <T,>(r: IDBRequest<T>) =>
+            new Promise<T>((res, rej) => {
+              r.onsuccess = () => res(r.result)
+              r.onerror = () => rej(r.error)
+            })
+          const db = await req(indexedDB.open('tentfit', 1))
+          const store = db.transaction('kv', 'readwrite').objectStore('kv')
+          if (v !== null) await req(store.put({ ...(await req(store.get(key))), schemaVersion: v }, key))
+          const keys = (await req(store.getAllKeys())).map(String)
+          db.close()
+          return keys
+        },
+        [`layout:${id}`, version] as [string, number | null],
+      )
+    await setVersion(2)
+    await page.reload()
+    const notice = page.getByText(/열 수 없는 배치 1개가 있어요/)
+    await expect(page.getByTestId('pick-screen')).toBeVisible()
+    await expect(notice).toBeVisible()
+    await expect(page.getByRole('button', { name: /내 배치/ })).toHaveCount(0)
+    const keys = await setVersion(1)
+    expect(keys).toContain(`layout:${id}`)
+    expect(keys.filter((k) => k.startsWith('corrupt:'))).toEqual([])
+    await page.goto('/')
+    await page.reload()
+    await expect.poll(async () => (await getDoc(page)).layout.name).toBe(name)
+    await expect(notice).toHaveCount(0)
+  })
+
   test('전체 백업 내려받기 → 파일 불러오기: 배치가 「(가져옴)」으로 하나 더', async ({ page }) => {
     await createItem(page, MAT_ITEM)
     const name = (await getDoc(page)).layout.name

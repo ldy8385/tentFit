@@ -1,6 +1,8 @@
 // 브라우저 저장(스펙 §5.5·§9, Plan 7 핵심 — 소유자 요청 2026-10-15 「텐트 만들면 저장 돼?」).
 // - 배치는 메모리 보관소(memoryLayouts)가 원본이고, 바뀌면 1초 뒤 IndexedDB에 씁니다(떠날 때·flush 때는 바로).
-// - 앱을 열 때 initStorage가 저장된 배치·마지막 배치·내 텐트를 메모리로 불러옵니다. 형식이 깨진 배치는 corrupt:<id>로 옮기고 계속합니다.
+// - 앱을 열 때 initStorage가 저장된 배치·마지막 배치·내 텐트를 메모리로 불러옵니다.
+// - 읽지 못하는 배치·내 텐트·내 도형(더 새 버전이 저장한 것 등)은 건너뛰되 제자리에 원본 그대로 두고 개수를 알립니다. 새 버전에서 다시 열리게
+//   지우거나 덮어쓰지 않습니다(소유자 2026-12-17, 전에는 알림 없이 corrupt:로 옮겨 다시 못 열었음). 목록 자체가 깨졌을 때만 corrupt:로 옮깁니다.
 // - IndexedDB를 못 쓰면(사생활 보호·차단) 메모리로만 동작하고 상태를 'unavailable'로 알립니다(§9.6).
 // - 전체 백업(내보내기 파일 §5.6)과 가져오기(§9.5: 전부 반영 또는 아무것도 안 함, 겹치는 id는 새 id·「(가져옴)」).
 // - 내 도형(myItems, 2026-10-15): 물건을 이 브라우저의 라이브러리 「내 도형」으로. 배치 지우기도 여기서.
@@ -8,7 +10,7 @@
 //   같은 배치를 두 탭에서 고치면 마지막에 저장한 쪽이 이깁니다(§9.1).
 // 아직 없는 것: 여러 창 알림(BroadcastChannel — 다른 탭 변경은 다음 저장·새로 고침 때 보임), persist 요청, 백업 권유 배너.
 import { useSyncExternalStore } from 'react'
-import { migrateExportFile, migrateLayout, migrateMyItems, migrateMyTents } from '../../core/migrate'
+import { migrateExportFile, migrateLayout, NewerVersionError, readMyItems, readMyTents, type StoredList } from '../../core/migrate'
 import { newId, SCHEMA_VERSION, type ExportFile, type Item, type ItemPreset, type Layout, type Shape, type Tent, type TentPreset } from '../../core/model'
 import { centerPolygon } from '../../core/polygonEdit'
 import { withRadii } from '../../core/radii'
@@ -41,6 +43,9 @@ let restoredLast: string | null = null
 let savedLast: string | null = null
 let myTents: TentPreset[] = []
 let myItems: ItemPreset[] = []
+/** 시작할 때 읽지 못해 제자리에 둔 것의 개수, 그 배치 id(가져오기가 같은 id로 덮어쓰지 않게) */
+const unread = { layouts: new Set<string>(), tents: 0, items: 0 }
+let unreadTold = false
 const pendingLayouts = new Map<string, Layout>()
 let pendingLast: string | null | undefined = undefined
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -62,13 +67,19 @@ function removeId<T extends { id: string }>(id: string): ListOp<T> {
   return (current) => current.filter((c) => c.id !== id)
 }
 
-/** 저장소 값을 목록으로. 없으면 빈 목록, 읽지 못하면(형식이 다름) 이 탭의 목록 */
-function storedList<T>(raw: unknown, migrate: (raw: unknown) => T[], fallback: T[]): T[] {
+/** 저장소 값을 목록으로. 없으면 빈 목록, 깨졌으면 이 탭의 목록. 더 새 버전의 목록이면 덮어쓰지 않게 던집니다(쓰기 실패로 알림) */
+function storedList<T>(raw: unknown, read: (raw: unknown) => StoredList<T>, fallback: T[]): StoredList<T> {
   try {
-    return migrate(raw)
-  } catch {
-    return fallback
+    return read(raw)
+  } catch (e) {
+    if (e instanceof NewerVersionError) throw e
+    return { items: fallback, unread: [] }
   }
+}
+
+/** 저장할 목록: 고친 목록 뒤에 읽지 못한 항목을 원본 그대로 */
+function listEntry<T>(key: string, items: T[], stored: StoredList<T>): [string, unknown] {
+  return [key, { schemaVersion: SCHEMA_VERSION, items: [...items, ...stored.unread] }]
 }
 
 function dropOp<T>(ops: Array<ListOp<T>>, op: ListOp<T> | undefined): void {
@@ -88,6 +99,7 @@ async function commitLists(change: { tents?: ListOp<TentPreset>; items?: ListOp<
   if (items !== undefined) myItems = items(myItems)
   notify()
   if (kv === null) return true
+  if (tents === undefined && items === undefined) return write(sets)
   const target = kv
   if (tents !== undefined) tentOps.push(tents)
   if (items !== undefined) itemOps.push(items)
@@ -98,12 +110,14 @@ async function commitLists(change: { tents?: ListOp<TentPreset>; items?: ListOp<
       await target.update(keys, (current) => {
         const out: Array<[string, unknown]> = [...sets]
         if (tents !== undefined) {
-          saved.tents = tents(storedList(current[0], migrateMyTents, myTents))
-          out.push(['myTents', { schemaVersion: SCHEMA_VERSION, items: saved.tents }])
+          const stored = storedList(current[0], readMyTents, myTents)
+          saved.tents = tents(stored.items)
+          out.push(listEntry('myTents', saved.tents, stored))
         }
         if (items !== undefined) {
-          saved.items = items(storedList(current[tents !== undefined ? 1 : 0], migrateMyItems, myItems))
-          out.push(['myItems', { schemaVersion: SCHEMA_VERSION, items: saved.items }])
+          const stored = storedList(current[tents !== undefined ? 1 : 0], readMyItems, myItems)
+          saved.items = items(stored.items)
+          out.push(listEntry('myItems', saved.items, stored))
         }
         return out
       })
@@ -152,6 +166,12 @@ async function write(entries: Array<[string, unknown]>, deletes: string[] = []):
   })
 }
 
+/** 읽지 못한 목록의 항목 수 */
+function countItems(raw: unknown): number {
+  const items = (raw as { items?: unknown } | null)?.items
+  return Array.isArray(items) ? items.length : 1
+}
+
 /**
  * 저장소를 열고 저장된 것을 메모리로 불러옵니다(앱 시작 때 한 번, 화면을 그리기 전).
  * store가 null이면 저장소 없이(메모리로만). 떠날 때(pagehide·숨김) 대기 중인 저장을 바로 씁니다.
@@ -167,13 +187,16 @@ export async function initStorage(store: Kv | null): Promise<void> {
     const entries = await store.entries()
     const corrupt: Array<[string, unknown]> = []
     const drop: string[] = []
+    const moveToCorrupt = (key: string, value: unknown) => {
+      corrupt.push([`corrupt:${key}`, value])
+      drop.push(key)
+    }
     for (const [key, value] of entries) {
       if (key.startsWith('layout:')) {
         try {
           putMemoryLayout(validateLayout(migrateLayout(value)).layout)
         } catch {
-          corrupt.push([`corrupt:${key.slice('layout:'.length)}`, value])
-          drop.push(key)
+          unread.layouts.add(key.slice('layout:'.length))
         }
       } else if (key === 'settings') {
         const last = (value as { lastLayoutId?: unknown } | null)?.lastLayoutId
@@ -181,17 +204,21 @@ export async function initStorage(store: Kv | null): Promise<void> {
         savedLast = restoredLast
       } else if (key === 'myTents') {
         try {
-          myTents = migrateMyTents(value)
-        } catch {
-          corrupt.push(['corrupt:myTents', value])
-          drop.push(key)
+          const stored = readMyTents(value)
+          myTents = stored.items
+          unread.tents = stored.unread.length
+        } catch (e) {
+          if (e instanceof NewerVersionError) unread.tents = countItems(value)
+          else moveToCorrupt(key, value)
         }
       } else if (key === 'myItems') {
         try {
-          myItems = migrateMyItems(value)
-        } catch {
-          corrupt.push(['corrupt:myItems', value])
-          drop.push(key)
+          const stored = readMyItems(value)
+          myItems = stored.items
+          unread.items = stored.unread.length
+        } catch (e) {
+          if (e instanceof NewerVersionError) unread.items = countItems(value)
+          else moveToCorrupt(key, value)
         }
       }
     }
@@ -218,6 +245,27 @@ export async function initStorage(store: Kv | null): Promise<void> {
 
 export function storageStatus(): StorageStatus {
   return status
+}
+
+/** 읽지 못해 제자리에 둔 저장 데이터 안내(고르기 화면에 늘 보임). 없으면 null */
+export function unreadableNotice(): string | null {
+  const parts = [
+    ['배치', unread.layouts.size],
+    ['내 텐트', unread.tents],
+    ['내 도형', unread.items],
+  ]
+    .filter(([, n]) => n !== 0)
+    .map(([name, n]) => `${name} ${n}개`)
+  if (parts.length === 0) return null
+  return `열 수 없는 ${parts.join('·')}가 있어요 · 지우지 않고 그대로 두었으니 새로 고쳐 최신 버전으로 열어 주세요`
+}
+
+/** 같은 안내를 앱을 연 뒤 처음 한 번만(편집기 토스트용) */
+export function takeUnreadableNotice(): string | null {
+  if (unreadTold) return null
+  const text = unreadableNotice()
+  unreadTold = text !== null
+  return text
 }
 
 /** 저장 상태를 구독(저장 불가 알림용) */
@@ -320,7 +368,7 @@ export async function deleteStoredLayout(id: string): Promise<void> {
 
 /**
  * 배치를 모두 지웁니다(내 배치 [전체 지우기], 2026-10-16). 저장 대기 중인 배치와 마지막 배치 기억도 비웁니다.
- * 내 텐트·내 도형·복구 백업(corrupt:)은 그대로입니다.
+ * 내 텐트·내 도형·읽지 못해 제자리에 둔 배치·복구 백업(corrupt:)은 그대로입니다.
  */
 export async function deleteAllStoredLayouts(): Promise<void> {
   const ids = new Set([...listMemoryLayouts().map((l) => l.id), ...pendingLayouts.keys()])
@@ -397,7 +445,7 @@ export async function importBackup(raw: unknown): Promise<ImportResult> {
   await flushSaves()
   const names = listMemoryLayouts().map((l) => l.name)
   for (const l of layouts) {
-    if (getMemoryLayout(l.id) !== undefined) {
+    if (getMemoryLayout(l.id) !== undefined || unread.layouts.has(l.id)) {
       l.id = newId()
       l.name = uniqueName(names, `${l.name}${IMPORTED}`)
     }
@@ -421,7 +469,12 @@ export async function importBackup(raw: unknown): Promise<ImportResult> {
     items.push(add)
     addItems.push(add)
   }
-  const saved = await commitLists({ tents: addIfAbsent(addTents), items: addIfAbsent(addItems), sets: layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]) })
+  // 더할 것이 있는 목록만 건드립니다(더 새 버전의 내 텐트 목록이 있어도 배치 가져오기는 되게)
+  const saved = await commitLists({
+    tents: addTents.length > 0 ? addIfAbsent(addTents) : undefined,
+    items: addItems.length > 0 ? addIfAbsent(addItems) : undefined,
+    sets: layouts.map((l): [string, unknown] => [`layout:${l.id}`, l]),
+  })
   return { ok: true, layouts: layouts.length, myTents: file.myTents.length, writeFailed: !saved }
 }
 
@@ -435,6 +488,10 @@ export function resetStorageForTest(): void {
   savedLast = null
   myTents = []
   myItems = []
+  unread.layouts.clear()
+  unread.tents = 0
+  unread.items = 0
+  unreadTold = false
   tentOps.length = 0
   itemOps.length = 0
   pendingLayouts.clear()

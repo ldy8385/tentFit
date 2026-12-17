@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { ExportFileSchema, LayoutSchema, MyItemsSchema, MyTentsSchema, SCHEMA_VERSION } from './model'
+import { ExportFileSchema, ItemPresetSchema, LayoutSchema, SCHEMA_VERSION, TentPresetSchema } from './model'
 import type { ExportFile, ItemPreset, Layout, TentPreset } from './model'
 
 /** 형식 변환·검사 실패. path는 'items.0.color'처럼 점으로 이은 필드 경로(루트면 '')입니다. */
@@ -12,6 +12,9 @@ export class MigrateError extends Error {
     this.path = path
   }
 }
+
+/** 이 앱보다 새 버전이 저장한 데이터. 최신 버전으로 열면 읽을 수 있으므로 지우거나 덮어쓰지 않습니다. */
+export class NewerVersionError extends MigrateError {}
 
 type Doc = Record<string, unknown>
 type DocKind = 'layout' | 'export' | 'myTents' | 'myItems'
@@ -42,7 +45,7 @@ function upgrade(raw: unknown, kind: DocKind, pathPrefix = ''): Doc {
     throw new MigrateError('schemaVersion이 없거나 잘못됐어요', versionPath)
   }
   if (first > SCHEMA_VERSION) {
-    throw new MigrateError(`더 새로운 버전(${first})의 데이터예요. 앱을 새로고침해 업데이트해 주세요`, versionPath)
+    throw new NewerVersionError(`더 새로운 버전(${first})의 데이터예요. 앱을 새로고침해 업데이트해 주세요`, versionPath)
   }
   let version: number = first
   while (version < SCHEMA_VERSION) {
@@ -81,14 +84,29 @@ export function migrateExportFile(raw: unknown): ExportFile {
   return parseOrThrow(ExportFileSchema, { ...file, layouts })
 }
 
+/** 저장된 목록. unread = 이 버전이 읽지 못한 항목(원본 그대로, 다시 저장할 때 함께 써서 잃지 않게) */
+export type StoredList<T> = { items: T[]; unread: unknown[] }
+
+/** 항목 하나를 읽지 못해도 나머지는 읽습니다(전체 점검 2026-11-30). 목록 자체를 읽지 못하면 MigrateError */
+function readList<T extends z.ZodType>(raw: unknown, kind: DocKind, schema: T): StoredList<z.output<T>> {
+  const out: StoredList<z.output<T>> = { items: [], unread: [] }
+  if (raw === undefined) return out
+  const list = upgrade(raw, kind).items
+  if (!Array.isArray(list)) throw new MigrateError('목록 형식이 아니에요', 'items')
+  for (const item of list as unknown[]) {
+    const r = schema.safeParse(item)
+    if (r.success) out.items.push(r.data)
+    else out.unread.push(item)
+  }
+  return out
+}
+
 /** IndexedDB 'myTents' 값. 키가 없으면(undefined) 빈 목록입니다. */
-export function migrateMyTents(raw: unknown): TentPreset[] {
-  if (raw === undefined) return []
-  return parseOrThrow(MyTentsSchema, upgrade(raw, 'myTents')).items
+export function readMyTents(raw: unknown): StoredList<TentPreset> {
+  return readList(raw, 'myTents', TentPresetSchema)
 }
 
 /** IndexedDB 'myItems' 값. 키가 없으면(undefined) 빈 목록입니다. */
-export function migrateMyItems(raw: unknown): ItemPreset[] {
-  if (raw === undefined) return []
-  return parseOrThrow(MyItemsSchema, upgrade(raw, 'myItems')).items
+export function readMyItems(raw: unknown): StoredList<ItemPreset> {
+  return readList(raw, 'myItems', ItemPresetSchema)
 }

@@ -15,6 +15,8 @@ import {
   listLayoutSummaries,
   setLastLayoutId,
 } from './layoutRepo'
+import { memoryKv } from './persist/kv'
+import { initStorage, resetStorageForTest, unreadableNotice } from './persist/storage'
 import { getPickReturn, setPickReturn } from './PickRoute'
 import { defaultTentPreset } from '../test/genericTents'
 import { editHash, parseHash, useRoute } from './router'
@@ -353,6 +355,31 @@ describe('만들기 화면을 연 채 PC↔휴대폰 화면이 바뀔 때(전체
     expect(makerHook()!.getDoc().layout.tent.outer.kind).toBe('circle')
     expect(window.history.state).toEqual(state)
     expect(window.history.length).toBe(length)
+  })
+})
+
+describe('열 수 없는 저장 데이터 안내(전체 점검 2026-11-30)', () => {
+  afterEach(() => resetStorageForTest())
+
+  it('고르기 화면에는 늘 한 줄, 편집기에서는 처음 한 번 토스트', async () => {
+    await initStorage(memoryKv([['layout:new', { schemaVersion: 2 }]]))
+    const text = unreadableNotice()!
+    render(<App />)
+    expect(within(await findPickScreen()).getByText(text)).toBeTruthy()
+    await pickTunnel()
+    await waitFor(() => expect(hook()!.getUi().toast?.text).toBe(text))
+    act(() => {
+      window.location.hash = '#/pick'
+    })
+    expect(within(await findPickScreen()).getByText(text)).toBeTruthy()
+    await pickTunnel()
+    expect(hook()!.getUi().toast).toBeNull()
+  })
+
+  it('모두 읽었으면 안내가 없다', async () => {
+    await initStorage(memoryKv())
+    render(<App />)
+    expect(within(await findPickScreen()).queryByText(/열 수 없는/)).toBeNull()
   })
 })
 

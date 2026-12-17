@@ -14,7 +14,7 @@ import { useIsDesktop } from '../ui/shell/useIsDesktop'
 import { SwapTentDialog } from '../ui/tent/SwapTentDialog'
 import { onRememberedChange } from './gridActions'
 import { getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from './layoutRepo'
-import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, useStorageStatus } from './persist/storage'
+import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, takeUnreadableNotice, useStorageStatus } from './persist/storage'
 import { PickRoute } from './PickRoute'
 
 /** 저장소를 못 쓸 때(§9.6) */
@@ -86,6 +86,12 @@ function Editor(p: { layout: Layout }) {
   useEffect(() => {
     if (storage === 'unavailable' || storage === 'failed') stores.ui.getState().showToast(STORAGE_UNAVAILABLE_MESSAGE)
   }, [storage, stores])
+
+  // 이 버전이 읽지 못하는 저장 데이터가 있으면 앱을 연 뒤 한 번 알립니다(고르기 화면에는 늘 보임).
+  useEffect(() => {
+    const notice = takeUnreadableNotice()
+    if (notice !== null) stores.ui.getState().showToast(notice)
+  }, [stores])
 
   // 시트·버튼(DOM)을 눌러도 마지막 포인터 종류를 기억합니다. 캔버스를 누르기 전에도 핸들 모양이 입력에 맞게.
   useEffect(() => {

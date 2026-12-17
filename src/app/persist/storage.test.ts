@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createLayout, type Layout, type Tent } from '../../core/model'
+import { createLayout, type Item, type Layout, type Tent } from '../../core/model'
 import { clearLayoutRepo, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from '../layoutRepo'
 import { memoryKv } from './kv'
 import {
@@ -19,6 +19,8 @@ import {
   savedToast,
   STORAGE_UNAVAILABLE_MESSAGE,
   storageStatus,
+  takeUnreadableNotice,
+  unreadableNotice,
 } from './storage'
 
 const TENT: Tent = { name: '터널', outer: { kind: 'rect', w: 600, h: 300 }, inners: [] }
@@ -35,7 +37,7 @@ afterEach(() => {
 })
 
 describe('브라우저 저장(Plan 7)', () => {
-  it('시작할 때 저장된 배치·마지막 배치·내 텐트를 불러옴, 깨진 배치는 corrupt:로 옮기고 계속', async () => {
+  it('시작할 때 저장된 배치·마지막 배치·내 텐트를 불러옴, 깨진 배치는 건너뛰고 계속(지우지 않음)', async () => {
     const kv = memoryKv([
       ['layout:a', layout('a')],
       ['layout:bad', { nope: true }],
@@ -48,8 +50,7 @@ describe('브라우저 저장(Plan 7)', () => {
     expect(getLayout('bad')).toBeUndefined()
     expect(getLastLayoutId()).toBe('a')
     expect(listMyTents().map((t) => t.model)).toEqual(['내 터널'])
-    expect(kv.data.has('corrupt:bad')).toBe(true)
-    expect(kv.data.has('layout:bad')).toBe(false)
+    expect(kv.data.get('layout:bad')).toEqual({ nope: true })
   })
 
   it('배치를 바꾸면 1초 뒤 저장, flush는 바로, 마지막 배치도 저장', async () => {
@@ -258,5 +259,92 @@ describe('마지막 배치 기억(전체 점검 2026-11-30)', () => {
       expect(kv.data.get('settings')).toEqual({ lastLayoutId: 'b' })
       expect(getLastLayoutId()).toBe('b')
     }
+  })
+})
+
+describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 버전이 저장한 것 등은 지우지 않고 제자리에 두고 알림', () => {
+  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 2, tent: { future: true } })
+  const myTent = (id: string, model: string) => ({ id, model, tent: { ...TENT, name: model } })
+  const FUTURE_TENT = { id: 'my/future', model: '새 형식 텐트', tent: { name: '새 형식', outer: { kind: 'spline' }, inners: [] } }
+  const FUTURE_ITEM = { id: 'my/future-item', name: '새 형식 도형', shape: { kind: 'spline' } }
+  const MAT: Item = { id: 'x', name: '매트', shape: { kind: 'rect', w: 190, h: 60 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'MAT', countsArea: true }
+  const items = (kv: ReturnType<typeof memoryKv>, key: string) => (kv.data.get(key) as { items: Array<{ id: string }> }).items
+
+  it('배치: 원본이 그대로 남고, 저장·전체 지우기를 해도 남아 새 버전에서 다시 열린다', async () => {
+    const kv = memoryKv([['layout:a', layout('a')], ['layout:n', v2('n')], ['settings', { lastLayoutId: 'n' }]])
+    await initStorage(kv)
+    expect(storageStatus()).toBe('ok')
+    expect(listLayoutSummaries().map((l) => l.id)).toEqual(['a'])
+    putLayout({ ...layout('a'), name: '고침' })
+    await flushSaves()
+    await deleteAllStoredLayouts()
+    expect(kv.data.get('layout:n')).toEqual(v2('n'))
+    expect([...kv.data.keys()].filter((k) => k.startsWith('corrupt:'))).toEqual([])
+  })
+
+  it('가져온 배치의 id가 읽지 못한 배치와 겹치면 새 id로(덮어쓰지 않음)', async () => {
+    const kv = memoryKv([['layout:n', v2('n')]])
+    await initStorage(kv)
+    const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('n', '캠핑')], myTents: [], myItems: [] }
+    expect(await importBackup(file)).toMatchObject({ ok: true, writeFailed: false })
+    expect(kv.data.get('layout:n')).toEqual(v2('n'))
+    expect(listLayoutSummaries().map((l) => l.name)).toEqual(['캠핑 (가져옴)'])
+  })
+
+  it('내 텐트·내 도형: 읽히는 것만 불러오고, 새로 저장하거나 지워도 못 읽은 것은 원본 그대로 남는다', async () => {
+    const kv = memoryKv([
+      ['myTents', { schemaVersion: 1, items: [FUTURE_TENT, myTent('my/1', '내 터널')] }],
+      ['myItems', { schemaVersion: 1, items: [FUTURE_ITEM] }],
+    ])
+    await initStorage(kv)
+    expect(listMyTents().map((t) => t.model)).toEqual(['내 터널'])
+    expect(listMyItems()).toEqual([])
+    const { preset } = await saveMyTent({ ...TENT, name: '추가' })
+    await deleteMyTent('my/1')
+    await saveMyItem(MAT)
+    expect(listMyTents().map((t) => t.id)).toEqual([preset.id])
+    expect(items(kv, 'myTents')).toHaveLength(2)
+    expect(items(kv, 'myTents')).toContainEqual(FUTURE_TENT)
+    expect(items(kv, 'myItems')).toContainEqual(FUTURE_ITEM)
+    expect(items(kv, 'myItems')).toHaveLength(2)
+  })
+
+  it('목록 전체가 더 새 버전이면 덮어쓰지 않고 저장 실패로 알린다. 배치만 든 파일 가져오기는 된다', async () => {
+    const future = { schemaVersion: 2, items: [FUTURE_TENT] }
+    const kv = memoryKv([['myTents', future]])
+    await initStorage(kv)
+    const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [], myItems: [] }
+    expect(await importBackup(file)).toMatchObject({ ok: true, writeFailed: false })
+    expect(kv.data.has('layout:imp')).toBe(true)
+    expect((await saveMyTent(TENT)).writeFailed).toBe(true)
+    expect(kv.data.get('myTents')).toEqual(future)
+  })
+
+  it('목록 자체가 깨졌으면 지금처럼 corrupt:로 옮기고 새로 시작한다', async () => {
+    const kv = memoryKv([['myTents', 'broken']])
+    await initStorage(kv)
+    expect(kv.data.get('corrupt:myTents')).toBe('broken')
+    expect((await saveMyTent(TENT)).writeFailed).toBe(false)
+    expect(items(kv, 'myTents')).toHaveLength(1)
+  })
+
+  it('안내 문구: 종류별 개수, 편집기 토스트용은 한 번만. 못 읽은 것이 없으면 없음', async () => {
+    await initStorage(memoryKv([['layout:a', layout('a')]]))
+    expect(unreadableNotice()).toBeNull()
+    expect(takeUnreadableNotice()).toBeNull()
+    resetStorageForTest()
+    await initStorage(
+      memoryKv([
+        ['layout:n', v2('n')],
+        ['layout:m', v2('m')],
+        ['myTents', { schemaVersion: 2, items: [FUTURE_TENT] }],
+        ['myItems', { schemaVersion: 1, items: [FUTURE_ITEM] }],
+      ]),
+    )
+    const text = '열 수 없는 배치 2개·내 텐트 1개·내 도형 1개가 있어요 · 지우지 않고 그대로 두었으니 새로 고쳐 최신 버전으로 열어 주세요'
+    expect(unreadableNotice()).toBe(text)
+    expect(takeUnreadableNotice()).toBe(text)
+    expect(takeUnreadableNotice()).toBeNull()
+    expect(unreadableNotice()).toBe(text)
   })
 })

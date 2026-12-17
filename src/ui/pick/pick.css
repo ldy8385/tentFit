@@ -163,6 +163,16 @@
   line-height: 1.5;
 }
 
+.tf-pick__notice {
+  margin: calc(-1 * var(--sp-3)) 0 var(--sp-5);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 /* ── 고르기 목록(대화상자에서도 씀) ─────────────────────────────── */
 .tf-picker {
   display: flex;
