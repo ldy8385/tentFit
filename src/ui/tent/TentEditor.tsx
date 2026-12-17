@@ -39,7 +39,8 @@ import {
   tentControlsEnabled,
   type EditResult,
 } from '../../app/tentActions'
-import { LIMITS, type Color, type Inner, type Layout, type Pt, type ShapeTemplate } from '../../core/model'
+import { outlineDims } from '../../core/dimEdit'
+import { LIMITS, round1, type Color, type Inner, type Layout, type Pt, type Shape, type ShapeTemplate } from '../../core/model'
 import { targetLocalRing, targetWorldRing, type TentTarget } from '../../core/ops/tent'
 import { ATTACH_SIDE_LABELS, attachSidesFor } from '../../core/templates'
 import { tableOrigin, tableToWorld, worldToTable } from '../../view/tentEdit'
@@ -48,7 +49,7 @@ import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { NAME_MAX_LENGTH } from '../fields/limits'
 import '../panels/panels.css'
-import { applyDim } from '../../app/dimActions'
+import { applyDim, applyTip } from '../../app/dimActions'
 import { savedToast, saveMyTent } from '../../app/persist/storage'
 import { AxisLockToggle } from '../common/AxisLockToggle'
 import { KeepRatioToggle } from '../common/KeepRatioToggle'
@@ -467,6 +468,9 @@ function TargetFields(p: {
     if ((field === 'w' || field === 'h') && (tpl.kind === 'rect' || tpl.kind === 'hexagon' || tpl.kind === 'pentagon')) {
       return errorOf(applyDim(stores, { kind: 'tent', target: t }, { kind: field }, value, stores.ui.getState().keepRatio))
     }
+    // 육각형·오각형은 끝이 둥글면 보이는 크기가 템플릿 값과 달라, 나머지 칸도 보이는 가로·세로를 지키는 치수 편집으로(소유자 2026-12-17).
+    if (field === 'edge' && tpl.kind === 'hexagon') return errorOf(applyDim(stores, { kind: 'tent', target: t }, { kind: 'edge', index: 0 }, value, false))
+    if (field === 'tip' && tpl.kind === 'pentagon') return errorOf(applyTip(stores, t, value))
     if (field === 'n' && !Number.isInteger(value)) return `${N_MIN}~${N_MAX} 사이의 정수로 입력해 주세요`
     return errorOf(setTargetTemplate(stores, t, applyTemplateField(tpl, field, value)))
   }
@@ -508,6 +512,7 @@ function TargetFields(p: {
       {template !== null && (
         <TemplateFields
           template={template}
+          shape={shape}
           targetId={tid}
           enabled={enabled}
           onField={commitTemplateField}
@@ -598,9 +603,10 @@ function TargetFields(p: {
   )
 }
 
-/** 템플릿 치수 칸(§4.8 표). 원은 지름만(§4.4-5). */
+/** 템플릿 치수 칸(§4.8 표). 원은 지름만(§4.4-5). 육각형·오각형의 가로·세로·전실 깊이는 캔버스 숫자와 같은 보이는 윤곽 기준입니다. */
 function TemplateFields(p: {
   template: ShapeTemplate
+  shape: Shape
   targetId: string
   enabled: boolean
   onField(field: TemplateField): (id: string, value: number) => string | void
@@ -666,16 +672,17 @@ function TemplateFields(p: {
           <p className="tf-hint">+면 윗변이 오른쪽으로</p>
         </div>
       )
-    case 'pentagon':
+    case 'pentagon': {
       // 전실형 오각형(2026-10-15): 바깥 가로·세로, 전실 깊이(어깨선 → 뾰족한 끝), 뾰족한 쪽. 끝은 늘 가운데
+      const dims = outlineDims(p.shape, t)
       return (
         <div className="tf-tent__dims">
           <div className="tf-row2">
-            {len('가로', 'w', t.w)}
-            {len('세로', 'h', t.h)}
+            {len('가로', 'w', round1(dims.w))}
+            {len('세로', 'h', round1(dims.h))}
           </div>
           <KeepRatioToggle />
-          {len('전실 깊이', 'tip', t.tip)}
+          {len('전실 깊이', 'tip', round1(dims.tip ?? t.tip))}
           <SegmentedControl
             label="뾰족한 쪽"
             options={PENTAGON_DIR_OPTIONS}
@@ -686,19 +693,22 @@ function TemplateFields(p: {
           <p className="tf-hint">뾰족한 끝은 늘 그 변의 가운데예요 · 전실 깊이는 어깨선에서 끝까지</p>
         </div>
       )
-    case 'hexagon':
-      // 업체 도면식: 가로(좌우 꼭짓점 끝↔끝)·세로(윗변↔아랫변)·윗·아랫변 길이
+    }
+    case 'hexagon': {
+      // 업체 도면식: 가로(좌우 끝↔끝)·세로(윗변↔아랫변)·윗·아랫변 길이
+      const dims = outlineDims(p.shape, t)
       return (
         <div className="tf-tent__dims">
           <div className="tf-row2">
-            {len('가로', 'w', t.w)}
-            {len('세로', 'h', t.h)}
+            {len('가로', 'w', round1(dims.w))}
+            {len('세로', 'h', round1(dims.h))}
           </div>
           <KeepRatioToggle />
           {len('윗·아랫변', 'edge', t.edge)}
-          <p className="tf-hint">가로는 좌우 꼭짓점 끝↔끝, 세로는 윗변↔아랫변</p>
+          <p className="tf-hint">가로는 좌우 끝↔끝, 세로는 윗변↔아랫변</p>
         </div>
       )
+    }
     case 'ngon':
       return (
         <div className="tf-tent__dims">

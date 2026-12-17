@@ -29,9 +29,14 @@ function centered(points: readonly Pt[]): Pt[] {
   return points.map(([x, y]): Pt => [x - cx, y - cy])
 }
 
+/** 꼭짓점을 0.1cm로 반올림합니다. */
+function roundPoints(points: readonly Pt[]): Pt[] {
+  return points.map(([x, y]): Pt => [round1(x), round1(y)])
+}
+
 /** 바운딩 박스 중심이 원점이 되도록 옮기고 꼭짓점을 0.1cm로 반올림합니다. */
 function centerAndRound(points: readonly Pt[]): Pt[] {
-  return centered(points).map(([x, y]): Pt => [round1(x), round1(y)])
+  return roundPoints(centered(points))
 }
 
 /**
@@ -72,25 +77,20 @@ function ngonPoints(n: number, diameter: number): Pt[] {
   return pts
 }
 
-/** 정N각형 템플릿의 반올림 전 꼭짓점(바운딩 박스 중심이 원점). 치수 편집이 반올림 자리를 고를 때 씁니다. */
-export function exactNgonPoints(t: Extract<ShapeTemplate, { kind: 'ngon' }>): Pt[] {
-  return centered(ngonPoints(t.n, t.sizeBy === 'diameter' ? t.size : ngonDiameterFromSide(t.n, t.size)))
-}
-
 /**
  * 육각형(업체 도면식): 가로 w = 좌우 꼭짓점 끝↔끝, 세로 h = 윗변↔아랫변, edge = 윗·아랫변 길이.
  * 꼭짓점 순서: 윗변 왼쪽 → 윗변 오른쪽 → 오른쪽 꼭짓점 → 아랫변 오른쪽 → 아랫변 왼쪽 → 왼쪽 꼭짓점.
  */
 function hexagonPoints(w: number, h: number, edge: number): Pt[] {
   const e = edge / 2
-  return centerAndRound([
+  return [
     [-e, -h / 2],
     [e, -h / 2],
     [w / 2, 0],
     [e, h / 2],
     [-e, h / 2],
     [-w / 2, 0],
-  ])
+  ]
 }
 
 /**
@@ -102,13 +102,25 @@ function pentagonPoints(w: number, h: number, tip: number, dir: 'front' | 'back'
   const y = h / 2
   switch (dir) {
     case 'front':
-      return centerAndRound([[-x, -y], [x, -y], [x, y - tip], [0, y], [-x, y - tip]])
+      return [[-x, -y], [x, -y], [x, y - tip], [0, y], [-x, y - tip]]
     case 'back':
-      return centerAndRound([[0, -y], [x, -y + tip], [x, y], [-x, y], [-x, -y + tip]])
+      return [[0, -y], [x, -y + tip], [x, y], [-x, y], [-x, -y + tip]]
     case 'right':
-      return centerAndRound([[-x, -y], [x - tip, -y], [x, 0], [x - tip, y], [-x, y]])
+      return [[-x, -y], [x - tip, -y], [x, 0], [x - tip, y], [-x, y]]
     case 'left':
-      return centerAndRound([[-x, 0], [-x + tip, -y], [x, -y], [x, y], [-x + tip, y]])
+      return [[-x, 0], [-x + tip, -y], [x, -y], [x, y], [-x + tip, y]]
+  }
+}
+
+/** 정N각형·육각형·오각형 템플릿의 반올림 전 꼭짓점(바운딩 박스 중심이 원점). 치수 편집이 크기와 반올림 자리를 정할 때 씁니다. */
+export function exactPoints(t: Extract<ShapeTemplate, { kind: 'ngon' | 'hexagon' | 'pentagon' }>): Pt[] {
+  switch (t.kind) {
+    case 'ngon':
+      return centered(ngonPoints(t.n, t.sizeBy === 'diameter' ? t.size : ngonDiameterFromSide(t.n, t.size)))
+    case 'hexagon':
+      return centered(hexagonPoints(t.w, t.h, t.edge))
+    case 'pentagon':
+      return centered(pentagonPoints(t.w, t.h, t.tip, t.dir))
   }
 }
 
@@ -124,11 +136,9 @@ export function shapeFromTemplate(t: ShapeTemplate): Shape {
     case 'trapezoid':
       return { kind: 'polygon', points: trapezoidPoints(t.front, t.back, t.depth, t.offset) }
     case 'ngon':
-      return { kind: 'polygon', points: centerAndRound(exactNgonPoints(t)) }
     case 'hexagon':
-      return { kind: 'polygon', points: hexagonPoints(t.w, t.h, t.edge) }
     case 'pentagon':
-      return { kind: 'polygon', points: pentagonPoints(t.w, t.h, t.tip, t.dir) }
+      return { kind: 'polygon', points: roundPoints(exactPoints(t)) }
   }
 }
 

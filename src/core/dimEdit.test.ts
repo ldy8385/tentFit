@@ -1,10 +1,10 @@
 // 도형 위 치수 편집 계산(소유자 요청 2026-10-14): 변·가로·세로·모서리 반지름, 비율 유지 켬 = 전체 같은 배율, 끔 = 그 변·축만.
 import { describe, expect, it } from 'vitest'
-import { dimValue, editDim, outlineSize, segmentStops, setAllRadii, type DimKey, type ShapeSpec } from './dimEdit'
+import { dimValue, editDim, editTip, outlineDims, outlineSize, segmentStops, setAllRadii, type DimKey, type ShapeSpec } from './dimEdit'
 import { cornerRing, ringBBox } from './geom'
-import type { Pt, Shape } from './model'
+import type { Pt, Shape, ShapeTemplate } from './model'
 import { edgeLengths, setAnyEdgeLength } from './polygonEdit'
-import { withRadii } from './radii'
+import { radiiOf, withRadii } from './radii'
 import { shapeFromTemplate, shapesEqual } from './templates'
 
 const E = (index: number): DimKey => ({ kind: 'edge', index })
@@ -366,5 +366,117 @@ describe('구간 치수 고치기(소유자 요청 2026-10-16, 가운데 기준)
     const out = ok(editDim({ shape }, S('w', 0), 111, false, 'x')).shape
     expect(dimValue(out, S('w', 0))).toBeCloseTo(111, 1)
     expect(dimValue(out, S('w', lastSeg(out)))).toBeCloseTo(111, 1)
+  })
+})
+
+describe('끝이 둥근 육각형·오각형 예시: 가로·세로·전실 깊이는 보이는 윤곽 기준(전체 점검 2026-11-30)', () => {
+  type Tip = Extract<ShapeTemplate, { kind: 'hexagon' | 'pentagon' }>
+  const shown = (v: number) => Math.round(v * 10) / 10
+  const HEX: Tip = { kind: 'hexagon', w: 400, h: 346.4, edge: 200 }
+  const penta = (dir: 'front' | 'back' | 'left' | 'right'): Tip =>
+    dir === 'left' || dir === 'right' ? { kind: 'pentagon', w: 500, h: 300, tip: 100, dir } : { kind: 'pentagon', w: 300, h: 500, tip: 100, dir }
+  /** 뾰족한 끝 꼭짓점만 r로 둥글린 예시 */
+  const rounded = (template: Tip, r: number): ShapeSpec => {
+    const base = shapeFromTemplate(template)
+    const ring = cornerRing(base)
+    const along = template.kind === 'hexagon' || template.dir === 'left' || template.dir === 'right' ? 0 : 1
+    const mid = ring.map((p) => Math.abs(p[1 - along]!) < 0.06)
+    return { shape: withRadii(base, mid.map((m) => (m ? r : 0))), template }
+  }
+  /** 문서 검사가 예시 모양으로 받아들이는 도형(템플릿과 0.1cm 안)인지 보고, 보이는 크기를 돌려줌 */
+  const seen = (spec: ShapeSpec) => {
+    expect(shapesEqual(spec.shape, withRadii(shapeFromTemplate(spec.template!), radiiOf(spec.shape)))).toBe(true)
+    const s = outlineSize(spec.shape)
+    return { w: shown(s.w), h: shown(s.h) }
+  }
+
+  it('지금 치수: 둥근 만큼 짧은 값, 반지름이 없으면 템플릿 값 그대로', () => {
+    expect(outlineDims(rounded(HEX, 0).shape, HEX)).toEqual({ w: 400, h: 346.4, tip: null })
+    const hex = rounded(HEX, 40)
+    expect(outlineDims(hex.shape, HEX).w).toBeCloseTo(outlineSize(hex.shape).w, 9)
+    for (const dir of ['front', 'back', 'left', 'right'] as const) {
+      const t = penta(dir)
+      const cut = 500 - Math.max(outlineSize(rounded(t, 50).shape).w, outlineSize(rounded(t, 50).shape).h)
+      expect(cut).toBeGreaterThan(5)
+      expect(outlineDims(rounded(t, 50).shape, t).tip).toBeCloseTo(100 - cut, 6)
+    }
+  })
+
+  it('비율 유지 끔: 그 축은 넣은 값, 다른 축은 보이던 값 그대로, 예시 모양 유지', () => {
+    for (const [t, r] of [[HEX, 40], [HEX, 90], [penta('right'), 50], [penta('left'), 50], [penta('front'), 50], [penta('back'), 120]] as const) {
+      const spec = rounded(t, r)
+      const before = seen(spec)
+      for (const value of [317.3, 380, 420, 555.5]) {
+        const name = `${JSON.stringify(t)} R${r} ${value}`
+        expect(seen(ok(editDim(spec, W, value, false))), name).toEqual({ w: value, h: before.h })
+        expect(seen(ok(editDim(spec, H, value, false))), name).toEqual({ w: before.w, h: value })
+      }
+    }
+  })
+
+  it('비율 유지 켬: 넣은 값 그대로, 다른 축은 같은 배율', () => {
+    for (const [t, r] of [[HEX, 40], [penta('right'), 50], [penta('front'), 120]] as const) {
+      const spec = rounded(t, r)
+      const before = outlineSize(spec.shape)
+      for (const value of [317.3, 420, 901.7]) {
+        const w = outlineSize(ok(editDim(spec, W, value, true)).shape)
+        expect(shown(w.w)).toBe(value)
+        expect(Math.abs(w.h - (before.h * value) / before.w)).toBeLessThan(0.3)
+        expect(seen(ok(editDim(spec, H, value, true))).h).toBe(value)
+      }
+    }
+  })
+
+  it('길이가 홀수 십분위(341.7)인 오각형도 0.1cm 어긋나지 않음', () => {
+    const t: Tip = { kind: 'pentagon', w: 213.3, h: 341.7, tip: 151.3, dir: 'front' }
+    for (const r of [23.7, 60, 110]) {
+      const spec = rounded(t, r)
+      for (let value = 250.1; value < 700; value += 17.3) {
+        const v = Math.round(value * 10) / 10
+        expect(seen(ok(editDim(spec, H, v, false))), `R${r} ${v}`).toEqual({ w: 213.3, h: v })
+        expect(seen(ok(editDim(spec, H, v, true))).h, `R${r} ${v} 비율`).toBe(v)
+      }
+    }
+  })
+
+  it('육각형 윗·아랫변만 바꾸면 보이는 가로는 그대로', () => {
+    const spec = rounded(HEX, 40)
+    const out = ok(editDim(spec, E(0), 260, false))
+    expect(out.template).toMatchObject({ kind: 'hexagon', edge: 260, h: 346.4 })
+    expect(seen(out)).toEqual(seen(spec))
+  })
+
+  it('전실 깊이: 보이는 깊이가 넣은 값이 되고 전체 가로·세로는 그대로', () => {
+    for (const dir of ['front', 'back', 'left', 'right'] as const) {
+      const spec = rounded(penta(dir), 50)
+      for (const value of [80, 120, 163.7]) {
+        const out = ok(editTip(spec, value))
+        expect(shown(outlineDims(out.shape, out.template as Tip).tip!), `${dir} ${value}`).toBe(value)
+        expect(seen(out), `${dir} ${value}`).toEqual(seen(spec))
+      }
+    }
+    expect(ok(editTip(rounded(penta('right'), 0), 120)).template).toEqual({ ...penta('right'), tip: 120 })
+    expect(editTip(rounded(penta('right'), 0), 500)).toEqual({ ok: false, reason: 'pentagon-tip' })
+    expect(editTip(rounded(penta('right'), 0), 0.5)).toEqual({ ok: false, reason: 'range' })
+    expect(editTip(rounded(HEX, 0), 50)).toEqual({ ok: false, reason: 'invalid' })
+  })
+
+  it('그 반지름으로는 나올 수 없는 크기면 다른 값으로 바꾸지 않고 거부', () => {
+    // 좌우 R200이면 세로 346.4·윗변 200에서 보이는 가로는 400이 한계
+    expect(editDim(rounded(HEX, 200), W, 800, false)).toEqual({ ok: false, reason: 'round-tip' })
+    // 오각형 세로 300의 끝이 R150이면 반원이라 전실 깊이 150이 한계
+    expect(editTip(rounded(penta('right'), 150), 180)).toEqual({ ok: false, reason: 'round-tip' })
+  })
+
+  it('윗·아랫변·전실 깊이가 보이는 가로를 넘으면 그 이유로 거부(범위 문구가 아니라)', () => {
+    const mat: Tip = { kind: 'hexagon', w: 190, h: 60, edge: 150 }
+    for (const r of [0, 60]) {
+      expect(editDim(rounded(mat, r), E(0), 217, false)).toEqual({ ok: false, reason: 'hexagon-edge' })
+      expect(editDim(rounded(mat, r), W, 140, false)).toEqual({ ok: false, reason: 'hexagon-edge' })
+    }
+    expect(editDim(rounded(penta('right'), 0), W, 90, false)).toEqual({ ok: false, reason: 'pentagon-tip' })
+    expect(editDim(rounded(penta('right'), 50), W, 60, false)).toEqual({ ok: false, reason: 'pentagon-tip' })
+    // 끝이 10.1cm 깎인 만큼 보이는 가로는 꼭짓점 기준 전실 깊이(100)보다 짧아질 수 있음
+    expect(seen(ok(editDim(rounded(penta('right'), 50), W, 95, false))).w).toBe(95)
   })
 })

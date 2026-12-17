@@ -3,6 +3,7 @@
 // - 비율 유지 켬: 변·가로·세로 어느 것을 바꿔도 전체를 같은 배율로(템플릿은 템플릿째, 모서리 반지름도 같은 배율). 모양이 그대로입니다.
 // - 비율 유지 끔: 그 변·그 축만. 사각형·원·육각형 가로세로·사다리꼴 앞뒤변·육각형 윗아랫변은 템플릿 값으로,
 //   그 밖의 변·축은 자유 다각형(템플릿 버림)으로 바꿉니다(꼭짓점 끌기와 같은 규칙, §4.4-6).
+// - 육각형·오각형의 가로·세로·전실 깊이는 뾰족한 끝이 둥글면 템플릿 값(꼭짓점 끝)이 아니라 보이는 윤곽 기준입니다(소유자 2026-12-17).
 // - 모서리 반지름: 비율 유지와 상관없이 그 꼭짓점만. 변 길이로 줄어드는 값은 실제로 쓰는 값(effectiveRadii)으로 저장합니다.
 // - 구간(소유자 요청 2026-10-16): 꼭짓점 자리로 전체 가로·세로를 나눈 한 칸. 비율 유지와 상관없이 그 구간만 바꾸고 나머지 구간은 그대로
 //   (전체가 그만큼 늘거나 줄어듦). 꼭짓점 상자 가운데 기준: 가운데를 지나는 구간은 양쪽이 반씩, 한쪽 구간은 가운데에서 먼 쪽 꼭짓점들이
@@ -13,7 +14,7 @@ import { edgeLengths, MIN_EDGE_CM, setAnyEdgeLength } from './polygonEdit'
 import { normalizeShape } from './ops/util'
 import { radiiOf, withRadii } from './radii'
 import { symmetryCenter, symmetryPartners, type SymAxis } from './symmetry'
-import { exactNgonPoints, shapeFromTemplate, shapesEqual } from './templates'
+import { exactPoints, shapeFromTemplate, shapesEqual } from './templates'
 import { ringIssue } from './validate'
 
 /** seg = 구간 치수 한 칸(axis 방향, 왼쪽·위부터 index번) */
@@ -27,8 +28,11 @@ export type DimKey =
 /** 도형과(있으면) 그 도형을 만든 템플릿 */
 export type ShapeSpec = { shape: Shape; template?: ShapeTemplate }
 
-/** range = 1~5000(반지름 0~5000)·좌표 범위 밖, hexagon-edge = 육각형 윗·아랫변 > 가로, zero-edge = 0.05cm 미만 변, invalid = 꼬임·그 키 없음 */
-export type DimReason = 'range' | 'hexagon-edge' | 'pentagon-tip' | 'zero-edge' | 'invalid'
+/**
+ * range = 1~5000(반지름 0~5000)·좌표 범위 밖, hexagon-edge = 육각형 윗·아랫변 > 가로, pentagon-tip = 전실 깊이 ≥ 그 방향 길이,
+ * round-tip = 둥근 끝이 반원에 가까워 더 길어지지 않음, zero-edge = 0.05cm 미만 변, invalid = 꼬임·그 키 없음
+ */
+export type DimReason = 'range' | 'hexagon-edge' | 'pentagon-tip' | 'round-tip' | 'zero-edge' | 'invalid'
 export type DimResult = { ok: true; spec: ShapeSpec } | { ok: false; reason: DimReason }
 
 const [LEN_MIN, LEN_MAX] = LIMITS.length
@@ -136,6 +140,146 @@ function fromTemplate(t: ShapeTemplate, radii: readonly number[], k = 1): DimRes
   return { ok: true, spec: { shape: withRadii(shapeFromTemplate(t), radii.map((r) => r * k)), template: t } }
 }
 
+// ── 끝이 뾰족한 템플릿(육각형·오각형) ───────────────────────────
+// 뾰족한 끝(육각형 좌우, 오각형 전실 끝)을 둥글리면 그 축의 보이는 길이가 템플릿 값보다 짧습니다. 패널·캔버스가 같은 값을 보이고
+// 넣은 값이 그대로 나오게, 보이는 길이가 입력값이 되는 템플릿 값을 찾습니다(전체 점검 2026-11-30).
+
+type TipTemplate = Extract<ShapeTemplate, { kind: 'hexagon' | 'pentagon' }>
+
+function isTipTemplate(t: ShapeTemplate | undefined): t is TipTemplate {
+  return t?.kind === 'hexagon' || t?.kind === 'pentagon'
+}
+
+/** 뾰족한 끝이 놓인 축 */
+function tipAxis(t: TipTemplate): 'w' | 'h' {
+  return t.kind === 'hexagon' || t.dir === 'left' || t.dir === 'right' ? 'w' : 'h'
+}
+
+/** 육각형·오각형 예시의 보이는 가로·세로와 전실 깊이(육각형은 null). 반지름이 없으면 템플릿 값과 같습니다. */
+export function outlineDims(shape: Shape, t: TipTemplate): { w: number; h: number; tip: number | null } {
+  const { w, h } = outlineSize(shape)
+  if (t.kind === 'hexagon') return { w, h, tip: null }
+  const a = tipAxis(t)
+  return { w, h, tip: t.tip - (t[a] - (a === 'w' ? w : h)) }
+}
+
+/** 0.1cm로 보일 때 입력값 그대로인 차이(cm) */
+const SHOWN_TOL = 0.05 - 1e-6
+
+/** 저장 단위(0.1cm)로 반올림한 템플릿 */
+function roundTip(t: TipTemplate): TipTemplate {
+  return t.kind === 'hexagon' ? { ...t, w: round1(t.w), h: round1(t.h), edge: round1(t.edge) } : { ...t, w: round1(t.w), h: round1(t.h), tip: round1(t.tip) }
+}
+
+/**
+ * x0(뾰족한 축 길이 또는 전실 깊이)에서 0.1cm씩 옮겨 가며, 저장될 도형의 measure가 target으로 보이는 것을 고릅니다.
+ * 길이가 홀수 십분위면 어깨 꼭짓점이 어느 쪽으로 반올림되느냐에 따라 0.1cm 어긋날 수 있어, 반올림 자리를 옮긴 도형도 봅니다
+ * (템플릿 도형과 0.1cm 안이라 문서 검사에서도 예시 모양으로 남습니다).
+ * tol보다 어긋나는 것뿐이면 round-tip(그 반지름으로는 나올 수 없는 크기).
+ */
+function fitTip(make: (x: number) => TipTemplate, radii: readonly number[], x0: number, target: number, measure: (s: Shape) => number | null, tol: number): DimResult {
+  const first = templateReason(roundTip(make(x0)))
+  if (first !== null) return { ok: false, reason: first }
+  let best: ShapeSpec | null = null
+  let bestErr = tol
+  for (const d of ROUND_SHIFTS) {
+    for (const x of around(x0, 0.1, 5)) {
+      const template = roundTip(make(x))
+      if (templateReason(template) !== null) continue
+      const made = shapeFromTemplate(template)
+      const bare = d === 0 ? made : normalizeShape({ kind: 'polygon', points: exactPoints(template).map((p): Pt => [p[0] + d, p[1] + d]) })
+      if (!shapesEqual(bare, made)) continue
+      const shape = withRadii(bare, radii)
+      const m = measure(shape)
+      if (m === null) continue
+      const err = Math.abs(m - target)
+      if (err >= bestErr) continue
+      best = { shape, template }
+      bestErr = err
+      if (err < SHOWN_TOL) return { ok: true, spec: best }
+    }
+  }
+  return best === null ? { ok: false, reason: 'round-tip' } : { ok: true, spec: best }
+}
+
+/** 이보다 어긋나면 그 크기로 만들 수 없는 것으로 봅니다(cm, 저장할 때의 꼭짓점 반올림 0.1cm보다 조금 큼) */
+const TIP_TOL = 0.15
+
+/**
+ * 뾰족한 축의 보이는 길이가 target이 되게. 보이는 길이는 늘 템플릿 값 이하이고, 끝을 빼도 뺀 만큼 넘게 늘지는 않으므로(기울기 ≤ 1)
+ * x0 = 답보다 크지 않은 값에서 시작해 할선으로 다가가면 지나치지 않습니다. 반올림 전 꼭짓점으로 재야 기울기가 흔들리지 않습니다.
+ */
+function solveTip(make: (x: number) => TipTemplate, radii: readonly number[], axis: 'w' | 'h', x0: number, target: number): DimResult {
+  const exact = (x: number) => outlineSize(withRadii({ kind: 'polygon', points: exactPoints(make(x)) }, radii))[axis]
+  let x = x0
+  let m = exact(x)
+  let prev: { x: number; m: number } | null = null
+  for (let i = 0; i < 40 && Number.isFinite(m) && Math.abs(m - target) > 0.001; i++) {
+    const slope: number = prev !== null && x !== prev.x ? (m - prev.m) / (x - prev.x) : 1
+    prev = { x, m }
+    x += (target - m) / (slope > 0.05 && slope < 1 ? slope : 1)
+    m = exact(x)
+  }
+  if (Math.abs(m - target) < SHOWN_TOL) return fitTip(make, radii, x, target, (s) => outlineSize(s)[axis], TIP_TOL)
+  // 끝을 빼도 거의 길어지지 않음(반지름이 폭의 절반 이상이면 반원이 한계). 한계 가까이는 꼭짓점을 몇 배로 빼야 겨우 나오는 크기라
+  // (둥글기를 풀면 텐트가 그만큼 길어짐) 일부러 만들지 않고 둥글기를 줄이라고 안내합니다
+  return { ok: false, reason: 'round-tip' }
+}
+
+/** 템플릿 t의 뾰족한 축만 바꿔 보이는 길이가 target이 되게 */
+function solveTipAxis(t: TipTemplate, radii: readonly number[], target: number): DimResult {
+  const a = tipAxis(t)
+  const make = (x: number): TipTemplate => ({ ...t, [a]: x })
+  if (t.kind === 'hexagon') {
+    // 윗·아랫변은 늘 보이는 가로 안에 있습니다
+    const reason = templateReason(make(target))
+    return reason !== null ? { ok: false, reason } : solveTip(make, radii, a, target, target)
+  }
+  // 몸통이 거의 없을 때(전실 깊이 + 0.1cm)도 이보다 길면 그 길이로는 만들 수 없습니다
+  const least = t.tip + 0.1
+  const shortest = outlineSize(withRadii({ kind: 'polygon', points: exactPoints({ ...t, [a]: least }) }, radii))[a]
+  return shortest > target + SHOWN_TOL ? { ok: false, reason: 'pentagon-tip' } : solveTip(make, radii, a, Math.max(least, target), target)
+}
+
+/**
+ * 템플릿의 다른 값(세로·윗변)을 바꾸면서 뾰족한 축의 보이는 길이는 지금(0.1cm 표시값) 그대로.
+ * 그 반지름으로 그럴 수 없으면 템플릿 값을 그대로 둡니다(보이는 길이는 조금 달라짐).
+ */
+function keepTipAxis(spec: ShapeSpec, next: TipTemplate): DimResult {
+  const a = tipAxis(next)
+  const target = round1(outlineSize(spec.shape)[a])
+  const radii = radiiOf(spec.shape)
+  const r = solveTipAxis(next, radii, target)
+  return !r.ok && r.reason === 'round-tip' ? fromTemplate(next, radii) : r
+}
+
+/** 비율 유지 끔: 육각형·오각형의 보이는 가로 또는 세로만 */
+function tipAxisOnly(spec: ShapeSpec, t: TipTemplate, axis: 'w' | 'h', value: number): DimResult {
+  const a = tipAxis(t)
+  if (axis !== a) return keepTipAxis(spec, { ...t, [axis]: value })
+  return solveTipAxis(t, radiiOf(spec.shape), value)
+}
+
+/** 비율 유지 켬: 템플릿째 같은 배율로, 반올림 뒤에도 바꾼 치수가 그대로 보이게 뾰족한 축만 0.1cm씩 맞춥니다 */
+function scaleTip(t: TipTemplate, radii: readonly number[], k: number, fit: { key: DimKey; value: number }): DimResult {
+  const a = tipAxis(t)
+  const next = scaleTemplate(t, k) as TipTemplate
+  return fitTip((x) => ({ ...next, [a]: x }), radii.map((r) => r * k), next[a], fit.value, (s) => dimValue(s, fit.key), Infinity)
+}
+
+/** 오각형(전실형) 예시의 보이는 전실 깊이를 value로(1~5000). 보이는 가로·세로는 그대로이고 그만큼 몸통이 줄거나 늘어납니다. */
+export function editTip(spec: ShapeSpec, value: number): DimResult {
+  const t = spec.template
+  if (t?.kind !== 'pentagon') return { ok: false, reason: 'invalid' }
+  if (!inLen(value)) return { ok: false, reason: 'range' }
+  const a = tipAxis(t)
+  const total = round1(outlineSize(spec.shape)[a])
+  // 둥근 끝은 끝점만 깎으므로 몸통(어깨선까지) = 전체 − 깊이가 보이는 값으로도 같습니다
+  const body = total - value
+  if (body < SHOWN_TOL) return { ok: false, reason: 'pentagon-tip' }
+  return solveTip((x) => ({ ...t, tip: x, [a]: x + body }), radiiOf(spec.shape), a, value, total)
+}
+
 // ── 도형 ────────────────────────────────────────────────────────
 
 /** 다각형 점 검사: 좌표 범위, 0.05cm 미만 변, 꼬임·넓이(§5.3-3). 괜찮으면 null */
@@ -210,9 +354,6 @@ function scalePoints(points: readonly Pt[], sx: number, sy: number): Pt[] {
   return points.map(([x, y]): Pt => [cx + (x - cx) * sx, cy + (y - cy) * sy])
 }
 
-/** 0.1cm로 보일 때 입력값 그대로인 차이(cm) */
-const SHOWN_TOL = 0.05 - 1e-6
-
 /**
  * 정N각형 템플릿을 배율 k로: 저장할 때 크기(size)가 0.1cm로 반올림되므로, 반올림한 크기 후보(±0.3cm) 중 바꾼 치수가 입력값에
  * 가장 가까운 것을 씁니다(다각형의 fitPolygon과 같은 목적, 전체 점검 2026-11-30). 꼭짓점이 대칭으로 반올림되면 가로·세로가 0.2cm씩
@@ -246,7 +387,7 @@ function scaledRadii(radii: readonly number[], k: number): number[] {
 function exactNgonSize(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly number[], k: number, fit: { key: DimKey; value: number }): number {
   let size = t.size * k
   for (let i = 0; i < 3; i++) {
-    const m = dimValue(withRadii({ kind: 'polygon', points: exactNgonPoints({ ...t, size }) }, scaledRadii(radii, size / t.size)), fit.key)
+    const m = dimValue(withRadii({ kind: 'polygon', points: exactPoints({ ...t, size }) }, scaledRadii(radii, size / t.size)), fit.key)
     if (m === null || !(m > 0)) break
     size *= fit.value / m
   }
@@ -265,7 +406,7 @@ function nudgeNgon(t: Extract<ShapeTemplate, { kind: 'ngon' }>, radii: readonly 
     const template = { ...t, size: round1(size) }
     if (templateReason(template) !== null) continue
     const made = shapeFromTemplate(template)
-    const exact = exactNgonPoints({ ...t, size })
+    const exact = exactPoints({ ...t, size })
     for (const dx of ROUND_SHIFTS) {
       for (const dy of ROUND_SHIFTS) {
         const bare = normalizeShape({ kind: 'polygon', points: exact.map(([x, y]): Pt => [x + dx, y + dy]) })
@@ -290,6 +431,7 @@ function scaleUniform(spec: ShapeSpec, k: number, fit: { key: DimKey; value: num
   const { shape, template } = spec
   const radii = radiiOf(shape)
   if (template?.kind === 'ngon') return fitNgon(template, radii, k, fit)
+  if (isTipTemplate(template)) return scaleTip(template, radii, k, fit)
   if (template !== undefined) return fromTemplate(scaleTemplate(template, k), radii, k)
   switch (shape.kind) {
     case 'rect': {
@@ -364,7 +506,7 @@ function edgeOnly(spec: ShapeSpec, index: number, value: number): DimResult {
   if (template?.kind === 'trapezoid' && (index === 0 || index === 2)) {
     return fromTemplate(index === 0 ? { ...template, back: value } : { ...template, front: value }, radii)
   }
-  if (template?.kind === 'hexagon' && (index === 0 || index === 3)) return fromTemplate({ ...template, edge: value }, radii)
+  if (template?.kind === 'hexagon' && (index === 0 || index === 3)) return keepTipAxis(spec, { ...template, edge: value })
   const corners = cornerRing(shape)
   if (!Number.isInteger(index) || index < 0 || index >= corners.length) return { ok: false, reason: 'invalid' }
   return fitPolygon(candidates1((len) => ({ points: setAnyEdgeLength(corners, index, len), radii }), value, 0.01), (sh) => {
@@ -389,7 +531,7 @@ function axisOnly(spec: ShapeSpec, axis: 'w' | 'h', value: number): DimResult {
   if (template?.kind === 'rect') {
     return fromTemplate(template.square === true ? { ...template, w: value, h: value } : { ...template, [axis]: value }, radii)
   }
-  if (template?.kind === 'hexagon' || template?.kind === 'pentagon') return fromTemplate({ ...template, [axis]: value }, radii)
+  if (isTipTemplate(template)) return tipAxisOnly(spec, template, axis, value)
   if (template === undefined && shape.kind === 'rect') return fromRect(axis === 'w' ? value : shape.w, axis === 'h' ? value : shape.h, radii)
   return scaleAxis(spec, axis, value)
 }

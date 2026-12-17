@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { dimValue } from '../core/dimEdit'
+import { dimValue, outlineSize } from '../core/dimEdit'
 import { cornerRing } from '../core/geom'
 import { migrateLayout } from '../core/migrate'
-import { createLayout, type Inner, type Item, type Layout } from '../core/model'
+import { createLayout, round1, type Inner, type Item, type Layout } from '../core/model'
+import { withRadii } from '../core/radii'
 import { shapeFromTemplate } from '../core/templates'
 import { validateLayout } from '../core/validate'
-import { applyAllRadii, applyDim, DIM_INVALID_MESSAGE, subjectSpec, type DimSubject } from './dimActions'
+import { applyAllRadii, applyDim, applyTip, DIM_INVALID_MESSAGE, DIM_ROUND_TIP_MESSAGE, subjectSpec, type DimSubject } from './dimActions'
 import { createStores, type Stores } from './stores'
-import { HEXAGON_EDGE_MESSAGE } from './tentActions'
+import { HEXAGON_EDGE_MESSAGE, PENTAGON_TIP_MESSAGE } from './tentActions'
 
 const NOW = '2026-10-14T00:00:00.000Z'
 
@@ -104,6 +105,48 @@ describe('applyDim(정N각형 텐트): 넣은 값이 저장 뒤에도 그대로(
     expect(applyDim(s, outer, { kind: 'radius', index: 0 }, 5, true)).toEqual({ ok: true })
     expect(cornerRing(s.doc.getState().layout.tent.outer)).toEqual(before)
     expect(s.doc.getState().layout.tent.outerTemplate?.kind).toBe('ngon')
+  })
+})
+
+describe('applyTip(오각형 텐트의 전실 깊이)', () => {
+  const PENTA = { kind: 'pentagon', w: 500, h: 300, tip: 100, dir: 'right' } as const
+  const withTip = (r: number): Stores => {
+    const layout = createLayout({ name: 't', outer: withRadii(shapeFromTemplate(PENTA), [0, 0, r, 0, 0]), outerTemplate: PENTA, inners: [] }, { name: 'l', id: 'l1', now: NOW })
+    return createStores(layout, { mode: 'tent' })
+  }
+
+  it('뾰족하면 템플릿 값 그대로 반영, 실행 취소 1칸. 같은 값·측정 중이면 기록 없음', () => {
+    const s = withTip(0)
+    expect(applyTip(s, 'outer', 100)).toEqual({ ok: true })
+    expect(s.doc.getState().canUndo).toBe(false)
+    expect(applyTip(s, 'outer', 130)).toEqual({ ok: true })
+    expect(s.doc.getState().layout.tent.outerTemplate).toEqual({ ...PENTA, tip: 130 })
+    s.doc.getState().undo()
+    expect(s.doc.getState().layout.tent.outerTemplate).toEqual(PENTA)
+    s.ui.getState().patch({ measuring: true })
+    applyTip(s, 'outer', 130)
+    expect(s.doc.getState().layout.tent.outerTemplate).toEqual(PENTA)
+  })
+
+  it('반올림 자리를 옮겨 맞춘 오각형도 저장·재열기 뒤 넣은 값 그대로', () => {
+    const tpl = { kind: 'pentagon', w: 213.3, h: 341.7, tip: 151.3, dir: 'front' } as const
+    const base = shapeFromTemplate(tpl)
+    const tip = cornerRing(base).findIndex((p) => Math.abs(p[0]) < 0.06)
+    for (const value of [331.1, 375.5, 464.3, 730.9]) {
+      const layout = createLayout({ name: 't', outer: withRadii(base, [0, 1, 2, 3, 4].map((i) => (i === tip ? 23.7 : 0))), outerTemplate: tpl, inners: [] }, { name: 'l', id: 'l1', now: NOW })
+      const s = createStores(layout, { mode: 'tent' })
+      expect(applyDim(s, { kind: 'tent', target: 'outer' }, { kind: 'h' }, value, false)).toEqual({ ok: true })
+      const saved = s.doc.getState().layout
+      expect(round1(outlineSize(saved.tent.outer).h), String(value)).toBe(value)
+      expect(saved.tent.outerTemplate?.kind).toBe('pentagon')
+      const opened = validateLayout(migrateLayout(JSON.parse(JSON.stringify(saved))))
+      expect(opened.ok && opened.layout.tent).toEqual(saved.tent)
+    }
+  })
+
+  it('만들 수 없는 깊이의 문구: 전체보다 깊음, 둥근 끝이 반원이라 더 길어지지 않음', () => {
+    expect(applyTip(withTip(0), 'outer', 500)).toEqual({ ok: false, error: PENTAGON_TIP_MESSAGE })
+    expect(applyTip(withTip(150), 'outer', 180)).toEqual({ ok: false, error: DIM_ROUND_TIP_MESSAGE })
   })
 })
 

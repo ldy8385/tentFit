@@ -546,8 +546,9 @@ export function setTargetSpec(d: Layout, target: TentTarget, spec: { shape: Shap
   const tpl = spec.template === undefined ? undefined : normalizeTemplate(spec.template)
   const own = normalizeShape(spec.shape)
   const made = tpl === undefined ? own : carryRadii(own, shapeFromTemplate(tpl))
-  // 정N각형은 넣은 치수가 그대로 보이게 꼭짓점을 비대칭으로 반올림한 도형일 수 있어(core/dimEdit nudgeNgon), 템플릿과 0.1cm 안이면 그 도형을 씁니다.
-  const shape = tpl?.kind === 'ngon' && shapesEqual(own, made) ? own : made
+  // 정N각형·육각형·오각형은 넣은 치수가 그대로 보이게 반올림 자리를 옮긴 도형일 수 있어(core/dimEdit nudgeNgon·fitTip), 템플릿과 0.1cm 안이면 그 도형을 씁니다.
+  const nudged = tpl?.kind === 'ngon' || tpl?.kind === 'hexagon' || tpl?.kind === 'pentagon'
+  const shape = nudged && shapesEqual(own, made) ? own : made
   const same = (cur: ShapeTemplate | undefined, curShape: Shape) =>
     shapesEqual(curShape, shape, 0) && (tpl === undefined ? cur === undefined : cur !== undefined && sameTemplate(cur, tpl))
   if (target === 'outer') {

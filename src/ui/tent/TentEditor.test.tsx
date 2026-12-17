@@ -2,7 +2,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StoresProvider, createStores, type Stores } from '../../app/stores'
-import { createLayout, type Inner, type Tent } from '../../core/model'
+import { outlineSize } from '../../core/dimEdit'
+import { createLayout, round1, type Inner, type Shape, type Tent } from '../../core/model'
+import { shapeFromTemplate } from '../../core/templates'
 import { EDGES_LABEL } from './PolygonFields'
 import { ANGLES_LABEL, COORDS_LABEL, DRAWING_HINT, EDGE_HINT, EMPTY_TARGET_TEXT, FREE_EDIT_LABEL, TentEditor, type TentEditorVariant } from './TentEditor'
 
@@ -639,7 +641,8 @@ describe('텐트 회전(소유자 요청 2026-10-14)', () => {
 })
 
 describe('육각형 칸(업체 도면식: 가로·세로·윗·아랫변)', () => {
-  const HEX: Tent = { name: '육각', outer: { kind: 'rect', w: 1, h: 1 }, outerTemplate: { kind: 'hexagon', w: 260, h: 225, edge: 130 }, inners: [] }
+  const HEX_TPL = { kind: 'hexagon', w: 260, h: 225, edge: 130 } as const
+  const HEX: Tent = { name: '육각', outer: shapeFromTemplate(HEX_TPL), outerTemplate: HEX_TPL, inners: [] }
 
   it('가로·세로·윗·아랫변 칸, 값을 바꾸면 템플릿에 반영, 윗변이 가로보다 길면 오류', () => {
     const stores = setup(HEX, { target: 'outer' })
@@ -657,6 +660,54 @@ describe('육각형 칸(업체 도면식: 가로·세로·윗·아랫변)', () =
     setup({ ...HEX, inners: [rectInner('i1', '이너 1', 100, 60, 0, 0)] }, { target: 'i1' })
     const group = within(editor()).getByRole('group', { name: '벽에 붙이기' })
     expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['뒤', '앞'])
+  })
+})
+
+describe('끝이 둥근 육각형·오각형 칸은 화면에 보이는 크기(전체 점검 2026-11-30)', () => {
+  const PENTA = { kind: 'pentagon', w: 500, h: 300, tip: 100, dir: 'right' } as const
+  const HEX = { kind: 'hexagon', w: 400, h: 346.4, edge: 200 } as const
+  const tent = (template: typeof PENTA | typeof HEX, radii: number[]): Tent => ({
+    name: '둥근',
+    outer: { ...(shapeFromTemplate(template) as Extract<Shape, { kind: 'polygon' }>), radii },
+    outerTemplate: template,
+    inners: [],
+  })
+  const outlineOf = (stores: Stores) => {
+    const s = outlineSize(stores.doc.getState().layout.tent.outer)
+    return { w: round1(s.w), h: round1(s.h) }
+  }
+
+  it('오각형 끝 R50: 가로·전실 깊이 칸이 보이는 값이고, 같은 값을 다시 넣으면 그대로', () => {
+    const stores = setup(tent(PENTA, [0, 0, 50, 0, 0]), { target: 'outer' })
+    const { w } = outlineOf(stores)
+    expect(w).toBeLessThan(500)
+    expect(field('가로').value).toBe(String(w))
+    expect(field('세로').value).toBe('300')
+    expect(field('전실 깊이').value).toBe(String(round1(w - 400)))
+    typeEnter(field('가로'), String(w))
+    expect(stores.doc.getState().canUndo).toBe(false)
+  })
+
+  it('오각형: 가로·전실 깊이를 넣으면 화면 크기가 그 값', () => {
+    const stores = setup(tent(PENTA, [0, 0, 50, 0, 0]), { target: 'outer' })
+    typeEnter(field('가로'), '600')
+    expect(outlineOf(stores).w).toBe(600)
+    expect(field('가로').value).toBe('600')
+    act(() => field('가로').blur())
+    const before = outlineOf(stores)
+    typeEnter(field('전실 깊이'), '150')
+    expect(field('전실 깊이').value).toBe('150')
+    expect(outlineOf(stores)).toEqual(before)
+    expect(stores.doc.getState().layout.tent.outerTemplate?.kind).toBe('pentagon')
+  })
+
+  it('육각형 좌우 R40: 가로 칸이 보이는 값이고, 윗·아랫변을 바꿔도 가로는 그대로', () => {
+    const stores = setup(tent(HEX, [0, 0, 40, 0, 0, 40]), { target: 'outer' })
+    const before = outlineOf(stores)
+    expect(field('가로').value).toBe(String(before.w))
+    typeEnter(field('윗·아랫변'), '260')
+    expect(outlineOf(stores)).toEqual(before)
+    expect(stores.doc.getState().layout.tent.outerTemplate).toMatchObject({ kind: 'hexagon', edge: 260 })
   })
 })
 
