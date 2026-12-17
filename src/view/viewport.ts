@@ -130,11 +130,14 @@ export function layoutBBox(layout: Layout): BBox {
 /** 만들기 화면에서 외곽이 아직 없을 때 첫 맞춤 보기 범위(월드 원점 ±300cm, Plan 4.1 판단 Q1) */
 export const PENDING_FIT_HALF_CM = 300
 
-/** 첫 맞춤 보기 범위: 외곽 없음이면 원점 ±300cm, 아니면 layoutBBox */
-export function fitBBoxFor(layout: Layout, outerPending: boolean): BBox {
-  if (!outerPending) return layoutBBox(layout)
+/** 첫 맞춤 보기 범위: 외곽 없음이면 원점 ±300cm, 아니면 layoutBBox. 그리는 중이면 찍은 점(drawn)까지 넓힙니다. */
+export function fitBBoxFor(layout: Layout, outerPending: boolean, drawn: readonly Pt[] = []): BBox {
   const h = PENDING_FIT_HALF_CM
-  return { minX: -h, minY: -h, maxX: h, maxY: h }
+  const b = outerPending ? { minX: -h, minY: -h, maxX: h, maxY: h } : layoutBBox(layout)
+  return drawn.reduce(
+    (a, [x, y]) => ({ minX: Math.min(a.minX, x), minY: Math.min(a.minY, y), maxX: Math.max(a.maxX, x), maxY: Math.max(a.maxY, y) }),
+    b,
+  )
 }
 
 /** 보이는 영역(캔버스 − insets) 가운데의 월드 점. 새 물건 위치(§4.7-3)에 씁니다. */

@@ -344,4 +344,10 @@ describe('fitBBoxFor(Plan 4.1)', () => {
     expect(fitBBoxFor(l, true)).toEqual({ minX: -300, minY: -300, maxX: 300, maxY: 300 })
     expect(fitBBoxFor(l, false)).toEqual(layoutBBox(l))
   })
+
+  it('그리는 중이면 찍은 점까지 보이게 넓힌다(화면 폭이 바뀌어 다시 맞출 때, 2026-12-17)', () => {
+    const l = createLayout({ name: 't', outer: { kind: 'rect', w: 600, h: 300 }, inners: [] }, { name: 'b', id: 'L', now: '2026-10-12T00:00:00.000Z' })
+    expect(fitBBoxFor(l, true, [[-450, 10], [20, 380]])).toEqual({ minX: -450, minY: -300, maxX: 300, maxY: 380 })
+    expect(fitBBoxFor(l, true, [])).toEqual(fitBBoxFor(l, true))
+  })
 })

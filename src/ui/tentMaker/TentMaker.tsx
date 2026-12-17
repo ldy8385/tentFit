@@ -323,7 +323,8 @@ function MakerCanvas(p: { desktop: boolean; step: 1 | 2; nameField: JSX.Element 
   return (
     <div className="tf-maker__canvas" data-sheet-bounds="">
       <div className="canvas-host shell-canvas" data-testid={MAKER_CANVAS_HOST_TEST_ID}>
-        <Board />
+        {/* PC↔휴대폰으로 바뀌면 편집기처럼 캔버스를 새로 만들어 새 크기에 다시 맞춥니다(확대 배율이 그대로면 그림이 화면 밖으로 나감, 2026-12-17). 그리던 점은 스토어에 있어 남습니다. */}
+        <Board key={p.desktop ? 'desktop' : 'mobile'} />
       </div>
       <div className="shell-overlay" style={style}>
         <ScaleBarView zoom={zoom} />

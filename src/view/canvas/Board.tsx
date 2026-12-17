@@ -1124,7 +1124,7 @@ class BoardController {
     const ui = this.stores.ui.getState()
     if (!(ui.size.width > 0 && ui.size.height > 0)) return
     if (this.autoFit !== null && !sameView(ui.view, this.autoFit)) return
-    ui.fitTo(fitBBoxFor(this.stores.doc.getState().layout, ui.outerPending))
+    ui.fitTo(fitBBoxFor(this.stores.doc.getState().layout, ui.outerPending, ui.drawing?.points))
     this.autoFit = this.stores.ui.getState().view
   }
 }

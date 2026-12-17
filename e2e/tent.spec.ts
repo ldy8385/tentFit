@@ -789,6 +789,42 @@ test.describe('텐트 바꾸기', () => {
     expect(await getTent(page)).toEqual(original)
   })
 
+  test('만들기 화면을 연 채 PC→휴대폰→PC: 그때마다 그림이 보이는 자리에 맞고 확대 단추·축척도 제자리(2026-12-17)', async ({ page }) => {
+    await openEditorWith(page)
+    await enterTentModeByUi(page)
+    await tentEditor(page).getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
+    await swapDialog(page).getByTestId('make-tent-card').click()
+    await waitMakerReady(page)
+    await pickExample(page, '육각형')
+    await waitViewStable(page, MAKER_HOOK)
+    const size = page.viewportSize()!
+    const zoomIn = tentMaker(page).getByRole('button', { name: '확대', exact: true })
+    // 모양을 고르면 안내 줄이 사라져 캔버스가 커지므로, 지금 크기에 맞춘 보기를 기준으로 삼음
+    await tentMaker(page).getByRole('button', { name: '맞춤 보기', exact: true }).click()
+    const pc = { view: (await getUi(page, MAKER_HOOK)).view, zoomBox: await zoomIn.boundingBox() }
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(tentMaker(page)).toHaveAttribute('data-layout', 'mobile')
+    await waitViewStable(page, MAKER_HOOK)
+    // 400×346.4 육각형의 네 끝이 캔버스 안, 시트 위에 보임
+    const canvas = (await page.getByTestId('maker-canvas-host').boundingBox())!
+    const sheet = (await page.getByTestId('maker-sheet-host').boundingBox())!
+    for (const [x, y] of [[-200, 0], [200, 0], [0, -173], [0, 173]] as const) {
+      const at = await worldToClient(page, x, y, MAKER_HOOK)
+      expect(at.x).toBeGreaterThanOrEqual(canvas.x)
+      expect(at.x).toBeLessThanOrEqual(canvas.x + canvas.width)
+      expect(at.y).toBeGreaterThanOrEqual(canvas.y)
+      expect(at.y).toBeLessThanOrEqual(sheet.y)
+    }
+
+    await page.setViewportSize(size)
+    await expect(tentMaker(page)).toHaveAttribute('data-layout', 'desktop')
+    await waitViewStable(page, MAKER_HOOK)
+    expect((await getUi(page, MAKER_HOOK)).insets.bottom).toBe(0)
+    expect((await getUi(page, MAKER_HOOK)).view).toEqual(pc.view)
+    expect(await zoomIn.boundingBox()).toEqual(pc.zoomBox)
+  })
+
   test('PC 패널의 모서리 둥글기 칸이 패널 밖으로 잘리지 않는다(편집기·만들기 화면, 2026-12-17)', async ({ page }) => {
     await openEditorWith(page)
     await enterTentModeByUi(page)
