@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Tent } from '../../core/model'
 import type { TentfitTestHook } from '../../app/testHook'
 import { installFakeMatchMedia, type FakeMedia } from '../shell/fakeMatchMedia'
+import { FakeResizeObserver } from '../shell/fakeResizeObserver'
 import { DESKTOP_QUERY } from '../shell/useIsDesktop'
 import { DRAWING_REASON, NEED_OUTER_REASON, TentMaker, type TentMakerMode } from './TentMaker'
 
@@ -256,6 +257,24 @@ describe('TentMaker — 포커스·history·확정 문구', () => {
     toStep2()
     expect(within(maker()).getByRole('heading', { name: '이너' })).toBeTruthy()
     expect(within(maker()).queryByRole('button', { name: '텐트 바꾸기' })).toBeNull()
+  })
+})
+
+describe('TentMaker — 연 채로 PC↔휴대폰 화면이 바뀔 때(2026-12-17)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  it('시트 높이는 휴대폰 화면일 때만: PC로 열었다가 바뀌어도 높이 변화를 따라가고, PC로 돌아오면 0', () => {
+    FakeResizeObserver.all = []
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver)
+    renderMaker()
+    fireEvent.click(tool('사각형'))
+    act(() => media.set(DESKTOP_QUERY, false))
+    act(() => FakeResizeObserver.resize(screen.getByTestId('maker-sheet-host'), 360))
+    expect(ui().insets.bottom).toBe(360)
+    act(() => media.set(DESKTOP_QUERY, true))
+    expect(ui().insets.bottom).toBe(0)
+    act(() => media.set(DESKTOP_QUERY, false))
+    act(() => FakeResizeObserver.resize(screen.getByTestId('maker-sheet-host'), 200))
+    expect(ui().insets.bottom).toBe(200)
   })
 })
 

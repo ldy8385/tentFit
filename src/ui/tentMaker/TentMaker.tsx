@@ -9,7 +9,7 @@
 // - 포커스는 오버레이 안에 가둡니다(Plan 4 최종 리뷰). 단축키는 자기 스토어로 따로 걸고 자기 루트는 모달로 치지 않습니다(판단 Q17).
 // - 그리는 중에는 주 버튼·실행 취소를 끄고 사유 「그리기를 마치거나 취소하세요」(판단 Q5). 휴대폰 시트는 숨깁니다(판단 Q13).
 // - "내 텐트에도 저장" 체크는 Plan 7(R1) — 만들지 않습니다.
-import { useEffect, useId, useRef, useState, type CSSProperties, type JSX } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type JSX, type ReactNode } from 'react'
 import { useShortcuts } from '../../app/shortcuts'
 import { createStores, StoresProvider, useDoc, useStores, useUi, type Stores } from '../../app/stores'
 import { MAKER_CANVAS_HOST_TEST_ID, MAKER_HOOK_KEY, installTestHook } from '../../app/testHook'
@@ -318,8 +318,6 @@ function MakerCanvas(p: { desktop: boolean; step: 1 | 2; nameField: JSX.Element 
   const insetTop = useUi((s) => s.insets.top)
   const insetBottom = useUi((s) => s.insets.bottom)
   const drawing = useUi((s) => s.drawing !== null)
-  const sheetHostRef = useRef<HTMLDivElement>(null)
-  useSheetInsets(sheetHostRef, p.desktop ? 'none' : drawing ? 'none' : 'tent')
   useRevealOnSheet({ topZonePx: 0 })
   const style = { '--overlay-top': `${insetTop}px`, '--overlay-bottom': `${insetBottom}px` } as CSSProperties
   return (
@@ -337,10 +335,24 @@ function MakerCanvas(p: { desktop: boolean; step: 1 | 2; nameField: JSX.Element 
         </div>
       </div>
       {!p.desktop && (
-        <div className="shell-mobile__sheet" ref={sheetHostRef} data-testid="maker-sheet-host">
-          {!drawing && <MakerSheet step={p.step} nameField={p.nameField} item={p.item} />}
-        </div>
+        <MakerSheetHost drawing={drawing}>
+          <MakerSheet step={p.step} nameField={p.nameField} item={p.item} />
+        </MakerSheetHost>
       )}
+    </div>
+  )
+}
+
+/**
+ * 휴대폰 시트 자리. 높이 재기(useSheetInsets)를 시트와 함께 생기고 사라지는 이 컴포넌트에 둬, 연 채로 PC↔휴대폰이 바뀌어도
+ * 휴대폰이 되면 재기 시작하고 PC가 되면 0으로 돌아갑니다(남은 시트 높이만큼 확대 단추·축척·그림이 떠 있었음, 2026-12-17).
+ */
+function MakerSheetHost(p: { drawing: boolean; children: ReactNode }): JSX.Element {
+  const hostRef = useRef<HTMLDivElement>(null)
+  useSheetInsets(hostRef, p.drawing ? 'none' : 'tent')
+  return (
+    <div className="shell-mobile__sheet" ref={hostRef} data-testid="maker-sheet-host">
+      {!p.drawing && p.children}
     </div>
   )
 }

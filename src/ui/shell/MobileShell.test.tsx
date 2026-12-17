@@ -13,6 +13,7 @@ import { MobileShell, SUMMARY_CHIP_ZONE_PX } from './MobileShell'
 import { selectionBBox } from './revealSelection'
 import { tentTargetBBox } from '../../view/tentEdit'
 import { worldToScreen } from '../../view/viewport'
+import { FakeResizeObserver } from './fakeResizeObserver'
 
 vi.mock('../../view/canvas/Board', () => ({ Board: () => <div data-testid="mock-board" /> }))
 vi.mock('../sheets/SelectionSheet', () => ({ SelectionSheet: () => <div data-testid="mock-selection-sheet" /> }))
@@ -50,29 +51,6 @@ vi.mock('../sheets/BottomSheet', async (importOriginal) => ({
     </section>
   ),
 }))
-
-/** 테스트에서 손으로 크기 변화를 알리는 ResizeObserver */
-class FakeResizeObserver {
-  static all: FakeResizeObserver[] = []
-  targets: Element[] = []
-  constructor(private readonly cb: ResizeObserverCallback) {
-    FakeResizeObserver.all.push(this)
-  }
-  observe(el: Element) {
-    this.targets.push(el)
-  }
-  unobserve() {}
-  disconnect() {
-    this.targets = []
-  }
-  static resize(el: Element, height: number) {
-    for (const ro of FakeResizeObserver.all) {
-      if (!ro.targets.includes(el)) continue
-      const entry = { target: el, contentRect: { height, width: 390 } } as unknown as ResizeObserverEntry
-      ro.cb([entry], ro as unknown as ResizeObserver)
-    }
-  }
-}
 
 const STOOL = { id: 'items/stool', name: '스툴', category: 'CHAIR', shape: { kind: 'circle', d: 40 }, color: 'sky', countsArea: true } as const
 
