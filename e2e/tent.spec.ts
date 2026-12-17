@@ -58,6 +58,7 @@ import {
   tentEditor,
   tentMaker,
   toast,
+  waitViewStable,
   vertexClient,
   vertexWorld,
 } from './tentFlows'
@@ -756,6 +757,36 @@ test.describe('텐트 바꾸기', () => {
     await expect.poll(async () => (await getTent(page)).name).toBe(TUNNEL)
     expect(await getTent(page)).toEqual(original)
     expect((await getDoc(page)).canUndo).toBe(false)
+  })
+
+  test('[직접 만들기]에서 그리는 중 창이 좁아져 휴대폰 화면이 되어도 찍은 점이 남아 이어 그리고, 뒤로 가기 한 번이면 편집기(전체 점검 2026-11-30)', async ({ page }) => {
+    await openEditorWith(page)
+    const original = await getTent(page)
+    const editUrl = page.url()
+    await enterTentModeByUi(page)
+    await tentEditor(page).getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
+    await swapDialog(page).getByTestId('make-tent-card').click()
+    await waitMakerReady(page)
+    await startMakerDrawing(page)
+    await drawPoints(page, [[-150, -100], [150, -100]], MAKER_HOOK)
+
+    const size = page.viewportSize()!
+    await page.setViewportSize({ width: 700, height: size.height })
+    await expect(tentMaker(page)).toHaveAttribute('data-layout', 'mobile')
+    await waitViewStable(page, MAKER_HOOK)
+    expect((await getUi(page, MAKER_HOOK)).drawing?.points).toEqual([[-150, -100], [150, -100]])
+    await drawPoints(page, [[150, 100]], MAKER_HOOK)
+    await drawDoneButton(page).click()
+    await expect.poll(async () => (await getDoc(page, MAKER_HOOK)).layout.tent.outer).toEqual({ kind: 'polygon', points: [[-150, -100], [150, -100], [150, 100]] })
+
+    await page.setViewportSize(size)
+    await expect(tentMaker(page)).toHaveAttribute('data-layout', 'desktop')
+    expect((await getDoc(page, MAKER_HOOK)).layout.tent.outer.kind).toBe('polygon')
+    await browserBack(page)
+    await expect(tentMaker(page)).toHaveCount(0)
+    expect(page.url()).toBe(editUrl)
+    expect(await onMakerHistoryEntry(page)).toBe(false)
+    expect(await getTent(page)).toEqual(original)
   })
 
   test('물건이 없는 배치 모드의 빈 안내 카드 [텐트 바꾸기] → 카드: 배치 모드 그대로 1칸', async ({ page }) => {

@@ -6,6 +6,7 @@ import { createLayout, type Layout, type Tent } from '../../core/model'
 import { addItem, makeItem } from '../../core/ops/items'
 import { fitView, layoutBBox } from '../../view/viewport'
 import { tunnelLayout } from '../area/testLayouts'
+import { SwapTentDialog } from '../tent/SwapTentDialog'
 import {
   CanvasOverlay,
   EMPTY_BODY_DESKTOP,
@@ -41,6 +42,8 @@ function renderOverlay(variant: 'desktop' | 'mobile', layout: Layout = createLay
   render(
     <StoresProvider stores={stores}>
       <CanvasOverlay variant={variant} />
+      {/* 앱에서는 셸 밖(App의 EditorShell)에 있습니다 */}
+      <SwapTentDialog />
     </StoresProvider>,
   )
   return stores

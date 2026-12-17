@@ -8,8 +8,10 @@ import { useEffect, useState } from 'react'
 import type { Layout } from '../core/model'
 import { toPointerKind } from '../store/ui'
 import { DesktopShell } from '../ui/shell/DesktopShell'
+import { ItemMakerHost } from '../ui/shell/ItemMakerHost'
 import { MobileShell } from '../ui/shell/MobileShell'
 import { useIsDesktop } from '../ui/shell/useIsDesktop'
+import { SwapTentDialog } from '../ui/tent/SwapTentDialog'
 import { onRememberedChange } from './gridActions'
 import { getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from './layoutRepo'
 import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, useStorageStatus } from './persist/storage'
@@ -44,9 +46,19 @@ function StartRedirect() {
   )
 }
 
+/**
+ * 텐트 바꾸기·물건 그리기(만들기 화면)는 셸 밖에 둡니다. 셸 안에 있으면 창 폭이 기준을 넘나들 때 셸과 함께 다시 만들어져
+ * 만들던 모양이 사라지고 뒤로 가기가 한 번 헛돌았습니다(전체 점검 2026-11-30). 둘 다 body로 포털이라 보이는 자리는 같습니다.
+ */
 function EditorShell() {
   useShortcuts()
-  return useIsDesktop() ? <DesktopShell /> : <MobileShell />
+  return (
+    <>
+      {useIsDesktop() ? <DesktopShell /> : <MobileShell />}
+      <SwapTentDialog />
+      <ItemMakerHost />
+    </>
+  )
 }
 
 function Editor(p: { layout: Layout }) {

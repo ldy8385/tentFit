@@ -302,6 +302,60 @@ describe('편집기', () => {
   })
 })
 
+describe('만들기 화면을 연 채 PC↔휴대폰 화면이 바뀔 때(전체 점검 2026-11-30)', () => {
+  const makerHook = () => (window as unknown as { __tentfitMaker?: TentfitTestHook }).__tentfitMaker
+  const maker = () => screen.getByTestId('tent-maker')
+  const pickShape = (name: string) =>
+    fireEvent.click(within(within(maker()).getByRole('toolbar', { name: '모양 도구' })).getByRole('button', { name }))
+
+  async function openEditorApp(): Promise<Layout> {
+    const a = seedLayout()
+    openAt(editHash(a.id))
+    render(<App />)
+    await screen.findByTestId('desktop-shell')
+    await waitFor(() => expect(hook()).toBeDefined())
+    return a
+  }
+
+  it('텐트 바꾸기의 [직접 만들기]: 만들던 텐트·단계가 그대로이고, 확정하면 그 텐트로 바뀐다', async () => {
+    const a = await openEditorApp()
+    fireEvent.click(screen.getByRole('button', { name: '텐트 바꾸기' }))
+    fireEvent.click(await screen.findByRole('button', { name: /직접 만들기/ }))
+    pickShape('사다리꼴')
+    fireEvent.click(within(maker()).getByRole('button', { name: '다음' }))
+    const state: unknown = window.history.state
+    const length = window.history.length
+
+    act(() => media.set(DESKTOP_QUERY, false))
+    expect(screen.getByTestId('mobile-shell')).toBeTruthy()
+    expect(maker().dataset.step).toBe('2')
+    expect(makerHook()!.getDoc().layout.tent.outerTemplate?.kind).toBe('trapezoid')
+    // 뒤로 가기 한 번이 헛돌지 않게 history 항목도 그대로(더 쌓지도, 주인 없이 남기지도 않음)
+    expect(window.history.state).toEqual(state)
+    expect(window.history.length).toBe(length)
+
+    act(() => media.set(DESKTOP_QUERY, true))
+    fireEvent.click(within(maker()).getByRole('button', { name: '이 텐트로 바꾸기' }))
+    await waitFor(() => expect(screen.queryByTestId('tent-maker')).toBeNull())
+    expect(getLayout(a.id)?.tent.outerTemplate?.kind).toBe('trapezoid')
+  })
+
+  it('물건 [그려서 만들기]: 만들던 모양이 그대로이고 history 항목이 더 쌓이지 않는다', async () => {
+    await openEditorApp()
+    fireEvent.click(screen.getByRole('button', { name: '그려서 만들기' }))
+    pickShape('원')
+    const state: unknown = window.history.state
+    const length = window.history.length
+
+    act(() => media.set(DESKTOP_QUERY, false))
+    expect(screen.getByTestId('mobile-shell')).toBeTruthy()
+    expect(makerHook()!.getUi().outerPending).toBe(false)
+    expect(makerHook()!.getDoc().layout.tent.outer.kind).toBe('circle')
+    expect(window.history.state).toEqual(state)
+    expect(window.history.length).toBe(length)
+  })
+})
+
 describe('앱 수준 테스트 훅', () => {
   it('고르기 화면에서도 window.__tentfitApp.layouts()로 배치 목록(데이터)을 읽고, 언마운트하면 지운다', async () => {
     const view = render(<App />)

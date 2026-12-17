@@ -1,6 +1,6 @@
 // 캔버스 위 컨트롤(화면에만 있고 PNG에는 넣지 않음, 스펙 §4.1·§4.3·§4.6·§4.7-10).
 // 모드 안내 칩(모바일은 3초 뒤 접힘), 축척 막대, PC 확대·축소·맞춤 버튼, 물건 0개 안내 카드, 토스트(「빈 공간이 부족해요」 등),
-// 텐트 바꾸기 대화상자·만들기 오버레이 자리(SwapTentDialog, body로 포털), PC 그리기 막대(Plan 4.1). 스냅 상태 칩은 Plan 5.
+// PC 그리기 막대(Plan 4.1). 텐트 바꾸기 대화상자·만들기 화면은 셸이 바뀌어도 남게 App의 EditorShell에 있습니다. 스냅 상태 칩은 Plan 5.
 // 축척 막대·확대 버튼·토스트는 만들기 화면도 씁니다(export).
 // 안내 카드의 [텐트 바꾸기]는 물건 0개·배치 모드·측정 아님에서만 보입니다(§4.7-8 예외, §4.7-10).
 // 아래쪽 컨트롤은 시트 높이(insets.bottom)만큼 올려서 시트에 가리지 않게 합니다.
@@ -12,10 +12,9 @@ import type { Mode } from '../../store/ui'
 import { ZOOM_MAX, ZOOM_MIN } from '../../view/viewport'
 import { ToastView } from '../common/Toast'
 import { DrawTools } from '../tent/DrawTools'
-import { openSwapTent, SwapTentDialog } from '../tent/SwapTentDialog'
+import { openSwapTent } from '../tent/SwapTentDialog'
 import { MeasurePanel } from '../area/MeasurePanel'
 import { CornerControls } from './GridStepControl'
-import { ItemMakerHost } from './ItemMakerHost'
 import { PngDialog } from './PngDialog'
 import { emptyCardPlacement, tentScreenBox } from './emptyCardPlacement'
 import { FitIcon, MinusIcon, PlusIcon, PlusSquareIcon, PointerIcon } from './icons'
@@ -219,8 +218,6 @@ export function CanvasOverlay(p: { variant: Variant }) {
       <div className="shell-toast">
         <ToastHost />
       </div>
-      <SwapTentDialog />
-      <ItemMakerHost />
       <PngDialog />
     </div>
   )
