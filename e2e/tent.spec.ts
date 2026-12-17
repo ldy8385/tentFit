@@ -789,6 +789,27 @@ test.describe('텐트 바꾸기', () => {
     expect(await getTent(page)).toEqual(original)
   })
 
+  test('PC 패널의 모서리 둥글기 칸이 패널 밖으로 잘리지 않는다(편집기·만들기 화면, 2026-12-17)', async ({ page }) => {
+    await openEditorWith(page)
+    await enterTentModeByUi(page)
+    await selectOuter(page)
+    const inside = async (scope: ReturnType<typeof tentEditor>) => {
+      const box = (await scope.boundingBox())!
+      const inputs = scope.locator('.tf-radius input')
+      expect(await inputs.count()).toBeGreaterThan(4)
+      for (const input of await inputs.all()) {
+        const b = (await input.boundingBox())!
+        expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width)
+      }
+    }
+    await inside(tentEditor(page))
+    await tentEditor(page).getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
+    await swapDialog(page).getByTestId('make-tent-card').click()
+    await waitMakerReady(page)
+    await pickExample(page, '육각형')
+    await inside(makerPanel(page))
+  })
+
   test('물건이 없는 배치 모드의 빈 안내 카드 [텐트 바꾸기] → 카드: 배치 모드 그대로 1칸', async ({ page }) => {
     await openEditorWith(page)
     const card = page.getByTestId('empty-card')
