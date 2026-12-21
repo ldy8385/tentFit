@@ -14,12 +14,13 @@ import { useShortcuts } from '../../app/shortcuts'
 import { createStores, StoresProvider, useDoc, useStores, useUi, type Stores } from '../../app/stores'
 import { MAKER_CANVAS_HOST_TEST_ID, MAKER_HOOK_KEY, installTestHook } from '../../app/testHook'
 import { tentIssues } from '../../core/ops/tent'
-import { newId, type Shape, type Tent } from '../../core/model'
+import { LIMITS, newId, type Shape, type Tent } from '../../core/model'
 import { initialTentName, makerConfirmTent, makerLayout } from '../../app/tentMaker/makerTent'
 import { toPointerKind } from '../../store/ui'
 import { Board } from '../../view/canvas/Board'
 import { useFocusTrap } from '../common/useFocusTrap'
 import { NAME_MAX_LENGTH } from '../fields/limits'
+import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { ScaleBarView, ToastHost, ZoomControls } from '../shell/CanvasOverlay'
 import { CornerControls } from '../shell/GridStepControl'
@@ -91,23 +92,32 @@ function createMakerStores(name: string, initialShape?: Shape): Stores {
 export function TentMaker(p: {
   mode: TentMakerMode
   myTentNames: readonly string[]
-  onConfirm(tent: Tent): void
+  /** height: 물건 모드에서 「높이」 칸 값(cm) */
+  onConfirm(tent: Tent, height?: number): void
   onCancel(): void
   /** 물건 모양 편집(itemEdit): 처음 모양 */
   initialShape?: Shape
+  /** 물건 모드: 「높이」 칸 처음 값(cm) */
+  initialHeight?: number
 }): JSX.Element {
   const [initialName] = useState(() => (isItemMode(p.mode) ? DEFAULT_ITEM_NAME : initialTentName(p.myTentNames)))
   const [stores] = useState(() => createMakerStores(initialName, p.initialShape))
   const [name, setName] = useState(initialName)
+  const [height, setHeight] = useState(p.initialHeight ?? 1)
+  const heightRef = useRef(height)
+  const onHeight = (v: number) => {
+    heightRef.current = v
+    setHeight(v)
+  }
 
   // ── history: 열 때 항목 하나, popstate로 닫힘 ─────────────────
   const [token] = useState(() => newId())
   const pendingTent = useRef<Tent | null>(null)
   const leaving = useRef(false)
   const closed = useRef(false)
-  const callbacks = useRef({ onConfirm: p.onConfirm, onCancel: p.onCancel })
+  const callbacks = useRef({ onConfirm: p.onConfirm, onCancel: p.onCancel, item: isItemMode(p.mode) })
   useEffect(() => {
-    callbacks.current = { onConfirm: p.onConfirm, onCancel: p.onCancel }
+    callbacks.current = { onConfirm: p.onConfirm, onCancel: p.onCancel, item: isItemMode(p.mode) }
   })
   useEffect(() => {
     // StrictMode의 두 번째 효과 실행에서는 이미 쌓은 항목 위이므로 다시 쌓지 않습니다.
@@ -117,7 +127,7 @@ export function TentMaker(p: {
       closed.current = true
       const confirmed = pendingTent.current
       pendingTent.current = null
-      if (confirmed !== null) callbacks.current.onConfirm(confirmed)
+      if (confirmed !== null) callbacks.current.onConfirm(confirmed, callbacks.current.item ? heightRef.current : undefined)
       else callbacks.current.onCancel()
     }
     window.addEventListener('popstate', onPop)
@@ -134,7 +144,15 @@ export function TentMaker(p: {
 
   return (
     <StoresProvider stores={stores}>
-      <MakerScreen mode={p.mode} name={name} onName={setName} onCancel={() => leave(null)} onConfirm={(tent) => leave(tent)} />
+      <MakerScreen
+        mode={p.mode}
+        name={name}
+        onName={setName}
+        height={height}
+        onHeight={onHeight}
+        onCancel={() => leave(null)}
+        onConfirm={(tent) => leave(tent)}
+      />
     </StoresProvider>
   )
 }
@@ -143,6 +161,9 @@ function MakerScreen(p: {
   mode: TentMakerMode
   name: string
   onName(name: string): void
+  /** 물건 높이(cm, 물건 모드만) */
+  height: number
+  onHeight(height: number): void
   onCancel(): void
   onConfirm(tent: Tent): void
 }): JSX.Element {
@@ -214,10 +235,24 @@ function MakerScreen(p: {
     setStep(1)
   }
 
+  // 물건 모드는 「높이」 칸도(옆면 보기, 소유자 요청 2026-12-21). 배치 모드는 읽기 전용이라 고치는 곳은 여기뿐입니다.
   const nameField =
-    step === 1 && p.mode !== 'itemEdit' ? (
+    step === 1 && (p.mode !== 'itemEdit' || item) ? (
       <div className="tf-maker__name">
-        <TextField label={item ? '이름' : '텐트 이름'} value={p.name} targetId="maker-tent-name" maxLength={NAME_MAX_LENGTH} onCommit={(_id, v) => p.onName(v)} />
+        {p.mode !== 'itemEdit' && (
+          <TextField label={item ? '이름' : '텐트 이름'} value={p.name} targetId="maker-tent-name" maxLength={NAME_MAX_LENGTH} onCommit={(_id, v) => p.onName(v)} />
+        )}
+        {item && (
+          <NumberField
+            label="높이"
+            unit="cm"
+            value={p.height}
+            targetId="maker-item-height"
+            min={LIMITS.length[0]}
+            max={LIMITS.length[1]}
+            onCommit={(_id, v) => p.onHeight(v)}
+          />
+        )}
       </div>
     ) : null
 

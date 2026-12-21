@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { produce } from 'immer'
-import { COLOR_KEYS, createLayout, type Item, type ItemPreset, type Layout, type Pt, type Tent } from '../model'
+import { CATEGORY_HEIGHTS, COLOR_KEYS, createLayout, itemHeight, type Item, type ItemPreset, type Layout, type Pt, type Tent } from '../model'
 import { outerRing, pointInRing, ringBBox, transformRing, worldRing } from '../geom'
 import { buildZones } from '../zones'
 import {
@@ -16,6 +16,7 @@ import {
   resizeItem,
   rotateItems,
   selectionPivot,
+  setItemHeight,
   setItemProps,
   uniqueItemName,
   uniqueName,
@@ -520,5 +521,33 @@ describe('uniqueName — 배치·물건·텐트 이름 공용 번호 규칙(스�
     expect(uniqueName(['터널 4인 배치'], '터널 4인 배치')).toBe('터널 4인 배치 2')
     expect(uniqueName(['a', 'a 2', 'a 3', 'a 5'], 'a')).toBe('a 4')
     expect(uniqueName(['a', 'a 3'], 'a 3')).toBe('a 2')
+  })
+})
+
+describe('물건 높이(옆면 보기, 소유자 요청 2026-12-21)', () => {
+  it('분류별 기본 높이: 매트 9·의자 50·테이블 30·수납·가구 40·깔개 1·기타 30, 값이 있으면 그 값', () => {
+    expect(CATEGORY_HEIGHTS).toEqual({ MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30 })
+    expect(itemHeight({ category: 'CHAIR' })).toBe(50)
+    expect(itemHeight({ category: 'CHAIR', height: 72 })).toBe(72)
+  })
+
+  it('makeItem·itemFromPreset·복제는 높이를 옮기고, 없으면 칸을 만들지 않는다', () => {
+    const base = { name: '의자', shape: { kind: 'rect' as const, w: 50, h: 50 }, color: 'red' as const, category: 'CHAIR' as const, countsArea: true }
+    expect('height' in makeItem(base, [0, 0])).toBe(false)
+    expect(makeItem({ ...base, height: 65 }, [0, 0]).height).toBe(65)
+    const preset: ItemPreset = { id: 'items/c', ...base, height: 70 }
+    const placed = itemFromPreset(preset, [0, 0])
+    expect(placed.height).toBe(70)
+    const l = layoutOf([placed])
+    let ids: string[] = []
+    const after = run(l, (d) => (ids = duplicateItems(d, [placed.id])))
+    expect(get(after, ids[0]!).height).toBe(70)
+  })
+
+  it('setItemHeight: 1~5000cm로 맞추고 0.1cm로 반올림', () => {
+    const it0 = mat('m', 0, 0)
+    const l = layoutOf([it0])
+    expect(get(run(l, (d) => setItemHeight(d, 'm', 12.345)), 'm').height).toBe(12.3)
+    expect(get(run(l, (d) => setItemHeight(d, 'm', 0)), 'm').height).toBe(1)
   })
 })

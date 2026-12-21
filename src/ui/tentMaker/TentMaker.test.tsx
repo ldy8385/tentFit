@@ -7,7 +7,7 @@ import type { TentfitTestHook } from '../../app/testHook'
 import { installFakeMatchMedia, type FakeMedia } from '../shell/fakeMatchMedia'
 import { FakeResizeObserver } from '../shell/fakeResizeObserver'
 import { DESKTOP_QUERY } from '../shell/useIsDesktop'
-import { DRAWING_REASON, NEED_OUTER_REASON, TentMaker, type TentMakerMode } from './TentMaker'
+import { CONFIRM_LABELS, DRAWING_REASON, NEED_OUTER_REASON, TentMaker, type TentMakerMode } from './TentMaker'
 
 // 캔버스(Konva)는 happy-dom에서 그리지 않습니다. 외곽·이너는 도구 줄 예시 버튼(DOM)으로 만듭니다.
 vi.mock('../../view/canvas/Board', () => ({ Board: () => <div data-testid="board" /> }))
@@ -317,5 +317,28 @@ describe('TentMaker — 휴대폰', () => {
     fireEvent.click(tool('자유 그리기'))
     expect(screen.queryByTestId('tent-maker-sheet')).toBeNull()
     expect(within(maker()).getByRole('button', { name: '그리기 완료' })).toBeTruthy()
+  })
+})
+
+describe('물건 높이 칸(옆면 보기, 소유자 요청 2026-12-21)', () => {
+  it('물건 모양 편집: 「높이」 칸에 처음 높이, 바꾸면 확정 때 같이 넘긴다', async () => {
+    const onConfirm = vi.fn<(tent: Tent, height?: number) => void>()
+    render(<TentMaker mode="itemEdit" myTentNames={[]} initialShape={{ kind: 'rect', w: 50, h: 50 }} initialHeight={50} onConfirm={onConfirm} onCancel={vi.fn()} />)
+    const field = within(maker()).getByLabelText('높이') as HTMLInputElement
+    expect(field.value).toBe('50')
+    fireEvent.change(field, { target: { value: '72' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    fireEvent.click(button(CONFIRM_LABELS.itemEdit.full))
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1))
+    expect(onConfirm.mock.calls[0]![1]).toBe(72)
+  })
+
+  it('물건 그리기에도 이름과 함께 「높이」 칸, 텐트 만들기에는 없다', () => {
+    const r = render(<TentMaker mode="item" myTentNames={[]} initialHeight={9} onConfirm={vi.fn()} onCancel={vi.fn()} />)
+    expect((within(maker()).getByLabelText('높이') as HTMLInputElement).value).toBe('9')
+    expect(within(maker()).getByLabelText('이름')).toBeTruthy()
+    r.unmount()
+    renderMaker('start')
+    expect(within(maker()).queryByLabelText('높이')).toBeNull()
   })
 })

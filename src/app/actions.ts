@@ -1,7 +1,7 @@
 // UI(라이브러리·새 도형 폼·속성 패널·시트·단축키)가 함께 쓰는 물건 문서 동작. 같은 동작은 여기 한 곳에만 둡니다
 // (Plan 3 보류 Minor #23 — ui/panels/commands.ts는 이 파일을 다시 내보내기만 합니다). 텐트 동작은 tentActions.ts.
 // 문서는 doc.commit(recipe)로만 바꾸고, recipe 안에서는 core ops만 부릅니다(스펙 §7 규칙 2).
-import { normAngle, type Item, type ItemPreset, type Pt, type Shape } from '../core/model'
+import { CATEGORY_HEIGHTS, itemHeight, normAngle, type Item, type ItemPreset, type Pt, type Shape } from '../core/model'
 import { centerPolygon } from '../core/polygonEdit'
 import { withRadii } from '../core/radii'
 import { rotateAround } from '../core/ops/util'
@@ -14,6 +14,7 @@ import {
   moveItems,
   newItemPosition,
   nextColor,
+  setItemHeight,
   setItemShape,
   resizeItem,
   rotateItems,
@@ -64,8 +65,8 @@ function centeredShape(shape: Shape): { shape: Shape; offset: Pt } {
   return { shape: withRadii({ kind: 'polygon', points }, shape.radii), offset: center }
 }
 
-/** 물건 그리기 화면의 결과로 새 물건(매트, 소유자 요청 2026-10-14). 이름이 비면 「새 매트」 */
-export function addDrawnItem(stores: Stores, name: string, shape: Shape): string {
+/** 물건 그리기 화면의 결과로 새 물건(매트, 소유자 요청 2026-10-14). 이름이 비면 「새 매트」. 높이가 매트 기본값과 다를 때만 적습니다(2026-12-21). */
+export function addDrawnItem(stores: Stores, name: string, shape: Shape, height?: number): string {
   const layout = stores.doc.getState().layout
   return addCustomItem(stores, {
     name: name.trim() === '' ? '새 매트' : name.trim(),
@@ -73,16 +74,18 @@ export function addDrawnItem(stores: Stores, name: string, shape: Shape): string
     color: nextColor(layout),
     category: 'MAT',
     countsArea: true,
+    ...(height !== undefined && height !== CATEGORY_HEIGHTS.MAT ? { height } : {}),
   })
 }
 
-/** 모양 편집 결과로 물건 도형을 바꿉니다(보이는 자리 그대로, 1칸). */
-export function replaceItemShape(stores: Stores, id: string, shape: Shape): void {
+/** 모양 편집 결과로 물건 도형(과 높이)을 바꿉니다(보이는 자리 그대로, 1칸). 높이는 지금 보이는 높이와 다를 때만 적습니다. */
+export function replaceItemShape(stores: Stores, id: string, shape: Shape, height?: number): void {
   const { shape: next, offset } = centeredShape(shape)
   stores.doc.getState().commit((d) => {
     const it = d.items.find((x) => x.id === id)
     if (it === undefined) return
     setItemShape(d, id, next)
+    if (height !== undefined && height !== itemHeight(it)) setItemHeight(d, id, height)
     const [ox, oy] = rotateAround(offset, [0, 0], it.rotation)
     if (ox !== 0 || oy !== 0) moveItems(d, [id], ox, oy)
   })

@@ -3,10 +3,12 @@ import { outerRing, pointInRing } from '../core/geom'
 import { createLayout, type ItemPreset, type Layout } from '../core/model'
 import {
   addCustomItem,
+  addDrawnItem,
   addPresetItem,
   deleteAndDeselect,
   deleteSelected,
   duplicateSelected,
+  replaceItemShape,
   resize,
   rotateBy90,
   rotateSelected90,
@@ -247,5 +249,25 @@ describe('패널 동작(commands.ts에서 옮겨 온 구현)', () => {
     resize(stores, a, { w: 190 })
     expect(layout().items[0]).toMatchObject({ name: '두꺼운 매트', color: 'pink' })
     expect(layout().items[0]?.shape).toEqual({ kind: 'rect', w: 190, h: 60 })
+  })
+})
+
+describe('물건 높이(모양 편집 화면 「높이」 칸, 2026-12-21)', () => {
+  it('그려서 추가: 매트 기본 높이(9)와 같으면 칸을 만들지 않고, 다르면 그 높이로', () => {
+    const shape = { kind: 'rect' as const, w: 100, h: 50 }
+    const a = addDrawnItem(stores, '매트', shape, 9)
+    const b = addDrawnItem(stores, '박스', shape, 35)
+    expect('height' in layout().items.find((it) => it.id === a)!).toBe(false)
+    expect(layout().items.find((it) => it.id === b)!.height).toBe(35)
+  })
+
+  it('모양 편집 적용: 모양과 높이가 실행 취소 1칸, 높이가 그대로면 칸을 만들지 않는다', () => {
+    const id = addCustomItem(stores, { name: '의자', shape: { kind: 'rect', w: 50, h: 50 }, color: 'red', category: 'CHAIR', countsArea: true })
+    replaceItemShape(stores, id, { kind: 'rect', w: 60, h: 50 }, 50)
+    expect('height' in layout().items.find((it) => it.id === id)!).toBe(false)
+    replaceItemShape(stores, id, { kind: 'rect', w: 60, h: 50 }, 72)
+    expect(layout().items.find((it) => it.id === id)!.height).toBe(72)
+    stores.doc.getState().undo()
+    expect('height' in layout().items.find((it) => it.id === id)!).toBe(false)
   })
 })

@@ -26,6 +26,8 @@ type DocKind = 'layout' | 'export' | 'myTents' | 'myItems'
 const STEPS: Record<number, (doc: Doc, kind: DocKind) => Doc> = {
   /** 1 → 2: 텐트 폴대가 생김(선택 항목이라 고칠 것 없음, 2026-12-21) */
   1: (doc) => ({ ...doc, schemaVersion: 2 }),
+  /** 2 → 3: 물건 높이가 생김(선택 항목이라 고칠 것 없음, 2026-12-21) */
+  2: (doc) => ({ ...doc, schemaVersion: 3 }),
 }
 
 function isDoc(v: unknown): v is Doc {

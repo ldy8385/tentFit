@@ -284,7 +284,7 @@ test.describe('도형 도구(2026-10-14)', () => {
       .toEqual({ kind: 'rect', w: 300, h: 120, radii: [5, 5, 5, 5] })
   })
 
-  test('[그려서 만들기] → 예시 사각형(190×60) → [캔버스에 추가] = 새 매트, [모양 편집]으로 다시 열기', async ({ page }) => {
+  test('[그려서 만들기] → 예시 사각형(190×60) → [캔버스에 추가] = 새 매트, [모양 편집]으로 다시 열기·높이 고치기', async ({ page }) => {
     const before = (await getDoc(page)).layout.items.length
     await page.getByRole('button', { name: '그려서 만들기' }).click()
     const maker = page.getByTestId('tent-maker')
@@ -301,6 +301,20 @@ test.describe('도형 도구(2026-10-14)', () => {
     await expect(page.getByTestId('tent-maker').getByRole('heading', { name: '모양 편집' })).toBeVisible()
     await page.getByTestId('tent-maker').getByRole('button', { name: '취소', exact: true }).click()
     await expect(page.getByTestId('tent-maker')).toHaveCount(0)
+
+    // 높이(옆면 보기, 2026-12-21): 배치 모드는 읽기 전용 글자(매트 기본 9), 고치는 곳은 모양 편집 화면
+    const props = page.getByTestId('properties-panel')
+    await expect(props.getByTestId('item-height')).toHaveText('9 cm')
+    await props.getByRole('button', { name: '모양 편집' }).click()
+    const edit = page.getByTestId('tent-maker')
+    const heightField = edit.getByLabel('높이', { exact: true })
+    await expect(heightField).toHaveValue('9')
+    await heightField.fill('35')
+    await heightField.press('Enter')
+    await edit.getByRole('button', { name: '이 모양으로 적용' }).click()
+    await expect(edit).toHaveCount(0)
+    await expect(props.getByTestId('item-height')).toHaveText('35 cm')
+    expect((await getDoc(page)).layout.items.find((it) => it.id === made.id)?.height).toBe(35)
   })
 
   test('배경 이미지: 깔고 투명도·맞추기(끌기 = 이미지 이동, 화면은 그대로)·빼기', async ({ page }) => {
@@ -405,13 +419,13 @@ test.describe('브라우저 저장', () => {
         },
         [`layout:${id}`, version] as [string, number | null],
       )
-    await setVersion(3)
+    await setVersion(4)
     await page.reload()
     const notice = page.getByText(/열 수 없는 배치 1개가 있어요/)
     await expect(page.getByTestId('pick-screen')).toBeVisible()
     await expect(notice).toBeVisible()
     await expect(page.getByRole('button', { name: /내 배치/ })).toHaveCount(0)
-    const keys = await setVersion(2)
+    const keys = await setVersion(3)
     expect(keys).toContain(`layout:${id}`)
     expect(keys.filter((k) => k.startsWith('corrupt:'))).toEqual([])
     await page.goto('/')

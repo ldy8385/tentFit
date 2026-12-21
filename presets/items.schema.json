@@ -153,6 +153,11 @@
           },
           "countsArea": {
             "type": "boolean"
+          },
+          "height": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5000
           }
         },
         "required": [

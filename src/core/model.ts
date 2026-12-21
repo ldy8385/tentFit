@@ -4,7 +4,7 @@ import { z } from 'zod'
 export type Pt = [number, number]
 
 /** 2: 텐트 폴대(2026-12-21). 옛 버전 앱이 폴대를 모르고 지운 채 다시 저장하지 않게 올렸습니다. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
 export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC'] as const
@@ -129,6 +129,8 @@ export const ItemSchema = PlacedSchema.extend({
   color: ColorSchema,
   category: ItemCategorySchema,
   countsArea: z.boolean(),
+  /** 높이(cm, 옆면 보기·소유자 요청 2026-12-21). 없으면 분류 기본값(CATEGORY_HEIGHTS) */
+  height: LengthSchema.optional(),
   groupId: IdSchema.optional(),
   presetId: z.string().optional(),
 })
@@ -166,6 +168,8 @@ export const ItemPresetSchema = z.object({
   shape: ShapeSchema,
   color: ColorSchema,
   countsArea: z.boolean(),
+  /** 높이(cm). 없으면 분류 기본값 */
+  height: LengthSchema.optional(),
 })
 
 export const ExportFileSchema = z.object({
@@ -233,6 +237,14 @@ export type TentPreset = z.infer<typeof TentPresetSchema>
 export type ItemPreset = z.infer<typeof ItemPresetSchema>
 export type ExportFile = z.infer<typeof ExportFileSchema>
 export type TentFileEntry = z.infer<typeof TentFileEntrySchema>
+
+/** 높이가 없는 물건의 분류별 높이(cm, 소유자 결정 2026-12-21: 매트 9·의자 50·테이블 30·가구 40·기타 30, 깔개는 1로 둠) */
+export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30 }
+
+/** 물건 높이(cm): 값이 있으면 그 값, 없으면 분류 기본값 */
+export function itemHeight(it: { category: ItemCategory; height?: number | undefined }): number {
+  return it.height ?? CATEGORY_HEIGHTS[it.category]
+}
 
 export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   MAT: '매트',

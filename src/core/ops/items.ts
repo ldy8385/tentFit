@@ -34,6 +34,8 @@ export type NewItemInput = {
   color: Color
   category: ItemCategory
   countsArea: boolean
+  /** 높이(cm). 없으면 분류 기본값 */
+  height?: number
   presetId?: string
 }
 
@@ -49,13 +51,14 @@ export function makeItem(input: NewItemInput, at: Pt): Item {
     category: input.category,
     countsArea: input.countsArea,
   }
+  if (input.height !== undefined) item.height = clampLen(input.height)
   if (input.presetId !== undefined) item.presetId = input.presetId
   return item
 }
 
 export function itemFromPreset(p: ItemPreset, at: Pt): Item {
   return makeItem(
-    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, presetId: p.id },
+    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, ...(p.height !== undefined ? { height: p.height } : {}), presetId: p.id },
     at,
   )
 }
@@ -188,6 +191,13 @@ export function setItemProps(
   if (patch.countsArea !== undefined) it.countsArea = patch.countsArea
 }
 
+/** 물건 높이(cm, 1~5000·0.1cm, 소유자 요청 2026-12-21): 모양 편집 화면의 「높이」 칸 */
+export function setItemHeight(d: Layout, id: string, h: number): void {
+  const it = findItem(d, id)
+  if (!it || !Number.isFinite(h)) return
+  it.height = clampLen(h)
+}
+
 function scalePolygon(points: Pt[], sx: number, sy: number): Pt[] {
   return points.map((p) => [clampCoord(p[0] * sx), clampCoord(p[1] * sy)])
 }
@@ -276,6 +286,7 @@ function copyOf(src: Item, groupId: string | undefined, name: string): Item {
     category: src.category,
     countsArea: src.countsArea,
   }
+  if (src.height !== undefined) c.height = src.height
   if (src.presetId !== undefined) c.presetId = src.presetId
   if (groupId !== undefined) c.groupId = groupId
   return c

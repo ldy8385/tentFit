@@ -405,6 +405,7 @@ export async function saveMyItem(item: Item): Promise<Saved<ItemPreset>> {
     item.name.trim() === '' ? '내 도형' : item.name.trim(),
   )
   const preset: ItemPreset = { id: `my/${newId()}`, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
+  if (item.height !== undefined) preset.height = item.height
   const ok = await commitLists({ items: addIfAbsent([preset]) })
   return { preset, writeFailed: !ok }
 }

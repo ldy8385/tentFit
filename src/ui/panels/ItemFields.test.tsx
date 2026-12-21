@@ -71,6 +71,17 @@ describe('ItemFields 크기(배치 모드 = 이동·회전만, 2026-10-15)', () 
     expect(stores.ui.getState().itemMaker).toEqual({ editId: 'a' })
   })
 
+  it('높이도 읽기 전용 글자: 값이 없으면 분류 기본값(테이블 30), 있으면 그 값(2026-12-21)', () => {
+    setup([item('a', { category: 'TABLE' }), item('b', { category: 'TABLE', height: 42 })], ['a'])
+    expect(screen.getByTestId('item-height').textContent).toBe('30 cm')
+    expect(screen.queryByLabelText('높이')).toBeNull()
+  })
+
+  it('높이 값이 있으면 그 값', () => {
+    setup([item('b', { category: 'TABLE', height: 42 })], ['b'])
+    expect(screen.getByTestId('item-height').textContent).toBe('42 cm')
+  })
+
   it('원은 지름으로 보임', () => {
     setup([item('a', { name: '스툴', shape: { kind: 'circle', d: 35 } })], ['a'])
     expect(screen.getByTestId('item-size').textContent).toBe('⌀35 cm')

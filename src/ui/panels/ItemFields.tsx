@@ -4,7 +4,7 @@ import { savedToast, saveMyItem } from '../../app/persist/storage'
 import type { JSX } from 'react'
 import { useId } from 'react'
 import { useStores } from '../../app/stores'
-import { CATEGORY_LABELS, ITEM_CATEGORIES, type Item } from '../../core/model'
+import { CATEGORY_LABELS, ITEM_CATEGORIES, itemHeight, type Item } from '../../core/model'
 import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { INPUT_FONT_PX } from '../fields/numberInput'
@@ -33,6 +33,13 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
         <button type="button" className="tf-btn" onClick={() => stores.ui.getState().patch({ itemMaker: { editId: item.id } })}>
           모양 편집
         </button>
+      </div>
+      {/* 높이(옆면 보기, 2026-12-21)도 읽기 전용: 값이 없으면 분류 기본값. 고치는 곳은 [모양 편집] 화면 */}
+      <div className="tf-item-size">
+        <span className="tf-field__label">높이</span>
+        <span className="tf-item-size__value" data-testid="item-height">
+          {itemHeight(item)} cm
+        </span>
       </div>
       <button
         type="button"
