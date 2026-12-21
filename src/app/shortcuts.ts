@@ -186,6 +186,11 @@ export function runShortcut(a: ShortcutAction, stores: Stores): boolean {
   const doc = stores.doc.getState()
   const ui = stores.ui.getState()
   if (doc.inGesture) return false
+  // 실시간 높이 보기(소유자 요청 2026-12-21): Esc는 그것만 끕니다(다른 키는 평소대로)
+  if (ui.heightProbe && a.type === 'escape') {
+    ui.patch({ heightProbe: false })
+    return true
+  }
   // 거리 재기 중(§4.3): Esc = 첫 대상 취소 또는 끝내기, 실행 취소·편집 단축키는 막음
   if (ui.measuring) {
     if (a.type === 'escape') {

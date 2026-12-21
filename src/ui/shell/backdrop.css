@@ -134,3 +134,23 @@
   font-size: 13px;
   white-space: nowrap;
 }
+
+/* 높이 칩·창(소유자 요청 2026-12-21): 띠·실시간 높이 중 하나라도 켜져 있으면 칩을 켜진 색으로 */
+.tf-backdrop__toggle[data-active='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tf-height__panel {
+  width: 236px;
+}
+
+.tf-height__band {
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+.tf-height__band[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}

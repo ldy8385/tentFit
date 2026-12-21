@@ -4,13 +4,13 @@ import { createLayout } from '../core/model'
 import {
   loadGridStep,
   loadGuidesVisible,
-  loadHeightView,
+  loadHeightBands,
   loadSegmentDims,
   loadSymmetryMode,
   onRememberedChange,
   setGridStep,
   setGuidesVisible,
-  setHeightView,
+  setHeightBand,
   setSegmentDims,
   setSymmetryAxis,
   setSymmetryMode,
@@ -128,21 +128,31 @@ describe('기억값을 같은 탭의 다른 화면에도(전체 점검 2026-11-3
   })
 })
 
-describe('높이 보기 켜기·끄기(소유자 요청 2026-12-21)', () => {
-  afterEach(() => localStorage.removeItem('tentfit.heightView'))
+describe('높이 띠 켜기·끄기(소유자 요청 2026-12-21: 누울·앉을 수 있는 곳을 따로)', () => {
+  afterEach(() => {
+    for (const k of ['tentfit.heightView', 'tentfit.heightLie', 'tentfit.heightSit']) localStorage.removeItem(k)
+  })
 
-  it('기본 끔, 켜면 기억해서 다음에도 켜지고 같은 탭의 다른 화면에도 알림', () => {
+  it('기본 끔, 띠마다 따로 켜고 기억해서 다음에도 켜지고 같은 탭의 다른 화면에도 알림', () => {
     const s = setup()
-    expect(s.ui.getState().heightView).toBe(false)
-    expect(loadHeightView()).toBe(false)
+    expect(s.ui.getState()).toMatchObject({ heightLie: false, heightSit: false })
+    expect(loadHeightBands()).toEqual({ heightLie: false, heightSit: false })
     const other = setup()
     const off = onRememberedChange((patch) => other.ui.getState().patch(patch))
-    setHeightView(s, true)
+    setHeightBand(s, 'sit', true)
     off()
-    expect(s.ui.getState().heightView).toBe(true)
-    expect(other.ui.getState().heightView).toBe(true)
-    expect(setup().ui.getState().heightView).toBe(true)
-    setHeightView(s, false)
-    expect(loadHeightView()).toBe(false)
+    expect(s.ui.getState()).toMatchObject({ heightLie: false, heightSit: true })
+    expect(other.ui.getState().heightSit).toBe(true)
+    expect(setup().ui.getState()).toMatchObject({ heightLie: false, heightSit: true })
+    setHeightBand(s, 'lie', true)
+    setHeightBand(s, 'sit', false)
+    expect(loadHeightBands()).toEqual({ heightLie: true, heightSit: false })
+  })
+
+  it('예전 「높이 보기」를 켜 둔 브라우저는 두 띠가 켜진 채로 시작', () => {
+    localStorage.setItem('tentfit.heightView', 'true')
+    expect(loadHeightBands()).toEqual({ heightLie: true, heightSit: true })
+    localStorage.setItem('tentfit.heightSit', 'false')
+    expect(loadHeightBands()).toEqual({ heightLie: true, heightSit: false })
   })
 })

@@ -6,7 +6,7 @@ import type { SymmetryMode } from '../store/ui'
 import type { Stores } from './stores'
 
 /** 기억하는 화면 설정 중 바뀐 값 */
-export type RememberedPatch = Partial<{ gridStep: number; guidesVisible: boolean; segmentDims: boolean; heightView: boolean; symmetryMode: SymmetryMode }>
+export type RememberedPatch = Partial<{ gridStep: number; guidesVisible: boolean; segmentDims: boolean; heightLie: boolean; heightSit: boolean; symmetryMode: SymmetryMode }>
 
 const rememberedListeners = new Set<(patch: RememberedPatch) => void>()
 
@@ -98,26 +98,35 @@ export function setSegmentDims(stores: Stores, on: boolean): void {
   announce({ segmentDims: on })
 }
 
-const HEIGHT_VIEW_KEY = 'tentfit.heightView'
+/** 예전(띠 하나) 「높이 보기」 키: 켜 둔 브라우저는 두 띠를 켠 채로 이어받습니다 */
+const OLD_HEIGHT_VIEW_KEY = 'tentfit.heightView'
+const HEIGHT_BAND_KEYS = { lie: 'tentfit.heightLie', sit: 'tentfit.heightSit' } as const
+export type HeightBand = keyof typeof HEIGHT_BAND_KEYS
 
-/** 기억해 둔 높이 보기 켜기·끄기(없으면 끔, 소유자 요청 2026-12-21) */
-export function loadHeightView(): boolean {
+/** 기억해 둔 높이 띠(없으면 끔, 소유자 요청 2026-12-21). 띠마다 따로, 새 키가 없으면 예전 「높이 보기」 값 */
+export function loadHeightBands(): { heightLie: boolean; heightSit: boolean } {
   try {
-    return localStorage.getItem(HEIGHT_VIEW_KEY) === 'true'
+    const old = localStorage.getItem(OLD_HEIGHT_VIEW_KEY) === 'true'
+    const read = (band: HeightBand) => {
+      const v = localStorage.getItem(HEIGHT_BAND_KEYS[band])
+      return v === null ? old : v === 'true'
+    }
+    return { heightLie: read('lie'), heightSit: read('sit') }
   } catch {
-    return false
+    return { heightLie: false, heightSit: false }
   }
 }
 
-/** 높이 보기 켜기·끄기(기억함) */
-export function setHeightView(stores: Stores, on: boolean): void {
-  stores.ui.getState().patch({ heightView: on })
+/** 높이 띠 하나 켜기·끄기(기억함): 'lie' = 누울 수 있는 곳(40cm 이상), 'sit' = 앉을 수 있는 곳(90cm 이상) */
+export function setHeightBand(stores: Stores, band: HeightBand, on: boolean): void {
+  const patch: RememberedPatch = band === 'lie' ? { heightLie: on } : { heightSit: on }
+  stores.ui.getState().patch(patch)
   try {
-    localStorage.setItem(HEIGHT_VIEW_KEY, String(on))
+    localStorage.setItem(HEIGHT_BAND_KEYS[band], String(on))
   } catch {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
-  announce({ heightView: on })
+  announce(patch)
 }
 
 /**

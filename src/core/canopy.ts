@@ -1,7 +1,7 @@
 // 폴대로 텐트 높이 계산(소유자 요청 2026-12-21).
 // 스킨은 폴대와 팩 지점(외곽 윤곽, 높이 0)을 팽팽하게 감싼 모양 = 지지점들의 볼록 껍질 위쪽 면으로 봅니다.
 // 천의 처짐·재질은 넣지 않습니다(소유자 결정). 감싼 면은 위로 볼록이라 "높이 c 이상인 바닥"이 늘 볼록 다각형입니다.
-import { area, intersect, outerRing, region, type Region } from './geom'
+import { area, intersect, outerRing, pointInRing, region, type Region } from './geom'
 import type { Pole, Pt, Tent } from './model'
 
 /** 지지점(x, y, 높이) cm */
@@ -195,6 +195,8 @@ export function silhouette(points: readonly P3[], axis: 'x' | 'y'): Pt[] {
 
 export type Canopy = {
   points: P3[]
+  /** 외곽 윤곽(팩 지점, 높이 0) */
+  outline: Pt[]
   /** 가장 높은 곳(cm) */
   peak: number
   /** 높이 40cm 이상인 바닥(외곽 안) */
@@ -218,5 +220,54 @@ export function canopyOf(tent: Tent): Canopy | null {
   }
   const lie = band(BAND_LIE)
   const sit = band(BAND_SIT)
-  return { points, peak: Math.max(...points.map((p) => p[2])), lie, sit, lieArea: area(lie), sitArea: area(sit) }
+  return { points, outline, peak: Math.max(...points.map((p) => p[2])), lie, sit, lieArea: area(lie), sitArea: area(sit) }
+}
+
+/** 반시계 볼록 다각형 안(경계 포함) */
+function inConvex(ring: readonly Pt[], p: Pt): boolean {
+  for (let i = 0; i < ring.length; i++) {
+    if (cross(ring[i]!, ring[(i + 1) % ring.length]!, p) < -1e-9) return false
+  }
+  return true
+}
+
+/** 한 점 높이의 계단(cm): 0.5cm 간격 등고선을 한 번씩만 만들어 두고 이분 탐색합니다(오차 0.25cm 안, 화면엔 cm 단위) */
+const LEVEL_STEP = 0.5
+/** 텐트 결과마다 만들어 둔 등고선(높이 계단 번호 → 반시계 볼록 다각형). 결과가 바뀌면(폴대·외곽) 새로 만듭니다 */
+const levelCache = new WeakMap<Canopy, Map<number, Pt[]>>()
+
+function cachedLevel(canopy: Canopy, k: number): Pt[] {
+  let byStep = levelCache.get(canopy)
+  if (byStep === undefined) {
+    byStep = new Map()
+    levelCache.set(canopy, byStep)
+  }
+  let ring = byStep.get(k)
+  if (ring === undefined) {
+    ring = levelRing(canopy.points, k * LEVEL_STEP)
+    byStep.set(k, ring)
+  }
+  return ring
+}
+
+/**
+ * 바닥 한 점 p의 높이(실시간 높이 보기, 소유자 요청 2026-12-21). 외곽 밖이면(오목한 외곽의 파인 곳 포함) null.
+ * 감싼 면은 위로 볼록이라 "높이 c 이상인 바닥"(levelRing)에 p가 드는지가 c에 대해 한 번만 바뀝니다 → 계단 번호로 이분 탐색.
+ * 등고선은 텐트 결과마다 기억해, 포인터를 움직이는 동안 같은 등고선을 다시 만들지 않습니다(둥근 텐트 지지점 200여 개에서 한 번 1ms 안팎).
+ */
+export function heightAt(canopy: Canopy, p: Pt): number | null {
+  if (!pointInRing(p, canopy.outline)) return null
+  const inside = (k: number) => {
+    const ring = cachedLevel(canopy, k)
+    return ring.length > 0 && inConvex(ring, p)
+  }
+  // 늘 inside(lo), !inside(hi). 0 높이 등고선은 외곽을 감싸므로 외곽 안의 점은 들어 있습니다.
+  let lo = 0
+  let hi = Math.floor(canopy.peak / LEVEL_STEP) + 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (inside(mid)) lo = mid
+    else hi = mid
+  }
+  return Math.min(canopy.peak, (lo + 0.5) * LEVEL_STEP)
 }

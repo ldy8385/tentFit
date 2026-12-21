@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archProfile, BAND_LIE, BAND_SIT, canopyOf, levelRing, silhouette, supportPoints, type P3 } from './canopy'
+import { archProfile, BAND_LIE, BAND_SIT, canopyOf, heightAt, levelRing, silhouette, supportPoints, type P3 } from './canopy'
 import { area, intersect, region, ringArea } from './geom'
 import type { Pole, Pt, Tent } from './model'
 
@@ -179,5 +179,37 @@ describe('canopyOf — 텐트 하나의 높이 결과', () => {
     const t: Tent = { name: '기둥', outer: { kind: 'rect', w: 100, h: 100 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [80, 0], h: 200 }] }
     const c = canopyOf(t)!
     expect(c.lieArea).toBeLessThanOrEqual(100 * 100)
+  })
+})
+
+describe('heightAt — 한 점의 높이(실시간 높이 보기, 소유자 요청 2026-12-21)', () => {
+  // 360×360 정사각 외곽 가운데에 180cm 기둥 = 사각뿔: 높이 = 180 × (1 − max(|x|, |y|)/180)
+  const pyramid: Tent = { name: '뿔', outer: { kind: 'rect', w: 360, h: 360 }, inners: [], poles: [{ id: 'q', kind: 'post', at: [0, 0], h: 180 }] }
+
+  it('사각뿔의 정답과 0.5cm 안, 꼭대기는 기둥 높이', () => {
+    const c = canopyOf(pyramid)!
+    for (const [x, y] of [
+      [90, 0],
+      [90, 45],
+      [-30, 150],
+      [0, 0],
+      [179, -179],
+    ] as Pt[]) {
+      const want = 180 * (1 - Math.max(Math.abs(x), Math.abs(y)) / 180)
+      expect(Math.abs(heightAt(c, [x, y])! - want)).toBeLessThan(0.5)
+    }
+  })
+
+  it('외곽 밖이면 null(오목한 외곽의 파인 곳도 밖)', () => {
+    expect(heightAt(canopyOf(pyramid)!, [200, 0])).toBeNull()
+    const ell: Tent = {
+      name: 'L',
+      outer: { kind: 'polygon', points: [[-100, -100], [100, -100], [100, 0], [0, 0], [0, 100], [-100, 100]] },
+      inners: [],
+      poles: [{ id: 'q', kind: 'post', at: [-50, -50], h: 100 }],
+    }
+    const c = canopyOf(ell)!
+    expect(heightAt(c, [50, 50])).toBeNull()
+    expect(heightAt(c, [-50, -50])).toBeGreaterThan(99.5)
   })
 })

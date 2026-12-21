@@ -2,11 +2,12 @@
 // 높이 띠: 높이 보기를 켜면 40cm 이상(누울 수 있는 곳)·90cm 이상(앉을 수 있는 곳)을 옅은·진한 초록으로 바닥에 깝니다.
 // 폴대: 위에서 본 모습(가로지르는 폴대·릿지폴 = 선, 꽂는 폴대 = 점)과 높이 숫자. 텐트 모드에서 고른 폴대는 끌 수 있는 손잡이를 보입니다.
 import type { JSX } from 'react'
-import { Circle, Line, Text } from 'react-konva'
+import { Circle, Group, Label as KonvaLabel, Line, Tag, Text } from 'react-konva'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import { getCanopy, useCanopy } from '../../app/derived'
 import { useDoc, useUi } from '../../app/stores'
+import { heightAt } from '../../core/canopy'
 import { regionRings } from '../../core/geom'
 import type { Pole, Pt } from '../../core/model'
 import { polePoints, type PoleEnd } from '../../core/ops/poles'
@@ -29,18 +30,19 @@ function flat(ring: readonly Pt[]): number[] {
   return ring.flatMap(([x, y]) => [x, y])
 }
 
-/** 높이 보기를 켰고 폴대가 있으면 높이 띠 */
+/** 폴대가 있으면 켠 높이 띠만(누울 수 있는 곳·앉을 수 있는 곳을 따로 켜고 끔, 소유자 요청 2026-12-21) */
 export function HeightBands(): JSX.Element | null {
-  const on = useUi((s) => s.heightView)
+  const lie = useUi((s) => s.heightLie)
+  const sit = useUi((s) => s.heightSit)
   const canopy = useCanopy()
   const zoom = useUi((s) => s.view.zoom)
-  if (!on || canopy === null) return null
+  if ((!lie && !sit) || canopy === null) return null
   return (
     <>
-      {regionRings(canopy.lie).map((r, i) => (
+      {(lie ? regionRings(canopy.lie) : []).map((r, i) => (
         <Line key={`lie${i}`} name="height-lie" points={flat(r)} closed fill={BAND_COLORS.lie} stroke={BAND_COLORS.edge} strokeWidth={1 / zoom} dash={[4 / zoom, 4 / zoom]} listening={false} />
       ))}
-      {regionRings(canopy.sit).map((r, i) => (
+      {(sit ? regionRings(canopy.sit) : []).map((r, i) => (
         <Line key={`sit${i}`} name="height-sit" points={flat(r)} closed fill={BAND_COLORS.sit} stroke={BAND_COLORS.edge} strokeWidth={1 / zoom} listening={false} />
       ))}
     </>
@@ -160,5 +162,35 @@ export function PoleMarks(props: { overlay: StoreApi<PoleOverlay>; editing: bool
         </>
       )}
     </>
+  )
+}
+
+/** 실시간 높이 보기의 가리킨 자리(화면 px — 휠로 확대해도 포인터에 붙게). 마우스는 커서 오른쪽 아래, 손가락·펜은 손가락 위에 글자 */
+export type HeightProbe = { screen: Pt; pointer: 'mouse' | 'pen' | 'touch' }
+
+/** 글자 자리(화면 px, 가리킨 점 기준) */
+const PROBE_OFFSET = { mouse: [14, 14], pen: [0, -64], touch: [0, -72] } as const
+
+/** 실시간 높이 보기(소유자 요청 2026-12-21): 가리킨 자리의 점과 「높이 112cm」(외곽 밖이면 「텐트 밖」) */
+export function HeightProbeMark(props: { overlay: StoreApi<{ probe: HeightProbe | null }> }): JSX.Element | null {
+  const on = useUi((s) => s.heightProbe)
+  const view = useUi((s) => s.view)
+  const canopy = useCanopy()
+  const probe = useStore(props.overlay, (s) => s.probe)
+  if (!on || probe === null || canopy === null) return null
+  const at = screenToWorld(view, probe.screen)
+  const h = heightAt(canopy, at)
+  const text = h === null ? '텐트 밖' : `높이 ${String(Math.round(h))}cm`
+  const k = 1 / view.zoom
+  const [dx, dy] = PROBE_OFFSET[probe.pointer]
+  const centered = probe.pointer !== 'mouse'
+  return (
+    <Group listening={false} name="height-probe">
+      <Circle x={at[0]} y={at[1]} radius={4 * k} fill={THEME.select} stroke="#FFFFFF" strokeWidth={1.5 * k} />
+      <KonvaLabel x={at[0] + dx * k} y={at[1] + dy * k} scaleX={k} scaleY={k}>
+        <Tag fill="#1B1E1A" opacity={0.88} cornerRadius={6} pointerDirection={centered ? 'down' : 'none'} pointerWidth={10} pointerHeight={6} />
+        <Text name="height-probe-text" text={text} fontFamily={FONT_FAMILY} fontSize={14} fontStyle="bold" padding={7} fill="#FFFFFF" />
+      </KonvaLabel>
+    </Group>
   )
 }

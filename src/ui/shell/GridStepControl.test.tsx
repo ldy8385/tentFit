@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { createLayout } from '../../core/model'
@@ -73,24 +73,69 @@ describe('구간 치수 칩', () => {
   })
 })
 
-describe('높이 칩(소유자 요청 2026-12-21)', () => {
-  afterEach(() => localStorage.removeItem('tentfit.heightView'))
+describe('높이 칩·창(소유자 요청 2026-12-21)', () => {
+  afterEach(() => {
+    for (const k of ['tentfit.heightView', 'tentfit.heightLie', 'tentfit.heightSit']) localStorage.removeItem(k)
+  })
+  const addPole = (s: Stores) => act(() => void s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+  const panel = () => screen.getByRole('group', { name: '높이 보기 설정' })
 
-  it('폴대가 없으면 칩이 없고, 폴대가 생기면 「높이」 칩으로 높이 보기를 켜고 끈다(기억함)', () => {
+  it('폴대가 생기면 「높이」 칩이 나오고, 누르면 격자처럼 창: 실시간 높이 보기·누울 수 있는 곳·앉을 수 있는 곳(따로 켜고 끔, 기억)·닫기', () => {
     const s = setup()
     expect(screen.queryByRole('button', { name: '높이' })).toBeNull()
-    act(() => s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    addPole(s)
     const chip = screen.getByRole('button', { name: '높이' })
-    expect(chip.getAttribute('aria-pressed')).toBe('false')
+    expect(chip.getAttribute('aria-expanded')).toBe('false')
+    expect(chip.dataset.active).toBe('false')
     fireEvent.click(chip)
-    expect(s.ui.getState().heightView).toBe(true)
-    expect(localStorage.getItem('tentfit.heightView')).toBe('true')
-    expect(screen.getByRole('button', { name: '높이' }).getAttribute('aria-pressed')).toBe('true')
+    expect(chip.getAttribute('aria-expanded')).toBe('true')
+    const names = within(panel())
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    expect(names).toEqual(['실시간 높이 보기', '누울 수 있는 곳(40cm 이상)', '앉을 수 있는 곳(90cm 이상)', '닫기'])
+    const lie = within(panel()).getByRole('button', { name: '누울 수 있는 곳(40cm 이상)' })
+    const sit = within(panel()).getByRole('button', { name: '앉을 수 있는 곳(90cm 이상)' })
+    fireEvent.click(lie)
+    expect(s.ui.getState()).toMatchObject({ heightLie: true, heightSit: false })
+    expect(lie.getAttribute('aria-pressed')).toBe('true')
+    expect(localStorage.getItem('tentfit.heightLie')).toBe('true')
+    expect(chip.dataset.active).toBe('true')
+    fireEvent.click(sit)
+    fireEvent.click(lie)
+    expect(s.ui.getState()).toMatchObject({ heightLie: false, heightSit: true })
+    fireEvent.click(within(panel()).getByRole('button', { name: '닫기' }))
+    expect(screen.queryByRole('group', { name: '높이 보기 설정' })).toBeNull()
+    expect(chip.dataset.active).toBe('true')
   })
 
-  it('휴대폰 편집 화면(격자 칩 없음)에는 칩을 두지 않는다(☰ 메뉴의 「높이 보기」로)', () => {
+  it('[실시간 높이 보기]: 창을 닫고 켜며, 끄는 법 안내 토스트(PC = 마우스를 올리면)', () => {
+    const s = setup()
+    addPole(s)
+    fireEvent.click(screen.getByRole('button', { name: '높이' }))
+    fireEvent.click(within(panel()).getByRole('button', { name: '실시간 높이 보기' }))
+    expect(s.ui.getState()).toMatchObject({ heightProbe: true, heightPanelOpen: false })
+    expect(s.ui.getState().toast?.text).toBe('캔버스에 마우스를 올리면 그 자리 높이가 나와요. 다른 곳을 누르면 꺼져요')
+    expect(screen.getByRole('button', { name: '높이' }).dataset.active).toBe('true')
+  })
+
+  it('휴대폰 편집 화면(격자 칩 없음): 칩 없이 ☰ 「높이 보기」가 연 창만, 안내는 손가락으로 끌기', () => {
     const s = setup(false)
-    act(() => s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    addPole(s)
     expect(screen.queryByRole('button', { name: '높이' })).toBeNull()
+    act(() => s.ui.getState().patch({ heightPanelOpen: true }))
+    fireEvent.click(within(panel()).getByRole('button', { name: '실시간 높이 보기' }))
+    expect(s.ui.getState().toast?.text).toBe('캔버스에 손가락을 대고 끌면 그 자리 높이가 나와요. 톡 누르면 꺼져요')
+  })
+})
+
+describe('격자·높이 창은 하나만(겹치지 않게)', () => {
+  it('높이 창을 열면 격자 창이 닫히고, 격자 창을 열면 높이 창이 닫힌다', () => {
+    const s = setup()
+    act(() => void s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    fireEvent.click(screen.getByRole('button', { name: '격자 10cm' }))
+    fireEvent.click(screen.getByRole('button', { name: '높이' }))
+    expect(s.ui.getState()).toMatchObject({ heightPanelOpen: true, gridPanelOpen: false })
+    fireEvent.click(screen.getByRole('button', { name: '격자 10cm' }))
+    expect(s.ui.getState()).toMatchObject({ heightPanelOpen: false, gridPanelOpen: true })
   })
 })

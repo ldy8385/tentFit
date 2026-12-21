@@ -617,12 +617,13 @@ describe('axisLock(휴대폰 「상하좌우로만 이동」 토글)', () => {
 })
 
 describe('폴대 고르기·찍기·높이 보기(소유자 요청 2026-12-21)', () => {
-  it('기본값: 고른 폴대 없음, 찍는 중 아님, 높이 보기 끔(init으로 켬)', () => {
+  it('기본값: 고른 폴대 없음, 찍는 중 아님, 높이 띠 둘 다 끔(init으로 켬)·높이 창 닫힘·실시간 높이 끔', () => {
     const s = createUiStore().getState()
     expect(s.poleId).toBeNull()
     expect(s.polePlacing).toBeNull()
-    expect(s.heightView).toBe(false)
-    expect(createUiStore({ heightView: true }).getState().heightView).toBe(true)
+    expect(s).toMatchObject({ heightLie: false, heightSit: false, heightPanelOpen: false, heightProbe: false })
+    expect(createUiStore({ heightLie: true }).getState()).toMatchObject({ heightLie: true, heightSit: false })
+    expect(createUiStore({ heightSit: true }).getState()).toMatchObject({ heightLie: false, heightSit: true })
   })
 
   it('폴대를 고르면 편집 대상·꼭짓점·그리기를 풀고, 대상을 고르면 폴대를 푼다', () => {
@@ -690,5 +691,36 @@ describe('폴대 고르기·찍기·높이 보기(소유자 요청 2026-12-21)',
     ui.getState().selectPole('p1')
     ui.getState().prunePole(layout)
     expect(ui.getState().poleId).toBe('p1')
+  })
+
+  it('prunePole: 폴대가 하나도 없으면 「높이」 창과 실시간 높이 보기도 닫는다(띠 기억은 그대로)', () => {
+    const ui = createUiStore({ mode: 'tent', heightLie: true })
+    const layout = layoutWith([])
+    layout.tent.poles = [{ id: 'p1', kind: 'post', at: [0, 0], h: 100 }]
+    ui.getState().patch({ heightPanelOpen: true, heightProbe: true })
+    ui.getState().prunePole(layout)
+    expect(ui.getState()).toMatchObject({ heightPanelOpen: true, heightProbe: true })
+    layout.tent.poles = []
+    ui.getState().prunePole(layout)
+    expect(ui.getState()).toMatchObject({ heightPanelOpen: false, heightProbe: false, heightLie: true })
+  })
+})
+
+describe('실시간 높이 보기(소유자 요청 2026-12-21)', () => {
+  it('모드를 바꾸거나 그리기·폴대 찍기를 시작하면 꺼진다', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().patch({ heightProbe: true })
+    ui.getState().setMode('place')
+    expect(ui.getState().heightProbe).toBe(false)
+    ui.getState().patch({ heightProbe: true })
+    ui.getState().setMode('tent')
+    expect(ui.getState().heightProbe).toBe(false)
+    ui.getState().patch({ heightProbe: true })
+    ui.getState().startPolePlacing('post')
+    expect(ui.getState().heightProbe).toBe(false)
+    ui.getState().endPolePlacing()
+    ui.getState().patch({ heightProbe: true })
+    ui.getState().startDrawing('outer')
+    expect(ui.getState().heightProbe).toBe(false)
   })
 })

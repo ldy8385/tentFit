@@ -1020,7 +1020,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(() => firstPoleB(page)).toEqual([310, 160])
   })
 
-  test('높이 보기: 폴대가 생기면 「높이」 칩이 나오고, 켜면 기억하며 면적 현황에 높이 줄과 폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
+  test('높이: 폴대가 생기면 「높이」 칩, 누르면 창에서 띠를 따로 켜고(기억) 면적 현황에 높이 줄·폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
     const chip = page.getByRole('button', { name: '높이', exact: true })
     await expect(chip).toHaveCount(0)
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
@@ -1032,13 +1032,64 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     const rows = page.getByRole('group', { name: '높이(폴대 기준)' })
     await expect(rows).toContainText('가장 높은 곳180cm')
     await expect(page.getByText('높이는 폴대와 팩 지점으로 계산한 근사치입니다.', { exact: false })).toBeVisible()
-    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await expect(chip).toHaveAttribute('aria-expanded', 'false')
     await chip.click()
-    await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(await page.evaluate(() => localStorage.getItem('tentfit.heightView'))).toBe('true')
+    const panel = page.getByRole('group', { name: '높이 보기 설정' })
+    const lie = panel.getByRole('button', { name: '누울 수 있는 곳(40cm 이상)' })
+    await lie.click()
+    await expect(lie).toHaveAttribute('aria-pressed', 'true')
+    await expect(panel.getByRole('button', { name: '앉을 수 있는 곳(90cm 이상)' })).toHaveAttribute('aria-pressed', 'false')
+    expect(await page.evaluate(() => localStorage.getItem('tentfit.heightLie'))).toBe('true')
+    await panel.getByRole('button', { name: '닫기' }).click()
+    await expect(chip).toHaveAttribute('data-active', 'true')
     // 배치 모드에서도 띠(그리고 폴대)를 보입니다
     await exitTentModeByUi(page)
-    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect((await getUi(page)).heightLie).toBe(true)
+  })
+
+  test('실시간 높이 보기: 마우스를 올린 자리 높이·텐트 밖, 캔버스를 누르면 꺼지고 고르기로 이어지지 않으며, 바깥 누름·Esc로도 꺼진다', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await setPanelNumber(poles, '높이', 180)
+    await poles.getByLabel('높이', { exact: true }).blur()
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await getUi(page)).poleId).toBeNull()
+    const probeText = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { Konva: { stages: { findOne(s: string): { text(): string } | undefined }[] } }).Konva.stages[0]!.findOne('.height-probe-text')?.text() ??
+          null,
+      )
+    const start = async () => {
+      await page.getByRole('button', { name: '높이', exact: true }).click()
+      await page.getByRole('group', { name: '높이 보기 설정' }).getByRole('button', { name: '실시간 높이 보기' }).click()
+      await expect.poll(async () => (await getUi(page)).heightProbe).toBe(true)
+    }
+    await start()
+    await expect(page.getByText('캔버스에 마우스를 올리면 그 자리 높이가 나와요. 다른 곳을 누르면 꺼져요')).toBeVisible()
+    await page.mouse.move(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(probeText).toBe('높이 180cm')
+    // 620×320 외곽 가운데 180cm 기둥: (155, 0)은 높이 90
+    await page.mouse.move(...xy(await worldToClient(page, 155, 0)))
+    await expect.poll(probeText).toBe('높이 90cm')
+    await page.mouse.move(...xy(await worldToClient(page, 0, 210)))
+    await expect.poll(probeText).toBe('텐트 밖')
+    const view = (await getUi(page)).view
+    // 캔버스를 누르면(기둥 위) 꺼지고 기둥을 고르지 않음
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
+    expect((await getUi(page)).poleId).toBeNull()
+    expect((await getUi(page)).view).toEqual(view)
+    await expect.poll(probeText).toBeNull()
+    // 캔버스 밖(격자 칩)을 누르면 꺼짐
+    await start()
+    await page.getByRole('button', { name: /^격자 \d+cm$/ }).click()
+    await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
+    // Esc
+    await start()
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
   })
 
   test('꽂는 폴대: 한 번 누르면 들어가고, 빈 곳을 누르면 고르기가 풀리며, 폴대를 누르면 다시 고르고 Delete로 지운다', async ({ page }) => {

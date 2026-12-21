@@ -474,6 +474,35 @@ test('폴대(소유자 요청 2026-12-21): 시트의 [+ 가로지르는 폴대]�
   await expect.poll(async () => (await getTent(page)).poles?.[0]).toMatchObject({ kind: 'arch', a: [-310, -160], b: [310, 160], h: 100 })
   await expect(sheet.getByLabel('높이', { exact: true })).toBeInViewport()
   await page.getByTestId('mobile-top-bar').getByRole('button', { name: '메뉴' }).tap()
-  await page.getByRole('menuitemcheckbox', { name: '높이 보기' }).tap()
-  await expect.poll(async () => (await getUi(page)).heightView).toBe(true)
+  await page.getByRole('menuitem', { name: '높이 보기' }).tap()
+  const panel = page.getByRole('group', { name: '높이 보기 설정' })
+  await panel.getByRole('button', { name: '앉을 수 있는 곳(90cm 이상)' }).tap()
+  await expect.poll(async () => (await getUi(page)).heightSit).toBe(true)
+
+  // 실시간 높이 보기: 손가락을 대고 끄는 동안 그 자리 높이(화면은 안 움직임), 톡 누르면 꺼짐
+  await panel.getByRole('button', { name: '실시간 높이 보기' }).tap()
+  await expect(panel).toHaveCount(0)
+  const probeText = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as { Konva: { stages: { findOne(s: string): { text(): string } | undefined }[] } }).Konva.stages[0]!.findOne('.height-probe-text')?.text() ??
+        null,
+    )
+  const { view, poleId } = await getUi(page)
+  const fingers = await Fingers.open(page)
+  try {
+    await fingers.down(1, await worldToClient(page, -150, 0))
+    await fingers.move({ 1: await worldToClient(page, 0, 0) })
+    // 가로지르는 폴대 꼭대기(100cm) 바로 아래
+    await expect.poll(probeText).toBe('높이 100cm')
+    await fingers.up(1)
+  } finally {
+    await fingers.detach()
+  }
+  expect((await getUi(page)).view).toEqual(view)
+  expect((await getUi(page)).heightProbe).toBe(true)
+  await tapCanvas(page, await worldToClient(page, 100, 100))
+  await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
+  // 끄려고 누른 톡은 고르기로 이어지지 않음(고른 폴대 그대로)
+  expect((await getUi(page)).poleId).toBe(poleId)
 })

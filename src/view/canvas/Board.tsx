@@ -49,7 +49,7 @@ import { DimOverlay } from './DimOverlay'
 import { DrawLayer } from './DrawLayer'
 import { itemsInRect, rectFromCorners } from './marquee'
 import { GridShape, ItemShape, TentContent, WarningMarks } from './nodes'
-import { HeightBands, PoleMarks } from './PoleLayer'
+import { HeightBands, HeightProbeMark, PoleMarks, type HeightProbe } from './PoleLayer'
 import { classifyPolePress, poleDragFor, poleDragPoint, type PoleDrag, type PolePress } from './poleGesture'
 import type { PoleEnd } from '../../core/ops/poles'
 import { VERTEX_GRAB_PX } from '../tentEdit'
@@ -107,6 +107,8 @@ type Overlay = {
   drawPointer: { screen: Pt; pointer: PointerKind; right: boolean } | null
   /** 폴대 점 끌기 미리보기(월드 cm). 손을 떼거나 되돌리면 null */
   polePreview: { poleId: string; end: PoleEnd; at: Pt } | null
+  /** 실시간 높이 보기의 가리킨 자리(화면 px). 안 보이면 null */
+  probe: HeightProbe | null
 }
 
 type Session = { kind: 'drag'; leadId: string; ids: string[] } | { kind: 'transform'; ids: string[] }
@@ -229,6 +231,8 @@ class BoardController {
   private pressInDraw = false
   /** 이번 누름이 폴대 찍는 중에 시작됐음(탭 = 점, 끌기 = 화면 이동, 소유자 요청 2026-12-21) */
   private pressInPole = false
+  /** 실시간 높이 보기 중에 누름(소유자 요청 2026-12-21): 마우스는 누르는 순간 끄고, 손가락·펜은 끄는 동안 높이를 보이고 톡 누르면 끔. 고르기·화면 이동은 없음 */
+  private pressInProbe = false
   /** 텐트 모드 누름의 폴대 판정(고른 폴대 점 = 끌기, 폴대 선·기둥 = 탭하면 고르기) */
   private poleHit: PolePress | null = null
   /** 폴대 점 끌기 후보. poleDragLive면 실제로 끄는 중(미리보기, 제스처 열림) */
@@ -395,15 +399,22 @@ class BoardController {
       this.tentPrev = null
       this.tentDrag = null
       this.tentDragLive = false
-      this.pressInBackdrop = ui.backdrop?.adjusting === true
-      this.pressInMeasure = !this.pressInBackdrop && ui.measuring
-      this.pressInDraw = !this.pressInBackdrop && !this.pressInMeasure && tentMode && ui.drawing !== null && tentControlsEnabled(ui)
-      this.pressInPole = !this.pressInBackdrop && !this.pressInMeasure && !this.pressInDraw && tentMode && ui.polePlacing !== null && tentControlsEnabled(ui)
+      this.pressInProbe = ui.heightProbe
+      this.pressInBackdrop = !this.pressInProbe && ui.backdrop?.adjusting === true
+      this.pressInMeasure = !this.pressInProbe && !this.pressInBackdrop && ui.measuring
+      this.pressInDraw = !this.pressInProbe && !this.pressInBackdrop && !this.pressInMeasure && tentMode && ui.drawing !== null && tentControlsEnabled(ui)
+      this.pressInPole =
+        !this.pressInProbe && !this.pressInBackdrop && !this.pressInMeasure && !this.pressInDraw && tentMode && ui.polePlacing !== null && tentControlsEnabled(ui)
       this.poleHit = null
       this.poleDrag = null
       this.poleDragLive = false
       this.pressStart = p
-      if (this.pressInBackdrop || this.pressInMeasure) {
+      if (this.pressInProbe) {
+        // 물건·텐트를 잡지 않습니다. 마우스는 이 누름으로 끄고(다른 곳 클릭 = 해제), 손가락·펜은 그 자리 높이를 보입니다.
+        this.lock()
+        if (kind === 'mouse') ui.patch({ heightProbe: false })
+        else this.overlay.setState({ probe: { screen: [p[0], p[1]], pointer: kind } })
+      } else if (this.pressInBackdrop || this.pressInMeasure) {
         // 맞추기 중에는 물건·텐트를 잡지 않습니다(Konva 끌기도 잠금).
         this.lock()
       } else if (this.pressInDraw || this.pressInPole) {
@@ -423,7 +434,11 @@ class BoardController {
     }
     // 텐트 모드의 바닥·외곽선 끌기는 포인터 종류와 상관없이 화면 이동입니다(R10, 마우스도 범위 선택 아님).
     this.handle(
-      this.arbiter.down(sample, onNode, this.pressInTent || this.pressInDraw || this.pressInPole || this.pressInBackdrop || this.pressInMeasure ? 'pan' : 'marquee'),
+      this.arbiter.down(
+        sample,
+        onNode,
+        this.pressInProbe || this.pressInTent || this.pressInDraw || this.pressInPole || this.pressInBackdrop || this.pressInMeasure ? 'pan' : 'marquee',
+      ),
     )
     if (this.arbiter.pointerCount >= 2) {
       this.lock()
@@ -439,6 +454,7 @@ class BoardController {
     if (this.arbiter.pointerCount === 0) {
       this.hoverRubber(e)
       this.hoverTentEdge(e)
+      this.hoverProbe(e)
       return
     }
     const p = this.local(e)
@@ -460,6 +476,9 @@ class BoardController {
     this.handle(outs)
     this.dragTent(e.pointerId, p)
     if (this.pressInDraw || this.pressInPole) this.trackRubber(p, toPointerKind(e.pointerType))
+    if (this.pressInProbe && this.arbiter.pointerCount === 1 && this.stores.ui.getState().heightProbe && e.pointerType !== 'mouse') {
+      this.overlay.setState({ probe: { screen: [p[0], p[1]], pointer: toPointerKind(e.pointerType) } })
+    }
   }
 
   readonly onPointerUp = (e: PointerEvent): void => {
@@ -483,6 +502,7 @@ class BoardController {
       if ((this.pressInDraw || this.pressInPole) && this.overlay.getState().drawPointer?.pointer === 'touch') this.hideRubber()
       this.pressInDraw = false
       this.pressInPole = false
+      this.pressInProbe = false
       this.poleHit = null
       this.pressInBackdrop = false
       this.pressInMeasure = false
@@ -499,6 +519,7 @@ class BoardController {
     this.overlay.setState({ marquee: null, drawPointer: null })
     this.pressInDraw = false
     this.pressInPole = false
+    this.pressInProbe = false
     this.pressStart = null
     this.afterAllUp()
   }
@@ -601,6 +622,20 @@ class BoardController {
     this.hover = inside
     // 캔버스 밖(그리기 막대·패널)으로 나가면 hover 고무줄을 지웁니다.
     if (!inside && this.arbiter.pointerCount === 0) this.hideRubber()
+    // 마우스가 캔버스 밖으로 나가면 실시간 높이 글자를 지웁니다(손가락은 뗀 뒤에도 마지막 값을 둠)
+    if (!inside && this.overlay.getState().probe?.pointer === 'mouse') this.overlay.setState({ probe: null })
+  }
+
+  /** 실시간 높이 보기: 누르지 않은 마우스·펜이 캔버스 위에 있으면 그 자리 높이(소유자 요청 2026-12-21) */
+  private hoverProbe(e: PointerEvent): void {
+    if (!this.stores.ui.getState().heightProbe) return
+    const pointer = toPointerKind(e.pointerType)
+    if (pointer === 'touch') return
+    if (!this.hover) {
+      if (this.overlay.getState().probe !== null) this.overlay.setState({ probe: null })
+      return
+    }
+    this.overlay.setState({ probe: { screen: this.local(e), pointer } })
   }
 
   // ── 자유 그리기(Plan 4.1) ──────────────────────────────────────────────
@@ -713,6 +748,7 @@ class BoardController {
     for (const o of outs) {
       switch (o.type) {
         case 'pan':
+          if (this.pressInProbe) break
           if (this.pressInBackdrop) moveBackdrop(this.stores, o.dx / ui.view.zoom, o.dy / ui.view.zoom)
           else ui.panBy(o.dx, o.dy)
           break
@@ -721,6 +757,11 @@ class BoardController {
           else ui.zoomAt(o.factor, [o.cx, o.cy])
           break
         case 'tap':
+          // 실시간 높이 보기 중 톡 = 끄기(고르기로 이어지지 않음). 마우스는 누를 때 이미 껐습니다.
+          if (this.pressInProbe) {
+            ui.patch({ heightProbe: false })
+            break
+          }
           if (this.pressInBackdrop) break
           if (this.pressInMeasure) {
             measureTap(this.stores, screenToWorld(ui.view, [o.x, o.y]), o.pointer)
@@ -732,6 +773,7 @@ class BoardController {
           else this.onTap(o.onNode, o.shift)
           break
         case 'marquee':
+          if (this.pressInProbe) break
           this.onMarquee(o)
           break
         case 'cancelNodeGesture':
@@ -1454,7 +1496,9 @@ export function Board(): JSX.Element {
   const selection = useUi((s) => s.selection)
   const pointer = useUi((s) => s.pointer)
   const drawing = useUi((s) => s.drawing)
-  const heightView = useUi((s) => s.heightView)
+  // 배치 모드에서도 높이 띠·실시간 높이를 켜면 폴대를 같이 보입니다(소유자 요청 2026-12-21)
+  const heightOn = useUi((s) => s.heightLie || s.heightSit || s.heightProbe)
+  const heightProbe = useUi((s) => s.heightProbe)
   const tentLock = useUi((s) => s.tentLock)
   const outerPending = useUi((s) => s.outerPending)
   const adjustingBackdrop = useUi((s) => s.backdrop?.adjusting === true)
@@ -1464,7 +1508,7 @@ export function Board(): JSX.Element {
   const trRef = useRef<Konva.Transformer>(null)
   const [activeIds, setActiveIds] = useState<ReadonlySet<string>>(EMPTY_IDS)
   const [overlay] = useState(() =>
-    createStore<Overlay>()(() => ({ marquee: null, badge: null, tentPreview: null, drawPointer: null, snapGuides: [], polePreview: null })),
+    createStore<Overlay>()(() => ({ marquee: null, badge: null, tentPreview: null, drawPointer: null, snapGuides: [], polePreview: null, probe: null })),
   )
   const ctl = useMemo(() => new BoardController(stores, overlay, setActiveIds), [stores, overlay])
 
@@ -1579,6 +1623,22 @@ export function Board(): JSX.Element {
     }
   }, [ctl])
 
+  // 실시간 높이 보기(소유자 요청 2026-12-21): 캔버스 밖(패널·칩·메뉴 등)을 누르면 끕니다. 캔버스 누름은 컨트롤러가 다룹니다.
+  // 꺼지면 남은 높이 글자를 지웁니다.
+  useEffect(() => {
+    if (!heightProbe) {
+      if (overlay.getState().probe !== null) overlay.setState({ probe: null })
+      return
+    }
+    const off = (e: PointerEvent) => {
+      const el = hostRef.current
+      if (el !== null && e.target instanceof Node && el.contains(e.target) && !inCanvasUi(e.target)) return
+      stores.ui.getState().patch({ heightProbe: false })
+    }
+    window.addEventListener('pointerdown', off, true)
+    return () => window.removeEventListener('pointerdown', off, true)
+  }, [heightProbe, overlay, stores])
+
   return (
     <div
       ref={hostRef}
@@ -1614,7 +1674,7 @@ export function Board(): JSX.Element {
         <Layer listening={false}>
           <TentContent scene={scene} zoom={zoom} dim={dim} />
           <HeightBands />
-          {mode === 'place' && heightView && <PoleMarks overlay={overlay} editing={false} />}
+          {mode === 'place' && heightOn && <PoleMarks overlay={overlay} editing={false} />}
         </Layer>
         <Layer>
           {scene.items.map((n) => (
@@ -1639,6 +1699,7 @@ export function Board(): JSX.Element {
               그리는 중에는 핸들 대신 그리는 선(누르면 점이 되므로 핸들을 보이지 않음). */}
           {mode === 'tent' && (drawing !== null ? <DrawEditLayer overlay={overlay} /> : <TentEditLayer overlay={overlay} />)}
           {mode === 'tent' && drawing === null && <PoleMarks overlay={overlay} editing />}
+          <HeightProbeMark overlay={overlay} />
         </Layer>
         <Layer>
           <Transformer

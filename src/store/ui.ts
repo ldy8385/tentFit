@@ -85,8 +85,14 @@ export type UiState = {
   poleId: string | null
   /** 폴대 찍는 중이면 그 상태 */
   polePlacing: PolePlacing | null
-  /** 높이 보기(소유자 요청 2026-12-21): 폴대가 있는 텐트의 바닥에 높이 띠를 깔고 폴대를 보임. 이 브라우저에 기억 */
-  heightView: boolean
+  /** 높이 띠(소유자 요청 2026-12-21): 폴대가 있는 텐트의 바닥에 누울 수 있는 곳(40cm 이상)을 깔기. 이 브라우저에 기억 */
+  heightLie: boolean
+  /** 높이 띠: 앉을 수 있는 곳(90cm 이상). 이 브라우저에 기억 */
+  heightSit: boolean
+  /** 「높이」 창(PC 캔버스 칩·휴대폰 ☰ 「높이 보기」가 엶) */
+  heightPanelOpen: boolean
+  /** 실시간 높이 보기: 가리키는(휴대폰은 끄는) 자리의 높이를 캔버스에 띄움. 다른 곳을 누르면 꺼짐(기억 안 함) */
+  heightProbe: boolean
   /** 휴대폰 [상하좌우] 토글: 끌기·그리기를 가로·세로로만(PC는 끄는 동안 Shift) */
   axisLock: boolean
   /** 「비율 유지」(소유자 요청 2026-10-14, 기본 켬): 변·가로·세로 숫자를 바꾸면 전체를 같은 배율로. 끄면 그 변·축만 */
@@ -127,7 +133,7 @@ export type UiState = {
   /** 찍는 중일 때만 점 목록을 바꿉니다 */
   setPolePlacePoints(points: Pt[]): void
   endPolePlacing(): void
-  /** 고른 폴대가 문서에 없으면 풉니다(실행 취소·불러오기) */
+  /** 고른 폴대가 문서에 없으면 풉니다(실행 취소·불러오기). 폴대가 하나도 없으면 높이 창·실시간 높이 보기도 닫습니다 */
   prunePole(layout: Layout): void
   /** 토스트를 띄웁니다. id는 부를 때마다 1씩 올라갑니다(같은 문구도 새 토스트) */
   showToast(text: string): void
@@ -157,7 +163,10 @@ export type UiState = {
         | 'gridPanelOpen'
         | 'guidesVisible'
         | 'segmentDims'
-        | 'heightView'
+        | 'heightLie'
+        | 'heightSit'
+        | 'heightPanelOpen'
+        | 'heightProbe'
         | 'symmetryAxis'
         | 'symmetryMode'
         | 'mobileSheet'
@@ -241,7 +250,7 @@ function vertexCountOf(layout: Layout, target: TentTarget): number | null {
 
 export function createUiStore(
   init?: Partial<
-    Pick<UiState, 'mode' | 'snapEnabled' | 'gridVisible' | 'gridStep' | 'guidesVisible' | 'segmentDims' | 'heightView' | 'symmetryAxis' | 'symmetryMode' | 'view' | 'size' | 'pointer'>
+    Pick<UiState, 'mode' | 'snapEnabled' | 'gridVisible' | 'gridStep' | 'guidesVisible' | 'segmentDims' | 'heightLie' | 'heightSit' | 'symmetryAxis' | 'symmetryMode' | 'view' | 'size' | 'pointer'>
   >,
 ): UiStore {
   // 토스트 번호. 지운 뒤에도 줄지 않아서, 같은 문구를 다시 띄워도 새 id가 됩니다.
@@ -284,7 +293,10 @@ export function createUiStore(
       polygonFocus: null,
       poleId: null,
       polePlacing: null,
-      heightView: init?.heightView ?? false,
+      heightLie: init?.heightLie ?? false,
+      heightSit: init?.heightSit ?? false,
+      heightPanelOpen: false,
+      heightProbe: false,
       axisLock: false,
       keepRatio: true,
       backdrop: null,
@@ -327,6 +339,7 @@ export function createUiStore(
             polygonFocus: null,
             poleId: null,
             polePlacing: null,
+            heightProbe: false,
             mobileSheet: PLACE_ONLY_SHEETS.has(s.mobileSheet) ? 'none' : s.mobileSheet,
             desktopPanel: s.desktopPanel === 'newShape' ? 'auto' : s.desktopPanel,
           })
@@ -341,6 +354,7 @@ export function createUiStore(
           polygonFocus: null,
           poleId: null,
           polePlacing: null,
+          heightProbe: false,
           mobileSheet: s.mobileSheet === 'tent' ? 'none' : s.mobileSheet,
         })
       },
@@ -388,7 +402,7 @@ export function createUiStore(
       startDrawing(goal) {
         const s = get()
         const target: TentTarget | null = goal === 'newInner' ? null : goal === 'outer' ? (s.outerPending ? null : 'outer') : { innerId: goal.innerId }
-        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null, poleId: null, polePlacing: null })
+        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null, poleId: null, polePlacing: null, heightProbe: false })
       },
       setDrawPoints(points) {
         const d = get().drawing
@@ -430,7 +444,7 @@ export function createUiStore(
       startPolePlacing(kind) {
         const s = get()
         if (polesBlocked(s)) return
-        set({ polePlacing: { kind, points: [] }, poleId: null, tentTarget: null, vertexIndex: null, drawing: null, polygonFocus: null })
+        set({ polePlacing: { kind, points: [] }, poleId: null, tentTarget: null, vertexIndex: null, drawing: null, polygonFocus: null, heightProbe: false })
       },
       setPolePlacePoints(points) {
         const p = get().polePlacing
@@ -440,8 +454,11 @@ export function createUiStore(
         if (get().polePlacing !== null) set({ polePlacing: null })
       },
       prunePole(layout) {
-        const id = get().poleId
-        if (id !== null && !(layout.tent.poles ?? []).some((p) => p.id === id)) set({ poleId: null })
+        const s = get()
+        const poles = layout.tent.poles ?? []
+        if (s.poleId !== null && !poles.some((p) => p.id === s.poleId)) set({ poleId: null })
+        // 폴대가 다 없어지면(실행 취소·지우기·텐트 바꾸기) 높이 창·실시간 높이 보기도 닫습니다(칩·메뉴가 사라짐)
+        if (poles.length === 0 && (s.heightPanelOpen || s.heightProbe)) set({ heightPanelOpen: false, heightProbe: false })
       },
       showToast(text) {
         toastSeq += 1

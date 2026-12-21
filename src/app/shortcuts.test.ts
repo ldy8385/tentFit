@@ -424,4 +424,12 @@ describe('runShortcut — 폴대(소유자 요청 2026-12-21)', () => {
     expect(runShortcut({ type: 'delete' }, stores)).toBe(true)
     expect(stores.doc.getState().layout.tent.poles).toBeUndefined()
   })
+
+  it('실시간 높이 보기 중 Esc는 그것만 끈다(고른 폴대·선택은 그대로)', () => {
+    const stores = poleSetup()
+    stores.ui.getState().selectPole('p')
+    stores.ui.getState().patch({ heightProbe: true })
+    expect(runShortcut({ type: 'escape' }, stores)).toBe(true)
+    expect(stores.ui.getState()).toMatchObject({ heightProbe: false, poleId: 'p' })
+  })
 })
