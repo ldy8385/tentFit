@@ -14,6 +14,8 @@ export const LIMITS = {
   offset: [-5000, 5000],
   coord: [-10000, 10000],
   ngonN: [5, 12],
+  /** 플라이와 이너 사이 간격(cm, 이너텐트 연결점, 2026-12-21) */
+  innerGap: [0, 200],
 } as const
 
 /** 넓이 판정에서 무시하는 잔여 넓이(cm²) */
@@ -93,10 +95,23 @@ export const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/
 /** 색 = 8색 키 또는 '#RRGGBB' */
 export const ColorSchema = z.union([ColorKeySchema, z.string().regex(HEX_COLOR_RE)])
 
+/** 플라이와 이너 사이 간격(cm) */
+const InnerGapSchema = z.number().min(LIMITS.innerGap[0]).max(LIMITS.innerGap[1])
+
+/**
+ * 이너 높이 칸(소유자 요청 2026-12-21, core/innerHeight). links = 이너텐트 연결점(이너가 플라이·폴대에 걸리는 자리, 이너 기준 좌표라
+ * 이너를 옮기거나 돌리면 같이 움직임), gap = 플라이와 이너 사이 간격(없으면 10cm). 연결점이 없으면 자동 계산.
+ */
+const InnerHeightFields = {
+  links: z.array(PtSchema).optional(),
+  gap: InnerGapSchema.optional(),
+}
+
 export const InnerSchema = PlacedSchema.extend({
   template: ShapeTemplateSchema.optional(),
   /** 이너 색(없으면 기본 이너 색) */
   color: ColorSchema.optional(),
+  ...InnerHeightFields,
 })
 
 /**
@@ -187,6 +202,7 @@ const TentFileInnerSchema = PlacedSchema.extend({
   shape: ShapeSchema.optional(),
   template: ShapeTemplateSchema.optional(),
   color: ColorSchema.optional(),
+  ...InnerHeightFields,
 }).refine((v) => v.shape !== undefined || v.template !== undefined, {
   message: 'shape나 template 중 하나는 있어야 해요',
   path: ['shape'],

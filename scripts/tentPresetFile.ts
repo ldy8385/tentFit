@@ -49,6 +49,8 @@ export function entryFromTent(tent: Tent, opts: { brand: string; model: string; 
           ...(part.template !== undefined ? { template: part.template } : {}),
           ...(part.shape !== undefined ? { shape: part.shape } : {}),
           ...(inner.color !== undefined ? { color: inner.color } : {}),
+          ...(inner.links !== undefined ? { links: inner.links } : {}),
+          ...(inner.gap !== undefined ? { gap: inner.gap } : {}),
         }
       }),
       ...(tent.color !== undefined ? { color: tent.color } : {}),

@@ -61,6 +61,14 @@ describe('presets/tents.json 쓰기', () => {
     expect(formatTentFile([entry])).toContain('"poles": [\n          { "id": "p1", "kind": "arch", "a": [-105, -65], "b": [105, 65], "h": 105 },\n')
   })
 
+  it('이너텐트 연결점·간격(2026-12-21)도 적고 다시 읽으면 같음', () => {
+    const linked: Tent = { ...TENT, inners: TENT.inners.map((i, k) => (k === 0 ? { ...i, links: [[0, -40], [10, 40]], gap: 12 } : i)) }
+    const entry = entryFromTent(linked, { brand: 'Snow Peak', model: 'Land Lock' })
+    const { presets, issues } = parseTentPresetFile(JSON.parse(formatTentFile([entry])), { file: 'tents.json', requireBrand: true })
+    expect(issues).toEqual([])
+    expect(presets[0]!.tent).toEqual(linked)
+  })
+
   it('같은 id는 바꾸고 새 id는 끝에', () => {
     const a = entryFromTent(TENT, { brand: 'S', model: 'A' })
     expect(upsertTentEntry([a], { ...a, model: 'B' })).toEqual([{ ...a, model: 'B' }])

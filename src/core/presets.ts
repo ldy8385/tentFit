@@ -69,6 +69,8 @@ export function resolveTentEntry(entry: TentFileEntry): { preset: TentPreset; is
     }
     if (inner.template !== undefined) resolved.template = inner.template
     if (inner.color !== undefined) resolved.color = inner.color
+    if (inner.links !== undefined) resolved.links = inner.links
+    if (inner.gap !== undefined) resolved.gap = inner.gap
     return resolved
   })
 

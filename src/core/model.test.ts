@@ -328,6 +328,18 @@ describe('텐트 폴대(소유자 요청 2026-12-21)', () => {
     expect(TentSchema.safeParse(tent([{ kind: 'post', at: [0, 0], h: 100 }])).success).toBe(false)
   })
 
+  it('이너텐트 연결점(이너 기준 좌표)·간격(0~200cm)은 선택 칸(소유자 요청 2026-12-21)', () => {
+    const inner = (extra: object) => ({ id: 'i', name: '이너', shape: { kind: 'rect', w: 100, h: 200 }, x: 0, y: 0, rotation: 0, ...extra })
+    const parsed = TentSchema.parse({ ...tent(undefined), inners: [inner({ links: [[0, -50], [0, 50]], gap: 12.5 })] })
+    expect(parsed.inners[0]).toMatchObject({ links: [[0, -50], [0, 50]], gap: 12.5 })
+    expect(TentSchema.parse({ ...tent(undefined), inners: [inner({})] }).inners[0]!.links).toBeUndefined()
+    expect(TentSchema.safeParse({ ...tent(undefined), inners: [inner({ gap: -1 })] }).success).toBe(false)
+    expect(TentSchema.safeParse({ ...tent(undefined), inners: [inner({ gap: 201 })] }).success).toBe(false)
+    expect(TentSchema.safeParse({ ...tent(undefined), inners: [inner({ links: [[0, 20000]] })] }).success).toBe(false)
+    const file = { presets: [{ id: 'x/dome', brand: 'X', model: '돔', tent: { ...tent(undefined), inners: [inner({ links: [[1, 2]], gap: 8 })] } }] }
+    expect(TentPresetFileSchema.parse(file).presets[0]!.tent.inners[0]).toMatchObject({ links: [[1, 2]], gap: 8 })
+  })
+
   it('프리셋 파일의 텐트도 폴대를 받는다', () => {
     const file = { presets: [{ id: 'x/dome', brand: 'X', model: '돔', tent: { ...tent([{ id: 'p', kind: 'post', at: [0, 0], h: 120 }]), outer: undefined, outerTemplate: { kind: 'rect', w: 210, h: 130 } } }] }
     expect(TentPresetFileSchema.parse(file).presets[0]!.tent.poles).toHaveLength(1)
