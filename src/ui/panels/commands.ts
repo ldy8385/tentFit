@@ -5,6 +5,7 @@ export {
   duplicateAndSelect,
   resize,
   rotateBy90,
+  setHeight,
   setProps,
   setRotation,
 } from '../../app/actions'

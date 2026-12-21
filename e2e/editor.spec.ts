@@ -302,9 +302,10 @@ test.describe('도형 도구(2026-10-14)', () => {
     await page.getByTestId('tent-maker').getByRole('button', { name: '취소', exact: true }).click()
     await expect(page.getByTestId('tent-maker')).toHaveCount(0)
 
-    // 높이(옆면 보기, 2026-12-21): 배치 모드는 읽기 전용 글자(매트 기본 9), 고치는 곳은 모양 편집 화면
+    // 높이(옆면 보기, 2026-12-21): 매트 기본 9, 모양 편집 화면과 배치 화면 속성 칸(소유자 요청 2026-12-21) 둘 다에서 고침
     const props = page.getByTestId('properties-panel')
-    await expect(props.getByTestId('item-height')).toHaveText('9 cm')
+    const propHeight = props.getByLabel('높이', { exact: true })
+    await expect(propHeight).toHaveValue('9')
     await props.getByRole('button', { name: '모양 편집' }).click()
     const edit = page.getByTestId('tent-maker')
     const heightField = edit.getByLabel('높이', { exact: true })
@@ -313,8 +314,11 @@ test.describe('도형 도구(2026-10-14)', () => {
     await heightField.press('Enter')
     await edit.getByRole('button', { name: '이 모양으로 적용' }).click()
     await expect(edit).toHaveCount(0)
-    await expect(props.getByTestId('item-height')).toHaveText('35 cm')
+    await expect(propHeight).toHaveValue('35')
     expect((await getDoc(page)).layout.items.find((it) => it.id === made.id)?.height).toBe(35)
+    await propHeight.fill('48')
+    await propHeight.press('Enter')
+    await expect.poll(async () => (await getDoc(page)).layout.items.find((it) => it.id === made.id)?.height).toBe(48)
   })
 
   test('배경 이미지: 깔고 투명도·맞추기(끌기 = 이미지 이동, 화면은 그대로)·빼기', async ({ page }) => {

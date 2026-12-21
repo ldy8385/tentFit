@@ -4,12 +4,12 @@ import { savedToast, saveMyItem } from '../../app/persist/storage'
 import type { JSX } from 'react'
 import { useId } from 'react'
 import { useStores } from '../../app/stores'
-import { CATEGORY_LABELS, ITEM_CATEGORIES, itemHeight, type Item } from '../../core/model'
+import { CATEGORY_LABELS, ITEM_CATEGORIES, itemHeight, LIMITS, type Item } from '../../core/model'
 import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { INPUT_FONT_PX } from '../fields/numberInput'
 import { ColorSwatches } from './ColorSwatches'
-import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setProps, setRotation } from './commands'
+import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setHeight, setProps, setRotation } from './commands'
 import { SavePresetForm } from './SavePresetForm'
 import { dimsText } from './itemDims'
 import './panels.css'
@@ -34,13 +34,16 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
           모양 편집
         </button>
       </div>
-      {/* 높이(옆면 보기, 2026-12-21)도 읽기 전용: 값이 없으면 분류 기본값. 고치는 곳은 [모양 편집] 화면 */}
-      <div className="tf-item-size">
-        <span className="tf-field__label">높이</span>
-        <span className="tf-item-size__value" data-testid="item-height">
-          {itemHeight(item)} cm
-        </span>
-      </div>
+      {/* 높이(옆면 보기, 2026-12-21): 값이 없으면 분류 기본값을 보임. 배치 화면에서도 고침(소유자 요청 2026-12-21), [모양 편집] 화면에도 같은 칸 */}
+      <NumberField
+        label="높이"
+        unit="cm"
+        value={itemHeight(item)}
+        targetId={item.id}
+        min={LIMITS.length[0]}
+        max={LIMITS.length[1]}
+        onCommit={(id, h) => setHeight(stores, id, h)}
+      />
       <button
         type="button"
         className="tf-btn"

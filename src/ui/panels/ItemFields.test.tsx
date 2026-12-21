@@ -71,15 +71,23 @@ describe('ItemFields 크기(배치 모드 = 이동·회전만, 2026-10-15)', () 
     expect(stores.ui.getState().itemMaker).toEqual({ editId: 'a' })
   })
 
-  it('높이도 읽기 전용 글자: 값이 없으면 분류 기본값(테이블 30), 있으면 그 값(2026-12-21)', () => {
-    setup([item('a', { category: 'TABLE' }), item('b', { category: 'TABLE', height: 42 })], ['a'])
-    expect(screen.getByTestId('item-height').textContent).toBe('30 cm')
-    expect(screen.queryByLabelText('높이')).toBeNull()
+  it('높이는 배치 화면에서도 고침(소유자 요청 2026-12-21): 값이 없으면 분류 기본값(테이블 30)을 보이고, 넣으면 그 값·되돌리기 한 번', () => {
+    const stores = setup([item('a', { category: 'TABLE' })], ['a'])
+    expect(input('높이').value).toBe('30')
+    expect(screen.queryByTestId('item-height')).toBeNull()
+    typeAndEnter('높이', '42')
+    expect(stores.doc.getState().layout.items[0]?.height).toBe(42)
+    expect(input('높이').value).toBe('42')
+    act(() => stores.doc.getState().undo())
+    expect(stores.doc.getState().layout.items[0]?.height).toBeUndefined()
   })
 
-  it('높이 값이 있으면 그 값', () => {
-    setup([item('b', { category: 'TABLE', height: 42 })], ['b'])
-    expect(screen.getByTestId('item-height').textContent).toBe('42 cm')
+  it('높이 값이 있으면 그 값, 같은 값을 넣으면 바꾸지 않음', () => {
+    const stores = setup([item('b', { category: 'TABLE', height: 42 })], ['b'])
+    expect(input('높이').value).toBe('42')
+    const before = stores.doc.getState().layout
+    typeAndEnter('높이', '42')
+    expect(stores.doc.getState().layout).toBe(before)
   })
 
   it('원은 지름으로 보임', () => {

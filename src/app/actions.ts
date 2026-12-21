@@ -100,6 +100,15 @@ export function setProps(
   stores.doc.getState().commit((d) => setItemProps(d, id, patch))
 }
 
+/** 물건 높이(cm, 배치 화면 속성 칸, 소유자 요청 2026-12-21). 지금 높이(값이 없으면 분류 기본값)와 같으면 바꾸지 않습니다. */
+export function setHeight(stores: Stores, id: string, h: number): void {
+  stores.doc.getState().commit((d) => {
+    const it = d.items.find((x) => x.id === id)
+    if (it === undefined || h === itemHeight(it)) return
+    setItemHeight(d, id, h)
+  })
+}
+
 /** 숫자 입력으로 치수 바꾸기(사각형 w·h, 원 d, 다각형 바운딩 박스 가로·세로) */
 export function resize(stores: Stores, id: string, dims: { w?: number; h?: number; d?: number }): void {
   stores.doc.getState().commit((d) => resizeItem(d, id, dims))
