@@ -79,6 +79,7 @@ export function resolveTentEntry(entry: TentFileEntry): { preset: TentPreset; is
   }
   if (src.outerTemplate !== undefined) preset.tent.outerTemplate = src.outerTemplate
   if (src.color !== undefined) preset.tent.color = src.color
+  if (src.poles !== undefined) preset.tent.poles = src.poles
   if (entry.brand !== undefined) preset.brand = entry.brand
   if (entry.source !== undefined) preset.source = entry.source
   if (entry.checkedAt !== undefined) preset.checkedAt = entry.checkedAt

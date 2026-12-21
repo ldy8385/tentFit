@@ -52,6 +52,7 @@ export function entryFromTent(tent: Tent, opts: { brand: string; model: string; 
         }
       }),
       ...(tent.color !== undefined ? { color: tent.color } : {}),
+      ...(tent.poles !== undefined ? { poles: tent.poles } : {}),
     },
   }
 }
@@ -76,7 +77,7 @@ export function formatTentFile(presets: readonly TentFileEntry[]): string {
     `    ${block(p as unknown as Record<string, unknown>, '    ', (k, v, ind) => {
       if (k !== 'tent') return inlineJson(v)
       return block(v as Record<string, unknown>, ind, (tk, tv, tind) => {
-        if (tk !== 'inners') return inlineJson(tv)
+        if (tk !== 'inners' && tk !== 'poles') return inlineJson(tv)
         const list = tv as unknown[]
         if (list.length === 0) return '[]'
         return `[\n${list.map((x) => `${tind}  ${inlineOrBlock(x, `${tind}  `)}`).join(',\n')}\n${tind}]`

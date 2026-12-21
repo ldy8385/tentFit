@@ -45,6 +45,22 @@ describe('presets/tents.json 쓰기', () => {
     expect(presets[0]!.tent).toEqual(colored)
   })
 
+  it('폴대(2026-12-21)도 적고 다시 읽으면 같음', () => {
+    const poled: Tent = {
+      ...TENT,
+      poles: [
+        { id: 'p1', kind: 'arch', a: [-105, -65], b: [105, 65], h: 105 },
+        { id: 'p2', kind: 'post', at: [0, 0], h: 120 },
+        { id: 'p3', kind: 'ridge', a: [-70, 0], b: [70, 0], h: 90 },
+      ],
+    }
+    const entry = entryFromTent(poled, { brand: 'Snow Peak', model: 'Land Lock' })
+    const { presets, issues } = parseTentPresetFile(JSON.parse(formatTentFile([entry])), { file: 'tents.json', requireBrand: true })
+    expect(issues).toEqual([])
+    expect(presets[0]!.tent).toEqual(poled)
+    expect(formatTentFile([entry])).toContain('"poles": [\n          { "id": "p1", "kind": "arch", "a": [-105, -65], "b": [105, 65], "h": 105 },\n')
+  })
+
   it('같은 id는 바꾸고 새 id는 끝에', () => {
     const a = entryFromTent(TENT, { brand: 'S', model: 'A' })
     expect(upsertTentEntry([a], { ...a, model: 'B' })).toEqual([{ ...a, model: 'B' }])

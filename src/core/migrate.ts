@@ -21,10 +21,12 @@ type DocKind = 'layout' | 'export' | 'myTents' | 'myItems'
 
 /**
  * schemaVersion N → N+1 단계 함수 표. 키는 "변환 전" 버전입니다.
- * v1뿐이라 비어 있습니다. v2를 만들 때 STEPS[1]을 추가합니다.
- * 각 단계는 문서 종류(kind)를 보고 그 종류에 맞게 고칩니다. 내보내기 파일 단계는 안의 배치도 함께 올립니다.
+ * 각 단계는 문서 종류(kind)를 보고 그 종류에 맞게 고칩니다. 내보내기 파일 안의 배치는 migrateExportFile이 따로 올립니다.
  */
-const STEPS: Record<number, (doc: Doc, kind: DocKind) => Doc> = {}
+const STEPS: Record<number, (doc: Doc, kind: DocKind) => Doc> = {
+  /** 1 → 2: 텐트 폴대가 생김(선택 항목이라 고칠 것 없음, 2026-12-21) */
+  1: (doc) => ({ ...doc, schemaVersion: 2 }),
+}
 
 function isDoc(v: unknown): v is Doc {
   return typeof v === 'object' && v !== null && !Array.isArray(v)

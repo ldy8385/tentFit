@@ -3,7 +3,8 @@ import { z } from 'zod'
 // ── 상수 ───────────────────────────────────────────────────────────────
 export type Pt = [number, number]
 
-export const SCHEMA_VERSION = 1
+/** 2: 텐트 폴대(2026-12-21). 옛 버전 앱이 폴대를 모르고 지운 채 다시 저장하지 않게 올렸습니다. */
+export const SCHEMA_VERSION = 2
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
 export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC'] as const
@@ -98,6 +99,19 @@ export const InnerSchema = PlacedSchema.extend({
   color: ColorSchema.optional(),
 })
 
+/**
+ * 폴대(소유자 요청 2026-12-21). 자리는 텐트 좌표(외곽과 같은 좌표, cm), h는 cm.
+ * 스킨은 폴대와 외곽 꼭짓점(팩 지점)을 팽팽하게 감싼 모양으로 계산합니다(core/canopy).
+ */
+export const PoleSchema = z.discriminatedUnion('kind', [
+  /** 가로지르는 폴대(돔·터널): 두 발 a·b가 바닥에 꽂히고 가운데가 h까지 휩니다. */
+  z.object({ id: IdSchema, kind: z.literal('arch'), a: PtSchema, b: PtSchema, h: LengthSchema }),
+  /** 꽂는 폴대(기둥: 티피·X-Mid): at에 서서 높이 h */
+  z.object({ id: IdSchema, kind: z.literal('post'), at: PtSchema, h: LengthSchema }),
+  /** 릿지폴: 두 끝 a·b가 공중 높이 h에 있고 주 폴대 위에 얹힙니다. */
+  z.object({ id: IdSchema, kind: z.literal('ridge'), a: PtSchema, b: PtSchema, h: LengthSchema }),
+])
+
 export const TentSchema = z.object({
   name: z.string(),
   outer: ShapeSchema,
@@ -105,6 +119,8 @@ export const TentSchema = z.object({
   inners: z.array(InnerSchema),
   /** 외곽(전실 바닥) 색(없으면 기본 전실 색) */
   color: ColorSchema.optional(),
+  /** 폴대(없으면 높이를 계산하지 않음) */
+  poles: z.array(PoleSchema).optional(),
 })
 
 export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
@@ -179,6 +195,7 @@ const TentFileTentSchema = z
     outerTemplate: ShapeTemplateSchema.optional(),
     inners: z.array(TentFileInnerSchema),
     color: ColorSchema.optional(),
+    poles: z.array(PoleSchema).optional(),
   })
   .refine((v) => v.outer !== undefined || v.outerTemplate !== undefined, {
     message: 'outer나 outerTemplate 중 하나는 있어야 해요',
@@ -211,6 +228,7 @@ export type Color = z.infer<typeof ColorSchema>
 export type Item = z.infer<typeof ItemSchema>
 export type Group = z.infer<typeof GroupSchema>
 export type Layout = z.infer<typeof LayoutSchema>
+export type Pole = z.infer<typeof PoleSchema>
 export type TentPreset = z.infer<typeof TentPresetSchema>
 export type ItemPreset = z.infer<typeof ItemPresetSchema>
 export type ExportFile = z.infer<typeof ExportFileSchema>
