@@ -234,6 +234,19 @@ describe('TopBar — 모드 토글(스펙 §4.1·§4.3)', () => {
 })
 
 describe('MobileTopBar', () => {
+  it('폴대가 있으면 ☰ 메뉴에 「높이 보기」(소유자 요청 2026-12-21, 휴대폰은 캔버스 칩 대신)', () => {
+    const stores = renderBar('mobile')
+    const bar = screen.getByTestId('mobile-top-bar')
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    expect(screen.queryByRole('menuitemcheckbox', { name: '높이 보기' })).toBeNull()
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    act(() => stores.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '높이 보기' }))
+    expect(stores.ui.getState().heightView).toBe(true)
+    localStorage.removeItem('tentfit.heightView')
+  })
+
   it('측정 중에는 실행 취소 버튼과 메뉴의 다시 실행이 꺼진다(§4.3, 흰 화면 회귀)', () => {
     const stores = renderBar('mobile')
     const bar = screen.getByTestId('mobile-top-bar')

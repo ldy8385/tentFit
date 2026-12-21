@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // 텐트 편집 패널의 「폴대」 칸(소유자 요청 2026-12-21)
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { StoresProvider, createStores, type Stores } from '../../app/stores'
 import { createLayout, type Pole, type Tent } from '../../core/model'
 import { TentEditor } from './TentEditor'
@@ -71,5 +71,40 @@ describe('폴대 칸', () => {
     cleanup()
     setup(DOME, { before: (s) => s.ui.getState().setTentLock('outer') })
     expect(screen.queryByRole('group', { name: '폴대' })).toBeNull()
+  })
+})
+
+describe('앞·옆 모습', () => {
+  it('폴대가 있으면 앞(가로)·옆(세로)에서 본 그림과 가장 높은 곳, 없으면 그림 없음', () => {
+    setup({ ...DOME, poles: [POLES[0]!, { id: 'b2', kind: 'arch', a: [105, -65], b: [-105, 65], h: 105 }] })
+    const front = screen.getByRole('img', { name: /앞에서 본 모습 · 가로 210cm · 가장 높은 곳 105cm/ })
+    const side = screen.getByRole('img', { name: /옆에서 본 모습 · 세로 130cm/ })
+    expect(front.querySelector('[data-part="skin"]')).not.toBeNull()
+    expect(front.querySelectorAll('[data-part="pole"]')).toHaveLength(2)
+    expect(side.querySelector('[data-part="skin"]')).not.toBeNull()
+    cleanup()
+    setup(DOME)
+    expect(screen.queryByRole('img', { name: /앞에서 본 모습/ })).toBeNull()
+  })
+})
+
+describe('칸 보이기(휴대폰 시트)', () => {
+  it('찍기를 시작하거나 폴대를 고르면 폴대 칸을 스크롤해 보인다', () => {
+    const scroll = vi.fn()
+    const orig = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      const s = setup({ ...DOME, poles: POLES })
+      scroll.mockClear()
+      act(() => s.ui.getState().startPolePlacing('post'))
+      expect(scroll).toHaveBeenCalledTimes(1)
+      expect(scroll.mock.contexts[0]).toBe(screen.getByRole('group', { name: '폴대' }))
+      act(() => s.ui.getState().selectPole('q'))
+      expect(scroll).toHaveBeenCalledTimes(2)
+      act(() => s.ui.getState().selectPole(null))
+      expect(scroll).toHaveBeenCalledTimes(2)
+    } finally {
+      Element.prototype.scrollIntoView = orig
+    }
   })
 })

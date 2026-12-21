@@ -311,3 +311,31 @@
   border-radius: 50%;
   background: #5b4a2f;
 }
+
+.tf-poleviews {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tf-poleviews__view {
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+}
+
+.tf-poleviews__view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 140px;
+}
+
+.tf-poleviews__caption {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}

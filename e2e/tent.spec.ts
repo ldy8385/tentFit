@@ -1020,6 +1020,27 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(() => firstPoleB(page)).toEqual([310, 160])
   })
 
+  test('높이 보기: 폴대가 생기면 「높이」 칩이 나오고, 켜면 기억하며 면적 현황에 높이 줄과 폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
+    const chip = page.getByRole('button', { name: '높이', exact: true })
+    await expect(chip).toHaveCount(0)
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await setPanelNumber(poles, '높이', 180)
+    await expect(poles.getByRole('img', { name: /앞에서 본 모습 · 가로 620cm · 가장 높은 곳 180cm/ })).toBeVisible()
+    await expect(poles.getByRole('img', { name: /옆에서 본 모습 · 세로 320cm/ })).toBeVisible()
+    const rows = page.getByRole('group', { name: '높이(폴대 기준)' })
+    await expect(rows).toContainText('가장 높은 곳180cm')
+    await expect(page.getByText('높이는 폴대와 팩 지점으로 계산한 근사치입니다.', { exact: false })).toBeVisible()
+    await expect(chip).toHaveAttribute('aria-pressed', 'false')
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => localStorage.getItem('tentfit.heightView'))).toBe('true')
+    // 배치 모드에서도 띠(그리고 폴대)를 보입니다
+    await exitTentModeByUi(page)
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('꽂는 폴대: 한 번 누르면 들어가고, 빈 곳을 누르면 고르기가 풀리며, 폴대를 누르면 다시 고르고 Delete로 지운다', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
     await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()

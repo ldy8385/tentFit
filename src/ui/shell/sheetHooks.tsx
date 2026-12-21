@@ -5,7 +5,7 @@
 // - TentSheet: 제목 = 대상 이름, × = 선택 해제.
 import { useEffect, useLayoutEffect, useRef, useState, type JSX, type RefObject } from 'react'
 import { useDoc, useStores, useUi, type Stores } from '../../app/stores'
-import type { MobileSheet } from '../../store/ui'
+import type { MobileSheet, UiState } from '../../store/ui'
 import { tentTargetBBox } from '../../view/tentEdit'
 import type { BBox } from '../../view/viewport'
 import { BottomSheet } from '../sheets/BottomSheet'
@@ -13,15 +13,23 @@ import { TentEditor } from '../tent/TentEditor'
 import { targetKey, targetName } from '../tent/tentEditorModel'
 import { REVEAL_MARGIN_PX, revealView, selectionBBox } from './revealSelection'
 
+/** 텐트 시트를 열어 둘 열쇠: 편집 대상, 없으면 고른 폴대·폴대 찍기(소유자 요청 2026-12-21). 아무것도 없으면 '' */
+function sheetKey(s: UiState): string {
+  const key = targetKey(s.tentTarget)
+  if (key !== '') return key
+  if (s.poleId !== null) return `pole:${s.poleId}`
+  return s.polePlacing !== null ? 'pole-placing' : ''
+}
+
 /**
- * 텐트 대상 ↔ 텐트 시트 규칙(§4.4-3). 텐트 편집 모드에서 대상이 있고 시트가 없으면 텐트 시트, 대상이 없어지면 닫습니다.
+ * 텐트 대상 ↔ 텐트 시트 규칙(§4.4-3). 폴대를 고른 동안·찍는 동안도 대상처럼 시트를 엽니다(높이 칸·찍기 안내·[취소]가 시트에 있음). 텐트 편집 모드에서 대상이 있고 시트가 없으면 텐트 시트, 대상이 없어지면 닫습니다.
  * 대상이 새로 생기거나 바뀌면 다른 시트(면적·경고)가 열려 있어도 텐트 시트로 바꿉니다(선택 시트와 같은 규칙).
  * 그리는 중에는 닫아 캔버스를 넓히고(Plan 4.1 판단 Q13), 그리기가 끝나 대상이 있으면 다시 엽니다.
  */
 export function useTentSheet() {
   const stores = useStores()
   const mode = useUi((s) => s.mode)
-  const key = useUi((s) => targetKey(s.tentTarget))
+  const key = useUi(sheetKey)
   const drawing = useUi((s) => s.drawing !== null)
   const sheet = useUi((s) => s.mobileSheet)
   useEffect(() => {
@@ -86,7 +94,11 @@ function revealBox(stores: Stores, sheet: MobileSheet): BBox | null {
   const ui = stores.ui.getState()
   const layout = stores.doc.getState().layout
   if (sheet === 'selection') return ui.selection.length === 0 ? null : selectionBBox(layout, ui.selection)
-  if (sheet === 'tent') return ui.tentTarget === null ? null : tentTargetBBox(layout, ui.tentTarget)
+  if (sheet === 'tent') {
+    if (ui.tentTarget !== null) return tentTargetBBox(layout, ui.tentTarget)
+    // 폴대를 고르거나 찍는 동안은 외곽 전체(폴대 발은 외곽 위·안에 놓임)
+    return ui.poleId !== null || ui.polePlacing !== null ? tentTargetBBox(layout, 'outer') : null
+  }
   return null
 }
 
@@ -103,7 +115,7 @@ export function useRevealOnSheet(opts?: { topZonePx?: number }) {
   const stores = useStores()
   const insetBottom = useUi((s) => s.insets.bottom)
   const revealRequest = useUi((s) => s.revealRequest)
-  const tentKey = useUi((s) => targetKey(s.tentTarget))
+  const tentKey = useUi(sheetKey)
   const pressed = useUi((s) => s.canvasPressed)
   const renderedSheet = useUi((s) => s.mobileSheet)
   const handled = useRef<string | null>(null)
@@ -118,7 +130,7 @@ export function useRevealOnSheet(opts?: { topZonePx?: number }) {
     const ui = stores.ui.getState()
     // 키와 계산 모두 스토어의 지금 값으로(같은 커밋의 레이아웃 효과가 방금 잰 시트 높이를 씀).
     // 텐트 시트는 시트 높이가 같아도 대상이 바뀌면 다시 계산합니다.
-    const target = renderedSheet === 'tent' ? targetKey(ui.tentTarget) : ''
+    const target = renderedSheet === 'tent' ? sheetKey(ui) : ''
     const key = `${renderedSheet}|${ui.insets.bottom}|${ui.revealRequest}|${target}`
     if (handled.current === key) return
     handled.current = key
@@ -132,16 +144,19 @@ export function useRevealOnSheet(opts?: { topZonePx?: number }) {
   }, [insetBottom, revealRequest, tentKey, pressed, renderedSheet, stores, topZonePx])
 }
 
-/** 텐트 시트: 제목 = 대상 이름(없으면 '텐트 편집'), × = 선택 해제(시트도 닫힘, R14), 펼치기 있음 */
+/** 텐트 시트: 제목 = 대상 이름(폴대를 고르거나 찍는 중이면 '폴대', 없으면 '텐트 편집'), × = 선택 해제(폴대 고르기·찍기도 풂, 시트도 닫힘, R14), 펼치기 있음 */
 export function TentSheet(): JSX.Element {
   const stores = useStores()
   const tent = useDoc((s) => s.layout.tent)
   const target = useUi((s) => s.tentTarget)
+  const poleActive = useUi((s) => s.poleId !== null || s.polePlacing !== null)
   const [expanded, setExpanded] = useState(false)
-  const title = (target === null ? null : targetName(tent, target)) ?? '텐트 편집'
+  const title = (target === null ? (poleActive ? '폴대' : null) : targetName(tent, target)) ?? '텐트 편집'
   const close = () => {
     const ui = stores.ui.getState()
     ui.selectTentTarget(null)
+    ui.selectPole(null)
+    ui.endPolePlacing()
     ui.patch({ mobileSheet: 'none' })
   }
   return (

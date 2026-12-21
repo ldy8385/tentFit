@@ -1,6 +1,6 @@
 // 텐트 편집 패널의 「폴대」 칸(소유자 요청 2026-12-21): 폴대를 찍어 넣고, 높이를 고치고, 지웁니다.
 // 폴대와 외곽 꼭짓점(팩 지점)으로 텐트 높이를 계산합니다(core/canopy). 고른 폴대는 캔버스에서 점을 끌어 옮깁니다.
-import type { JSX } from 'react'
+import { useEffect, useRef, type JSX } from 'react'
 import { cancelPolePlacing, deletePoleAction, setPoleHeightAction, startPolePlacingAction } from '../../app/poleActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import { LIMITS, type Pole } from '../../core/model'
@@ -34,11 +34,17 @@ export function PoleSection(p: { enabled: boolean }): JSX.Element {
   const tent = useDoc((s) => s.layout.tent)
   const poleId = useUi((s) => s.poleId)
   const placing = useUi((s) => s.polePlacing)
+  const ref = useRef<HTMLDivElement>(null)
+  // 찍기를 시작하거나 폴대를 고르면 이 칸을 보이게(휴대폰 시트에서는 칸이 아래에 있어 안내·높이 칸이 가려짐)
+  const placingKind = placing?.kind ?? null
+  useEffect(() => {
+    if (placingKind !== null || poleId !== null) ref.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [placingKind, poleId])
   const poles = tent.poles ?? []
   const names = poleNames(poles)
   const selected = poles.find((q) => q.id === poleId)
   return (
-    <div className="tf-tent__target tf-poles" role="group" aria-label="폴대">
+    <div ref={ref} className="tf-tent__target tf-poles" role="group" aria-label="폴대">
       <h3 className="tf-tent__target-title">
         폴대 <span className="tf-tent__meta">높이 계산용 · 넣지 않아도 돼요</span>
       </h3>

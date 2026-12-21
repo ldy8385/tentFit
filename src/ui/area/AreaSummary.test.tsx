@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Layout } from '../../core/model'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
-import { AREA_NOTE } from './AreaNote'
+import { AREA_NOTE, POLE_NOTE } from './AreaNote'
 import { AreaSummary } from './AreaSummary'
 import { rectItem, tipiLayout, tunnelLayout } from './testLayouts'
 
@@ -48,6 +48,27 @@ describe('AreaSummary', () => {
     expect(screen.getByText(AREA_NOTE)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '자세히' }))
     expect(screen.getByText(AREA_NOTE)).toBeTruthy()
+  })
+
+  it('폴대가 있는 텐트는 가장 높은 곳·누울 수 있는 바닥·앉을 수 있는 바닥과 폴대 기준 안내(소유자 요청 2026-12-21)', () => {
+    const layout = tunnelLayout()
+    // 620×320 외곽 가운데에 210cm 기둥 하나: 높이 c 이상 = 외곽을 (1 − c/210)배로 줄인 사각형
+    layout.tent = { ...layout.tent, poles: [{ id: 'q', kind: 'post', at: [0, 0], h: 210 }] }
+    renderSummary(layout)
+    const rows = screen.getByRole('group', { name: '높이(폴대 기준)' })
+    expect(rows.textContent).toContain('가장 높은 곳210cm')
+    const lie = 620 * 320 * (1 - 40 / 210) ** 2
+    const sit = 620 * 320 * (1 - 90 / 210) ** 2
+    expect(rows.textContent).toContain(`누울 수 있는 바닥(40cm 이상)${(Math.round(lie / 100) / 100).toFixed(2)}m²`)
+    expect(rows.textContent).toContain(`앉을 수 있는 바닥(90cm 이상)${(Math.round(sit / 100) / 100).toFixed(2)}m²`)
+    expect(screen.getByText(POLE_NOTE)).toBeTruthy()
+    expect(screen.queryByText(AREA_NOTE)).toBeNull()
+    expect(POLE_NOTE).toBe('높이는 폴대와 팩 지점으로 계산한 근사치입니다. 천의 처짐과 재질은 반영하지 않았습니다.')
+  })
+
+  it('폴대가 없으면 높이 줄이 없다', () => {
+    renderSummary(tunnelLayout())
+    expect(screen.queryByRole('group', { name: '높이(폴대 기준)' })).toBeNull()
   })
 
   it("경고가 있으면 '경고 N건 [보기]'가 경고 패널을 연다", () => {

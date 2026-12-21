@@ -2,8 +2,8 @@
 // 휴대폰 편집 화면은 위쪽 가운데 요약 칩과 겹치므로 칩 없이 ☰ 메뉴「격자 간격」으로 같은 창을 엽니다(ui.gridPanelOpen).
 // 가는 선 = 간격, 굵은 선 = 그 10배. 그리기·꼭짓점·물건 맞춤이 같은 간격을 씁니다(app/gridActions).
 import type { JSX } from 'react'
-import { GRID_STEP_PRESETS, setGridStep, setSegmentDims } from '../../app/gridActions'
-import { useStores, useUi } from '../../app/stores'
+import { GRID_STEP_PRESETS, setGridStep, setHeightView, setSegmentDims } from '../../app/gridActions'
+import { useDoc, useStores, useUi } from '../../app/stores'
 import { GRID_STEP_RANGE } from '../../core/snap'
 import { NumberField } from '../fields/NumberField'
 import { BackdropControl } from './BackdropControl'
@@ -61,13 +61,33 @@ function SegmentDimsChip(): JSX.Element {
   )
 }
 
+/** 높이 보기 칩(소유자 요청 2026-12-21): 폴대가 있는 텐트에서만. 켜면 바닥에 높이 띠(누울·앉을 수 있는 곳)를 깝니다(기억함) */
+function HeightChip(): JSX.Element | null {
+  const stores = useStores()
+  const on = useUi((s) => s.heightView)
+  const hasPoles = useDoc((s) => (s.layout.tent.poles?.length ?? 0) > 0)
+  if (!hasPoles) return null
+  return (
+    <button
+      type="button"
+      className="tf-backdrop__toggle"
+      aria-pressed={on}
+      title="바닥에 높이 띠: 옅은 초록 = 누울 수 있는 곳(40cm 이상), 진한 초록 = 앉을 수 있는 곳(90cm 이상)"
+      onClick={() => setHeightView(stores, !on)}
+    >
+      높이
+    </button>
+  )
+}
+
 /**
- * 캔버스 오른쪽 위 묶음: [구간 치수] [격자 ○cm] [배경 이미지]. gridChip=false면 격자 칩 없이 창만(휴대폰 편집 화면),
+ * 캔버스 오른쪽 위 묶음: [높이] [구간 치수] [격자 ○cm] [배경 이미지]. [높이]는 폴대가 있을 때만. gridChip=false면 격자·높이 칩 없이 창만(휴대폰 편집 화면, 둘 다 ☰ 메뉴에),
  * segmentChip은 [보기] 메뉴가 없는 텐트 만들기 화면에서만.
  */
 export function CornerControls(p: { gridChip?: boolean; segmentChip?: boolean }): JSX.Element {
   return (
     <div className="tf-corner" data-canvas-ui="">
+      {(p.gridChip ?? true) && <HeightChip />}
       {p.segmentChip === true && <SegmentDimsChip />}
       <GridStepControl chip={p.gridChip ?? true} />
       <BackdropControl />

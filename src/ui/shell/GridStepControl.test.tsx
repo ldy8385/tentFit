@@ -72,3 +72,25 @@ describe('구간 치수 칩', () => {
     expect(screen.queryByRole('button', { name: '구간 치수' })).toBeNull()
   })
 })
+
+describe('높이 칩(소유자 요청 2026-12-21)', () => {
+  afterEach(() => localStorage.removeItem('tentfit.heightView'))
+
+  it('폴대가 없으면 칩이 없고, 폴대가 생기면 「높이」 칩으로 높이 보기를 켜고 끈다(기억함)', () => {
+    const s = setup()
+    expect(screen.queryByRole('button', { name: '높이' })).toBeNull()
+    act(() => s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    const chip = screen.getByRole('button', { name: '높이' })
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(chip)
+    expect(s.ui.getState().heightView).toBe(true)
+    expect(localStorage.getItem('tentfit.heightView')).toBe('true')
+    expect(screen.getByRole('button', { name: '높이' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('휴대폰 편집 화면(격자 칩 없음)에는 칩을 두지 않는다(☰ 메뉴의 「높이 보기」로)', () => {
+    const s = setup(false)
+    act(() => s.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    expect(screen.queryByRole('button', { name: '높이' })).toBeNull()
+  })
+})

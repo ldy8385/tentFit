@@ -1610,11 +1610,9 @@ export function Board(): JSX.Element {
           ))}
         </Layer>
         {/* 텐트 입력은 Konva 히트가 아니라 컨트롤러의 순수 판정으로 받습니다(외곽은 채움이 없음, R19). */}
+        {/* 높이 띠(높이 보기)와 배치 모드의 폴대는 텐트 위·물건 아래, 같은 레이어에(레이어 수를 늘리지 않음, 소유자 요청 2026-12-21) */}
         <Layer listening={false}>
           <TentContent scene={scene} zoom={zoom} dim={dim} />
-        </Layer>
-        {/* 높이 띠(높이 보기)와 배치 모드의 폴대: 물건 아래(소유자 요청 2026-12-21) */}
-        <Layer listening={false}>
           <HeightBands />
           {mode === 'place' && heightView && <PoleMarks overlay={overlay} editing={false} />}
         </Layer>

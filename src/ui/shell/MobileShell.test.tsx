@@ -383,6 +383,23 @@ describe('MobileShell 텐트 시트(§4.4-3)', () => {
     expect(stores.ui.getState().mobileSheet).toBe('tent')
   })
 
+  it('폴대(소유자 요청 2026-12-21): 찍는 동안·고른 동안에도 텐트 시트를 열어 두고(제목 「폴대」), ×는 찍기·고르기를 풀고 닫는다', () => {
+    const { stores } = renderShell(TENT_INNERS)
+    tentMode(stores, 'A')
+    act(() => stores.ui.getState().startPolePlacing('arch'))
+    expect(stores.ui.getState().mobileSheet).toBe('tent')
+    expect(within(screen.getByTestId('sheet-tent')).getByRole('heading', { name: '폴대' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '선택 해제' }))
+    expect(stores.ui.getState()).toMatchObject({ polePlacing: null, mobileSheet: 'none' })
+    act(() => {
+      stores.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }]))
+      stores.ui.getState().selectPole('q')
+    })
+    expect(stores.ui.getState().mobileSheet).toBe('tent')
+    fireEvent.click(screen.getByRole('button', { name: '선택 해제' }))
+    expect(stores.ui.getState()).toMatchObject({ poleId: null, mobileSheet: 'none' })
+  })
+
   it('배치 모드로 돌아가면 텐트 시트가 닫힌다', () => {
     const { stores } = renderShell(TENT_INNERS)
     tentMode(stores, 'A')
