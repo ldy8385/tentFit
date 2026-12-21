@@ -8,7 +8,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/etc-mv7u9j2r",
@@ -17,7 +18,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7uavdt",
@@ -26,7 +28,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7uzt6o",
@@ -35,7 +38,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-25.5, -91.5], [25.5, -91.5], [25.5, 0], [22.1, 48.8], [19.9, 71.2], [16.9, 91.5], [-18.9, 91.5], [-21.9, 70.2], [-23.4, 47.8], [-25.5, 0]], "radii": [25.5, 25.5, 0, 0, 0, 15, 15, 0, 0, 0] },
       "color": "blue",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7v7adh",
@@ -44,7 +48,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-25.5, -91.5], [25.5, -91.5], [25.5, 0], [22.1, 48.8], [19.9, 71.2], [16.9, 91.5], [-18.9, 91.5], [-21.9, 70.2], [-23.4, 47.8], [-25.5, 0]], "radii": [25.5, 25.5, 0, 0, 0, 15, 15, 0, 0, 0] },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7vg5lo",
@@ -53,7 +58,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-25.9, -80.2], [25.9, -80.2], [24.8, 0], [21.3, 39.6], [15.8, 79.2], [-15.9, 80.2], [-20.3, 40.6], [-24.6, 0]], "radii": [25, 25, 0, 0, 15, 15, 0, 0] },
       "color": "sky",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7vk58c",
@@ -62,7 +68,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-25.9, -91.8], [25.8, -91.8], [24.6, 0], [21.1, 45.4], [15.8, 90.5], [-15.8, 91.7], [-20.3, 46.5], [-24.5, 0]], "radii": [25, 25, 0, 0, 15, 15, 0, 0] },
       "color": "sky",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7vvtj9",
@@ -71,7 +78,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-32.5, -91.7], [32.5, -91.7], [31, 0.1], [26.6, 45.5], [20, 90.6], [-19.8, 91.8], [-25.4, 46.6], [-30.7, 0.1]], "radii": [28, 28, 0, 0, 18, 18, 0, 0] },
       "color": "sky",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7w3skg",
@@ -80,7 +88,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7u64ux",
@@ -89,7 +98,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/etc-mv7u9j2q",
@@ -98,7 +108,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7w3sk2",
@@ -107,7 +118,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "blue",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7u64u1",
@@ -116,7 +128,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "blue",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/etc-mv7u9j2x",
@@ -125,7 +138,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "blue",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7weg83",
@@ -134,7 +148,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 52, "h": 183, "radii": [6, 6, 6, 6] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7wf85s",
@@ -143,7 +158,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 65, "h": 183, "radii": [7.5, 7.5, 7.5, 7.5] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7wfy5b",
@@ -152,7 +168,8 @@
       "category": "MAT",
       "shape": { "kind": "rect", "w": 65, "h": 197, "radii": [7.5, 7.5, 7.5, 7.5] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7wmco3",
@@ -161,7 +178,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-9.7, -91.7], [10.5, -91.5], [26.3, -62.1], [13.9, 91.7], [-14.7, 91], [-26.3, -61.2]], "radii": [14.4, 14.4, 15, 14.4, 14.4, 15] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7wxhad",
@@ -170,7 +188,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-12.1, -91.7], [13.2, -91.5], [33, -62.1], [17.5, 91.7], [-18.4, 91], [-32.9, -61.2]], "radii": [18, 18, 15, 19.8, 19.8, 15] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mv7wyngj",
@@ -179,7 +198,8 @@
       "category": "MAT",
       "shape": { "kind": "polygon", "points": [[-12.1, -98.7], [13.1, -98.4], [32.9, -66.8], [17.4, 98.8], [-18.4, 98], [-32.9, -65.8]], "radii": [18, 18, 15, 19.6, 19.6, 15] },
       "color": "green",
-      "countsArea": true
+      "countsArea": true,
+      "height": 9
     },
     {
       "id": "items/mat-mwd5igzy",
@@ -188,7 +208,8 @@
       "category": "CHAIR",
       "shape": { "kind": "rect", "w": 52, "h": 50, "radii": [1, 1, 1, 1] },
       "color": "brown",
-      "countsArea": true
+      "countsArea": true,
+      "height": 50
     },
     {
       "id": "items/mat-mwd5jpxu",
@@ -197,7 +218,8 @@
       "category": "CHAIR",
       "shape": { "kind": "rect", "w": 54, "h": 53, "radii": [1, 1, 1, 1] },
       "color": "brown",
-      "countsArea": true
+      "countsArea": true,
+      "height": 50
     },
     {
       "id": "items/table-mwd5u6hw",
@@ -206,7 +228,8 @@
       "category": "TABLE",
       "shape": { "kind": "rect", "w": 49.5, "h": 31 },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 30
     },
     {
       "id": "items/mat-mwd5vhou",
@@ -215,7 +238,8 @@
       "category": "TABLE",
       "shape": { "kind": "rect", "w": 35, "h": 35 },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 30
     },
     {
       "id": "items/table-mwd5zw6d",
@@ -224,7 +248,8 @@
       "category": "TABLE",
       "shape": { "kind": "rect", "w": 47, "h": 33 },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 30
     },
     {
       "id": "items/table-mwd61d2q",
@@ -233,7 +258,8 @@
       "category": "TABLE",
       "shape": { "kind": "rect", "w": 58, "h": 33 },
       "color": "gray",
-      "countsArea": true
+      "countsArea": true,
+      "height": 30
     }
   ]
 }
