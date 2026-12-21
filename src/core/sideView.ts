@@ -56,7 +56,8 @@ export type SideViewModel = {
 }
 
 /** 높이 계산 오차(heightAt은 0.5cm 단위)만큼 봐줍니다 */
-const CLASH_TOLERANCE = 0.5
+/** 물건이 벽에 닿는다고 볼 높이 여유(cm). 배치 화면의 나간 부분(view/scene)도 같은 값 */
+export const CLASH_TOLERANCE = 0.5
 
 const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1]
 

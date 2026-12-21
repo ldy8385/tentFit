@@ -3,7 +3,7 @@
 import type Konva from 'konva'
 import { memo, useCallback, type JSX } from 'react'
 import { Circle, Group, Line, Rect, Shape as KShape, Text } from 'react-konva'
-import { hasRadii, shapeRing } from '../../core/geom'
+import { hasRadii, ringBBox, shapeRing } from '../../core/geom'
 import type { Pt, Shape } from '../../core/model'
 import { THEME } from '../../ui/theme'
 import type { InnerNode, ItemNode, PieceNode, Scene } from '../scene'
@@ -399,6 +399,50 @@ function HatchedOutline(props: { shape: Shape; zoom: number; color: string }): J
   )
 }
 
+/**
+ * 나간 부분만 빨간 실선 + 빗금(월드 좌표 고리, 소유자 요청 2026-12-21). 물건 전체가 아니라 텐트 밖·벽을 뚫은 부분만 칠합니다.
+ * 고리 방향(구멍은 반대 방향)대로 nonzero로 자릅니다.
+ */
+function HatchedRings(props: { rings: Pt[][]; zoom: number; color: string }): JSX.Element {
+  const { rings, zoom, color } = props
+  const trace = (ctx: Konva.Context) => {
+    ctx.beginPath()
+    for (const r of rings) {
+      r.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+      ctx.closePath()
+    }
+  }
+  return (
+    <KShape
+      listening={false}
+      stroke={color}
+      strokeWidth={WARN_STROKE_PX}
+      strokeScaleEnabled={false}
+      sceneFunc={(ctx, s) => {
+        const b = ringBBox(rings.flat())
+        const height = b.maxY - b.minY
+        const span = b.maxX - b.minX + height
+        const step = Math.max(HATCH_SPACING_PX / zoom, span / HATCH_MAX_LINES)
+        ctx.save()
+        trace(ctx)
+        ctx.clip()
+        ctx.beginPath()
+        for (let t = b.minX - height; t <= b.maxX; t += step) {
+          ctx.moveTo(t, b.maxY)
+          ctx.lineTo(t + height, b.minY)
+        }
+        ctx.setAttr('strokeStyle', color)
+        ctx.setAttr('lineWidth', 1 / zoom)
+        ctx.setAttr('globalAlpha', 0.55)
+        ctx.stroke()
+        ctx.restore()
+        trace(ctx)
+        ctx.strokeShape(s)
+      }}
+    />
+  )
+}
+
 /** 화면 크기 고정 배지(지름 16px). danger = 원 안 삼각형(나감·이탈), warn = 둥근 사각 안 사각형(걸침). */
 function Badge(props: { kind: 'danger' | 'warn'; at: Pt; zoom: number }): JSX.Element {
   const k = 1 / props.zoom
@@ -422,7 +466,9 @@ function Badge(props: { kind: 'danger' | 'warn'; at: Pt; zoom: number }): JSX.El
 
 /**
  * 경고 레이어(§4.6): 흐림과 상관없이 100%로 그립니다.
- * - 밖으로 나감·이너 이탈: 빨간 실선 + 빗금 + 삼각 배지
+ * - 이너 이탈: 빨간 실선 + 빗금 + 삼각 배지
+ * - 물건 밖으로 나감: 외곽 밖 부분만 빨간 실선 + 빗금(2026-12-21) + 삼각 배지
+ * - 물건이 벽을 뚫음(폴대 텐트, 그 자리 텐트가 물건보다 낮음): 그 부분만 같은 빨간 실선 + 빗금(2026-12-21)
  * - 이너 벽 걸침: 주황 2px 짧은 대시(3-3) + 사각 배지
  * hidden(끄는 중·변형 중인 물건)은 값이 손을 뗄 때 다시 계산되므로 그 사이에는 그리지 않습니다.
  */
@@ -452,15 +498,13 @@ export function WarningMarks(props: {
           )
         })}
       {items
-        .filter((n) => n.warn !== 'none' && !hidden.has(n.id))
+        .filter((n) => (n.warn !== 'none' || n.outParts.length > 0) && !hidden.has(n.id))
         .map((n) => {
           const b = itemWorldBBox(n)
           return (
             <Group key={n.id}>
-              <Group x={n.x} y={n.y} rotation={n.rotation}>
-                {n.warn === 'outside' ? (
-                  <HatchedOutline shape={n.shape} zoom={zoom} color={danger} />
-                ) : (
+              {n.warn === 'straddle' && (
+                <Group x={n.x} y={n.y} rotation={n.rotation}>
                   <Geom
                     shape={n.shape}
                     stroke={warn}
@@ -469,9 +513,10 @@ export function WarningMarks(props: {
                     strokeScaleEnabled={false}
                     listening={false}
                   />
-                )}
-              </Group>
-              <Badge kind={n.warn === 'outside' ? 'danger' : 'warn'} at={[b.maxX, b.minY]} zoom={zoom} />
+                </Group>
+              )}
+              {n.outParts.length > 0 && <HatchedRings rings={n.outParts} zoom={zoom} color={danger} />}
+              {n.warn !== 'none' && <Badge kind={n.warn === 'outside' ? 'danger' : 'warn'} at={[b.maxX, b.minY]} zoom={zoom} />}
             </Group>
           )
         })}

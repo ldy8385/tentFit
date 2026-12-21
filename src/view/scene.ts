@@ -2,10 +2,12 @@
 // 색은 theme.ts에서만 가져오고, 계산(구역·경고·면적)은 core가 이미 한 결과를 읽기만 합니다.
 // 길이·좌표는 월드 cm, 선 굵기·대시·라벨 판정 기준은 화면 px입니다(Board가 strokeScaleEnabled=false로 그림).
 import { outlineSize } from '../core/dimEdit'
-import { outerRing, regionRings, ringBBox, worldRing } from '../core/geom'
-import { round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
+import { levelRing, type Canopy } from '../core/canopy'
+import { area, intersect, outerRing, region, regionRings, ringBBox, subtract, unionAll, worldRing, type Region } from '../core/geom'
+import { EPS_AREA, itemHeight, round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
 import { drawGridOrigin } from '../core/polygonEdit'
 import { GRID_STEP, validGridStep } from '../core/snap'
+import { CLASH_TOLERANCE } from '../core/sideView'
 import type { Stats } from '../core/stats'
 import type { Zones } from '../core/zones'
 import type { Mode } from '../store/ui'
@@ -108,6 +110,11 @@ export type ItemNode = {
   label: string
   labelVisible: boolean
   warn: ItemWarnKind
+  /**
+   * 나간 부분(월드 좌표 고리, 소유자 요청 2026-12-21): 텐트 밖으로 나간 물건은 외곽 밖 부분,
+   * 폴대 텐트에서는 그 자리 텐트가 물건 높이보다 낮은 바닥 부분(벽을 뚫음). 이 부분만 빨간 빗금으로 칠합니다.
+   */
+  outParts: Pt[][]
   dimmed: boolean
 }
 
@@ -154,6 +161,8 @@ export type SceneInput = {
   size?: Size
   /** 만들기 화면에서 외곽이 아직 없음(Plan 4.1 판단 Q1): 텐트를 그리지 않고 격자 원점 = 월드 원점 */
   outerPending?: boolean
+  /** 폴대로 계산한 높이(없거나 null이면 벽 뚫음 부분 없음) */
+  canopy?: Canopy | null
 }
 
 function validZoom(view: View): number {
@@ -179,6 +188,42 @@ function itemWarn(stats: Stats, id: string): ItemWarnKind {
   return w.straddles.length > 0 ? 'straddle' : 'none'
 }
 
+// 높이 h 이상인 바닥(텐트 결과·높이마다 한 번). 물건 높이는 몇 가지뿐이라 작게 남습니다.
+const levelByCanopy = new WeakMap<Canopy, Map<number, Region | null>>()
+function levelRegion(canopy: Canopy, h: number): Region | null {
+  let byH = levelByCanopy.get(canopy)
+  if (byH === undefined) {
+    byH = new Map()
+    levelByCanopy.set(canopy, byH)
+  }
+  if (!byH.has(h)) {
+    const ring = levelRing(canopy.points, h)
+    byH.set(h, ring.length === 0 ? null : region(ring))
+  }
+  return byH.get(h) ?? null
+}
+
+// 물건(참조)·구역·높이 결과·경고가 같으면 같은 고리. 보기(이동·확대)만 바뀔 때 다시 계산하지 않습니다.
+type OutPartsMemo = { zones: Zones; canopy: Canopy | null; outside: boolean; parts: Pt[][] }
+const outPartsByItem = new WeakMap<Item, OutPartsMemo>()
+
+function outParts(item: Item, outside: boolean, zones: Zones, canopy: Canopy | null): Pt[][] {
+  const memo = outPartsByItem.get(item)
+  if (memo !== undefined && memo.zones === zones && memo.canopy === canopy && memo.outside === outside) return memo.parts
+  const p = region(worldRing(item))
+  const found: Region[] = []
+  if (outside) found.push(subtract(p, zones.outer))
+  if (canopy !== null) {
+    const inside = intersect(p, zones.outer)
+    const level = levelRegion(canopy, itemHeight(item) - CLASH_TOLERANCE)
+    const low = level === null ? inside : subtract(inside, level)
+    if (area(low) > EPS_AREA) found.push(low)
+  }
+  const parts = found.length === 0 ? [] : regionRings(unionAll(found))
+  outPartsByItem.set(item, { zones, canopy, outside, parts })
+  return parts
+}
+
 function itemNode(item: Item, input: SceneInput, zoom: number): ItemNode {
   const color = objColor(item.color)
   const { w, h } = outlineSize(item.shape)
@@ -196,6 +241,7 @@ function itemNode(item: Item, input: SceneInput, zoom: number): ItemNode {
     label: itemLabel(item),
     labelVisible: Math.min(w, h) * zoom >= LABEL_MIN_SCREEN_PX,
     warn: itemWarn(input.stats, item.id),
+    outParts: input.outerPending === true ? [] : outParts(item, input.stats.warnings[item.id]?.outside === true, input.zones, input.canopy ?? null),
     dimmed: input.mode === 'tent' || outOfScope,
   }
 }

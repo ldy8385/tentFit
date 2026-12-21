@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { createLayout, type Inner, type Item, type Layout, type Shape, type Tent } from '../core/model'
+import { canopyOf } from '../core/canopy'
+import { ringArea } from '../core/geom'
+import { createLayout, type Inner, type Item, type Layout, type Pt, type Shape, type Tent } from '../core/model'
 import { computeStats } from '../core/stats'
 import { buildZones } from '../core/zones'
 import { dimsText } from '../ui/panels/itemDims'
@@ -46,6 +48,10 @@ function layoutWith(tent: Tent, items: Item[]): Layout {
   const l = createLayout(tent, { name: '배치', id: 'L', now: NOW })
   l.items = items
   return l
+}
+
+function totalArea(rings: Pt[][]): number {
+  return Math.abs(rings.reduce((a, r) => a + ringArea(r), 0))
 }
 
 function input(layout: Layout, over: Partial<SceneInput> = {}): SceneInput {
@@ -187,6 +193,39 @@ describe('buildScene — 물건', () => {
       ['out', 'outside'],
       ['ok', 'none'],
     ])
+  })
+
+  it('나간 부분(소유자 요청 2026-12-21): 텐트 밖으로 나간 물건은 외곽 밖 부분만', () => {
+    const l = layoutWith(goldenTent(), [
+      item('out', { kind: 'rect', w: 200, h: 60 }, -300, 0), // x -400..-200, 외곽은 x ≥ -300
+      item('ok', { kind: 'rect', w: 200, h: 60 }, -150, -80),
+    ])
+    const [out, ok] = buildScene(input(l)).items
+    expect(totalArea(out!.outParts)).toBeCloseTo(100 * 60, 0)
+    expect(Math.max(...out!.outParts.flat().map(([x]) => x))).toBeCloseTo(-300, 5)
+    expect(ok!.outParts).toEqual([])
+  })
+
+  it('나간 부분: 폴대 텐트에서 그 자리 텐트가 물건보다 낮은 바닥 부분(벽을 뚫음)', () => {
+    // 200×200 피라미드(가운데 꽂는 폴대 100cm): 높이 = 100 × (1 − max(|x|,|y|)/100), 30cm 이상 = max(|x|,|y|) ≤ 70
+    const tent: Tent = { name: '피라미드', outer: { kind: 'rect', w: 200, h: 200 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 100 }] }
+    const l = layoutWith(tent, [
+      item('wall', { kind: 'rect', w: 40, h: 40 }, 60, 0, { category: 'TABLE' }), // x 40..80 → 70.5..80 이 낮음
+      item('mid', { kind: 'rect', w: 40, h: 40 }, 0, 0, { category: 'TABLE' }),
+      item('both', { kind: 'rect', w: 20, h: 20 }, 95, 0, { category: 'TABLE' }), // x 85..105: 밖 100..105 + 낮음 85..100
+      item('rug', { kind: 'rect', w: 40, h: 40 }, 75, 0, { category: 'RUG', countsArea: false }), // 높이 1cm, x 55..95
+    ])
+    const at = (canopy: ReturnType<typeof canopyOf>) => new Map(buildScene(input(l, { canopy })).items.map((n) => [n.id, n.outParts]))
+    const parts = at(canopyOf(tent))
+    expect(totalArea(parts.get('wall')!)).toBeCloseTo(9.5 * 40, -1)
+    expect(Math.min(...parts.get('wall')!.flat().map(([x]) => x))).toBeCloseTo(70.5, 0)
+    expect(parts.get('mid')).toEqual([])
+    expect(totalArea(parts.get('both')!)).toBeCloseTo(20 * 20, 0)
+    expect(parts.get('rug')).toEqual([]) // 1cm 깔개는 벽 끝(0.5cm 안)이 아니면 안 뚫음
+    // 폴대가 없으면(높이 없음) 벽 뚫음은 없음
+    const none = at(null)
+    expect(none.get('wall')).toEqual([])
+    expect(totalArea(none.get('both')!)).toBeCloseTo(5 * 20, 0)
   })
 
   it('텐트 편집 모드면 모든 물건이 흐려진다', () => {
