@@ -1,7 +1,7 @@
 // 옆면 보기(소유자 요청 2026-12-21, 배치 모드): 텐트 둘레 화살표로 면을 고르면 그쪽에 서서 본 모습을 그립니다.
 // PC는 오른쪽 패널 맨 위, 휴대폰은 「옆면」 시트. 텐트 윤곽(폴대로 계산)·땅·물건 상자(가까울수록 진하게)·40/90cm 점선,
-// 그 자리 텐트보다 높은 물건은 빨간 테두리. 폴대가 없으면 바닥 폭만 그리고 안내합니다.
-import { useMemo, type CSSProperties, type JSX } from 'react'
+// 물건마다 바로 위 텐트 높이 선(천장선), 그 자리 텐트보다 높은 물건은 빨간 테두리. 폴대가 없으면 바닥 폭만 그리고 안내합니다.
+import { useId, useMemo, type CSSProperties, type JSX } from 'react'
 import { useCanopy } from '../../app/derived'
 import { closeSideView, pickSideFace } from '../../app/sideViewActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
@@ -15,6 +15,7 @@ import './sideView.css'
 
 export const NO_POLES_NOTE = '폴대를 넣으면 텐트 모양이 나와요'
 const CLASH_STROKE = '#C62F23' // --danger
+const CEILING_STROKE = '#36704A' // 텐트 윤곽과 같은 색
 
 function round(v: number): string {
   return String(Math.round(v))
@@ -27,6 +28,7 @@ export function sideViewLabel(v: SideViewModel): string {
 
 function SideFigure(p: { v: SideViewModel }): JSX.Element {
   const { v } = p
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const us = [v.floor[0], v.floor[1], ...v.items.flatMap((it) => [it.u0, it.u1])]
   const minU = Math.min(...us)
   const maxU = Math.max(...us)
@@ -53,26 +55,40 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
           </text>
         </g>
       ))}
-      {v.items.map((it) => {
+      {v.items.map((it, i) => {
         const c = colorCss(it.color)
+        const w = Math.max(0.1, it.u1 - it.u0)
+        const clipId = `${uid}-clip-${String(i)}`
         return (
-          <rect
-            key={it.id}
-            data-part="item"
-            data-id={it.id}
-            data-clash={it.clash ? 'true' : 'false'}
-            x={it.u0}
-            y={-it.h}
-            width={Math.max(0.1, it.u1 - it.u0)}
-            height={it.h}
-            fill={c.fill}
-            stroke={it.clash ? CLASH_STROKE : c.stroke}
-            strokeWidth={it.clash ? fs / 4 : fs / 10}
-            strokeDasharray={it.countsArea ? undefined : `${String(fs / 2)} ${String(fs / 3)}`}
-            opacity={it.clash ? 1 : 0.45 + 0.55 * it.near}
-          >
-            <title>{`${it.name} · 높이 ${round(it.h)}cm`}</title>
-          </rect>
+          <g key={it.id} opacity={it.clash ? 1 : 0.45 + 0.55 * it.near}>
+            <rect
+              data-part="item"
+              data-id={it.id}
+              data-clash={it.clash ? 'true' : 'false'}
+              x={it.u0}
+              y={-it.h}
+              width={w}
+              height={it.h}
+              fill={c.fill}
+              stroke={it.clash ? CLASH_STROKE : c.stroke}
+              strokeWidth={it.clash ? fs / 4 : fs / 10}
+              strokeDasharray={it.countsArea ? undefined : `${String(fs / 2)} ${String(fs / 3)}`}
+            >
+              <title>{`${it.name} · 높이 ${round(it.h)}cm`}</title>
+            </rect>
+            {/* 천장선(2026-12-21): 이 물건 바로 위 텐트 높이. 윤곽은 깊이 전체 최댓값이라 대각 벽 옆 물건은 이 선으로 닿는 걸 보입니다 */}
+            {it.ceiling.length >= 2 && (
+              <polyline data-part="ceiling" data-id={it.id} points={pts(it.ceiling)} fill="none" stroke={CEILING_STROKE} strokeWidth={fs / 8} />
+            )}
+            {it.clash && it.ceiling.length >= 2 && (
+              <>
+                <clipPath id={clipId}>
+                  <rect x={it.u0} y={-it.h} width={w} height={it.h} />
+                </clipPath>
+                <polyline data-part="ceiling-over" data-id={it.id} points={pts(it.ceiling)} fill="none" stroke={CLASH_STROKE} strokeWidth={fs / 5} clipPath={`url(#${clipId})`} />
+              </>
+            )}
+          </g>
         )
       })}
       <line x1={minU - pad} x2={maxU + pad} y1={0} y2={0} stroke="#8E9389" strokeWidth={fs / 10} />
@@ -108,7 +124,9 @@ export function SideViewPanel(p: { variant: 'panel' | 'sheet' }): JSX.Element | 
         <SideFigure v={v} />
       </figure>
       <p className="tf-sideview__hint">
-        {v.skin === null ? NO_POLES_NOTE : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${clash ? ' · 빨간 테두리는 그 자리 텐트보다 높은 물건' : ''}`}
+        {v.skin === null
+          ? NO_POLES_NOTE
+          : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${v.items.length > 0 ? ' · 물건 위 선은 그 물건 바로 위 텐트 높이' : ''}${clash ? ' · 빨간 테두리는 그 자리 텐트보다 높은 물건' : ''}`}
       </p>
     </>
   )

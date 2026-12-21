@@ -1112,6 +1112,9 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     const panel = page.getByTestId('side-view-panel')
     await expect(panel.getByRole('img', { name: '오른쪽에서 본 모습 · 바닥 폭 320cm · 가장 높은 곳 180cm' })).toBeVisible()
     await expect(panel.locator(`[data-part="item"][data-id="${tall.id}"]`)).toHaveAttribute('data-clash', 'true')
+    // 천장선: 그 물건 바로 위 텐트 높이, 상자 안으로 들어온 부분은 빨갛게
+    await expect(panel.locator(`[data-part="ceiling"][data-id="${tall.id}"]`)).toHaveCount(1)
+    await expect(panel.locator(`[data-part="ceiling-over"][data-id="${tall.id}"]`)).toHaveCount(1)
     await expect(panel.getByText(/빨간 테두리는 그 자리 텐트보다 높은 물건/)).toBeVisible()
     await panel.getByRole('group', { name: '보는 면' }).getByRole('button', { name: '앞' }).click()
     await expect(panel.getByRole('img', { name: '앞에서 본 모습 · 바닥 폭 620cm · 가장 높은 곳 180cm' })).toBeVisible()

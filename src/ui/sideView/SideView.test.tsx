@@ -36,6 +36,12 @@ describe('옆면 보기 패널(소유자 요청 2026-12-21)', () => {
     expect(boxes.map((b) => b.getAttribute('data-clash'))).toEqual(['false', 'true'])
     expect(img.querySelector('[data-part="skin"]')).toBeTruthy()
     expect(screen.getByText(/빨간 테두리는 그 자리 텐트보다 높은 물건/)).toBeTruthy()
+    // 천장선: 물건마다 바로 위 텐트 높이, 닿는 물건은 상자 안으로 들어간 부분을 빨갛게
+    const lines = [...img.querySelectorAll('[data-part="ceiling"]')]
+    expect(lines.map((l) => l.getAttribute('data-id'))).toEqual(['chair', 'table'])
+    expect(img.querySelectorAll('[data-part="ceiling-over"]')).toHaveLength(1)
+    expect(img.querySelector('[data-part="ceiling-over"]')!.getAttribute('data-id')).toBe('table')
+    expect(screen.getByText(/물건 위 선은 그 물건 바로 위 텐트 높이/)).toBeTruthy()
   })
 
   it('면 버튼으로 바꾸고 [닫기]로 끔', () => {

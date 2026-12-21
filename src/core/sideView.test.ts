@@ -49,6 +49,30 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     expect(byId.get('tall')!.clash).toBe(true) // 70 > 60
   })
 
+  it('천장선(소유자 요청 2026-12-21, 대각 벽): 물건 폭을 따라 그 물건 바로 위 가장 낮은 텐트 높이', () => {
+    const l = layoutOf(PYRAMID, [thing('table', 60, 20, { category: 'TABLE' }), thing('chair', 0, 0)])
+    const byId = new Map(sideView(l, canopyOf(l.tent), 'front').items.map((it) => [it.id, it]))
+    const table = byId.get('table')!
+    // 윤곽(깊이 전체 최댓값)은 u=60에서 40cm라 테이블(30)이 안 닿아 보이지만, 테이블 앞쪽 가장자리(y=40) 위 천은 20cm
+    expect(table.ceiling[0]![0]).toBeCloseTo(40, 5)
+    expect(table.ceiling.at(-1)![0]).toBeCloseTo(80, 5)
+    for (const [, z] of table.ceiling) expect(z).toBeCloseTo(20, 0)
+    expect(table.clash).toBe(true)
+    const chair = byId.get('chair')!
+    expect(Math.min(...chair.ceiling.map(([, z]) => z))).toBeCloseTo(60, 0)
+    expect(chair.clash).toBe(false)
+    // u는 늘어나는 순서
+    for (let i = 1; i < table.ceiling.length; i++) expect(table.ceiling[i]![0]).toBeGreaterThanOrEqual(table.ceiling[i - 1]![0])
+  })
+
+  it('천장선: 텐트 밖 물건·폴대 없는 텐트는 비어 있음', () => {
+    const l = layoutOf(PYRAMID, [thing('out', 300, 0)])
+    expect(sideView(l, canopyOf(l.tent), 'front').items[0]!.ceiling).toEqual([])
+    const flat: Tent = { name: '평', outer: { kind: 'rect', w: 200, h: 100 }, inners: [] }
+    const f = layoutOf(flat, [thing('mat', 0, 0, { category: 'MAT' })])
+    expect(sideView(f, canopyOf(f.tent), 'front').items[0]!.ceiling).toEqual([])
+  })
+
   it('텐트 밖 물건은 겨루지 않음, 오른쪽 면은 u = −y·먼 쪽이 x 작은 쪽', () => {
     const l = layoutOf(PYRAMID, [thing('out', 300, 0), thing('a', -50, 0), thing('b', 50, 0)])
     const v = sideView(l, canopyOf(l.tent), 'right')
