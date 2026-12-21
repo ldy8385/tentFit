@@ -724,3 +724,14 @@ describe('실시간 높이 보기(소유자 요청 2026-12-21)', () => {
     expect(ui.getState().heightProbe).toBe(false)
   })
 })
+
+describe('옆면 보기(소유자 요청 2026-12-21)', () => {
+  it('처음엔 꺼짐, 텐트 모드로 가면 꺼지고 옆면 시트도 닫힘', () => {
+    const ui = createUiStore()
+    expect(ui.getState().sideView).toBeNull()
+    ui.getState().patch({ sideView: { face: 'left' }, mobileSheet: 'side' })
+    ui.getState().setMode('tent')
+    expect(ui.getState().sideView).toBeNull()
+    expect(ui.getState().mobileSheet).toBe('none')
+  })
+})

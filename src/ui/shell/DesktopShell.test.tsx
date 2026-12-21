@@ -97,6 +97,18 @@ describe('DesktopShell', () => {
     expect(screen.getByTestId('mock-properties')).toBeTruthy()
   })
 
+  it('옆면 보기에서 면을 고르면 오른쪽 위 자리 맨 위에 옆면 보기, 속성 패널은 그 아래(2026-12-21)', () => {
+    const { stores } = renderShell()
+    act(() => stores.ui.getState().patch({ sideView: { face: null } }))
+    expect(screen.queryByTestId('side-view-panel')).toBeNull()
+    act(() => stores.ui.getState().patch({ sideView: { face: 'back' } }))
+    const panel = screen.getByTestId('right-panel')
+    const side = within(panel).getByTestId('side-view-panel')
+    expect(side.compareDocumentPosition(within(panel).getByTestId('mock-properties')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(within(side).getByRole('button', { name: '닫기' }))
+    expect(screen.queryByTestId('side-view-panel')).toBeNull()
+  })
+
   it('텐트 편집 모드에서도 경고 패널을 열면 경고 패널이 먼저다', () => {
     const { stores } = renderShell()
     act(() => stores.ui.getState().setMode('tent'))

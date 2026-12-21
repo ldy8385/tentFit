@@ -5,6 +5,7 @@ import { targetAlive, type MeasureTarget } from '../core/measure'
 import type { Layout, Pole, Pt } from '../core/model'
 import { targetWorldRing, type TentTarget } from '../core/ops/tent'
 import { validGridStep } from '../core/snap'
+import type { SideFace } from '../core/sideView'
 import type { SymAxis } from '../core/symmetry'
 import { clampZoom, fitView, zoomAt as zoomViewAt, type BBox, type Insets, type Size, type View } from '../view/viewport'
 
@@ -18,7 +19,7 @@ export function toPointerKind(t: string): PointerKind {
   return t === 'touch' || t === 'pen' ? t : 'mouse'
 }
 export type Mode = 'place' | 'tent'
-export type MobileSheet = 'none' | 'selection' | 'library' | 'newShape' | 'area' | 'warnings' | 'tent'
+export type MobileSheet = 'none' | 'selection' | 'library' | 'newShape' | 'area' | 'warnings' | 'tent' | 'side'
 export type DesktopPanel = 'auto' | 'newShape' | 'warnings' // auto = 선택 있으면 속성, 없으면 빈 안내
 /** 편집기 위 대화상자(텐트 바꾸기). 고르기 화면의 내 배치 대화상자는 PickRoute 컴포넌트 상태입니다. */
 export type EditorDialog = 'swapTent' | 'png' | null
@@ -93,6 +94,8 @@ export type UiState = {
   heightPanelOpen: boolean
   /** 실시간 높이 보기: 가리키는(휴대폰은 끄는) 자리의 높이를 캔버스에 띄움. 다른 곳을 누르면 꺼짐(기억 안 함) */
   heightProbe: boolean
+  /** 옆면 보기(소유자 요청 2026-12-21, 배치 모드): null = 끔, face null = 텐트 둘레 화살표만, face = 그 면에서 본 모습(PC 오른쪽 패널·휴대폰 「옆면」 시트) */
+  sideView: { face: SideFace | null } | null
   /** 휴대폰 [상하좌우] 토글: 끌기·그리기를 가로·세로로만(PC는 끄는 동안 Shift) */
   axisLock: boolean
   /** 「비율 유지」(소유자 요청 2026-10-14, 기본 켬): 변·가로·세로 숫자를 바꾸면 전체를 같은 배율로. 끄면 그 변·축만 */
@@ -167,6 +170,7 @@ export type UiState = {
         | 'heightSit'
         | 'heightPanelOpen'
         | 'heightProbe'
+        | 'sideView'
         | 'symmetryAxis'
         | 'symmetryMode'
         | 'mobileSheet'
@@ -187,7 +191,7 @@ export type UiStore = StoreApi<UiState>
 const DEFAULT_VIEW: View = { zoom: 1, panX: 0, panY: 0 }
 
 /** 배치 모드에서만 쓰는 모바일 시트(텐트 모드로 들어가면 닫음) */
-const PLACE_ONLY_SHEETS: ReadonlySet<MobileSheet> = new Set<MobileSheet>(['selection', 'library', 'newShape'])
+const PLACE_ONLY_SHEETS: ReadonlySet<MobileSheet> = new Set<MobileSheet>(['selection', 'library', 'newShape', 'side'])
 
 function sameList(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i])
@@ -297,6 +301,7 @@ export function createUiStore(
       heightSit: init?.heightSit ?? false,
       heightPanelOpen: false,
       heightProbe: false,
+      sideView: null,
       axisLock: false,
       keepRatio: true,
       backdrop: null,
@@ -340,6 +345,7 @@ export function createUiStore(
             poleId: null,
             polePlacing: null,
             heightProbe: false,
+            sideView: null,
             mobileSheet: PLACE_ONLY_SHEETS.has(s.mobileSheet) ? 'none' : s.mobileSheet,
             desktopPanel: s.desktopPanel === 'newShape' ? 'auto' : s.desktopPanel,
           })

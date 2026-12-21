@@ -6,6 +6,7 @@ import { GRID_STEP_PRESETS, setGridStep, setHeightBand, setSegmentDims } from '.
 import { BAND_LIE, BAND_SIT } from '../../core/canopy'
 import '../area/area.css'
 import { useDoc, useStores, useUi } from '../../app/stores'
+import { toggleSideView } from '../../app/sideViewActions'
 import { GRID_STEP_RANGE } from '../../core/snap'
 import { NumberField } from '../fields/NumberField'
 import { BackdropControl } from './BackdropControl'
@@ -128,9 +129,23 @@ function HeightControl(p: { chip: boolean }): JSX.Element | null {
  * 캔버스 오른쪽 위 묶음: [높이] [구간 치수] [격자 ○cm] [배경 이미지]. [높이]는 폴대가 있을 때만. gridChip=false면 격자·높이 칩 없이 창만(휴대폰 편집 화면, 둘 다 ☰ 메뉴가 엶),
  * segmentChip은 [보기] 메뉴가 없는 텐트 만들기 화면에서만.
  */
+/** 「옆면 보기」 칩(소유자 요청 2026-12-21): PC 배치 모드만(휴대폰은 ☰ 메뉴). 켜면 텐트 둘레에 네 면 화살표 */
+function SideViewChip(): JSX.Element | null {
+  const stores = useStores()
+  const place = useUi((s) => s.mode === 'place')
+  const on = useUi((s) => s.sideView !== null)
+  if (!place) return null
+  return (
+    <button type="button" className="tf-backdrop__toggle" aria-pressed={on} data-active={on ? 'true' : 'false'} onClick={() => toggleSideView(stores)}>
+      옆면 보기
+    </button>
+  )
+}
+
 export function CornerControls(p: { gridChip?: boolean; segmentChip?: boolean }): JSX.Element {
   return (
     <div className="tf-corner" data-canvas-ui="">
+      {(p.gridChip ?? true) && <SideViewChip />}
       <HeightControl chip={p.gridChip ?? true} />
       {p.segmentChip === true && <SegmentDimsChip />}
       <GridStepControl chip={p.gridChip ?? true} />

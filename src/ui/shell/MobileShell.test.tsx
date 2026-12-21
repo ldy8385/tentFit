@@ -123,6 +123,16 @@ describe('MobileShell', () => {
     expect(within(sheet).getByText(AREA_NOTE)).toBeTruthy()
   })
 
+  it('옆면 시트: 고른 면의 모습, ×로 닫으면 옆면 보기도 꺼짐(2026-12-21)', () => {
+    const { stores } = renderShell()
+    act(() => stores.ui.getState().patch({ sideView: { face: 'left' }, mobileSheet: 'side' }))
+    const sheet = screen.getByTestId('sheet-side')
+    expect(within(sheet).getByRole('img', { name: /^왼쪽에서 본 모습/ })).toBeTruthy()
+    fireEvent.click(within(sheet).getByRole('button', { name: '시트 닫기' }))
+    expect(stores.ui.getState().sideView).toBeNull()
+    expect(stores.ui.getState().mobileSheet).toBe('none')
+  })
+
   it('선택이 있는 채로 면적 시트를 열면 유지되고, 닫으면 선택 시트로 돌아온다', () => {
     const { stores, ids } = renderShell()
     act(() => stores.ui.getState().setSelection([ids[0]!]))

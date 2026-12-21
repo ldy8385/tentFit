@@ -7,6 +7,7 @@
 // - 텐트 시트·시트 높이·reveal 훅은 만들기 화면도 쓰도록 sheetHooks.tsx에 있습니다(Plan 4.1).
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useStores, useUi } from '../../app/stores'
+import { closeSideView } from '../../app/sideViewActions'
 import { CANVAS_HOST_TEST_ID } from '../../app/testHook'
 import type { MobileSheet } from '../../store/ui'
 import { Board } from '../../view/canvas/Board'
@@ -18,6 +19,7 @@ import { LibrarySheet } from '../library/LibrarySheet'
 import { NewShapeForm } from '../library/NewShapeForm'
 import { BottomSheet } from '../sheets/BottomSheet'
 import { SelectionSheet } from '../sheets/SelectionSheet'
+import { SideViewPanel } from '../sideView/SideView'
 import { CanvasOverlay } from './CanvasOverlay'
 import { MobileTopBar } from './MobileTopBar'
 import { SUMMARY_CHIP_ZONE_PX, TentSheet, useRevealOnSheet, useSheetInsets, useTentSheet } from './sheetHooks'
@@ -78,6 +80,12 @@ function SheetFor(p: { sheet: MobileSheet }): ReactNode {
       )
     case 'tent':
       return <TentSheet />
+    case 'side':
+      return (
+        <BottomSheet title="옆면 보기" onClose={() => closeSideView(stores)} testId="sheet-side">
+          <SideViewPanel variant="sheet" />
+        </BottomSheet>
+      )
   }
 }
 

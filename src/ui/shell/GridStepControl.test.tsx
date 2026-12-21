@@ -139,3 +139,23 @@ describe('격자·높이 창은 하나만(겹치지 않게)', () => {
     expect(s.ui.getState()).toMatchObject({ heightPanelOpen: false, gridPanelOpen: true })
   })
 })
+
+describe('「옆면 보기」 칩(소유자 요청 2026-12-21)', () => {
+  it('PC 배치 모드에만: 누르면 켜고(눌림), 다시 누르면 끔', () => {
+    const s = setup()
+    const chip = screen.getByRole('button', { name: '옆면 보기' })
+    expect(chip.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(chip)
+    expect(s.ui.getState().sideView).toEqual({ face: null })
+    expect(chip.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(chip)
+    expect(s.ui.getState().sideView).toBeNull()
+    act(() => s.ui.getState().setMode('tent'))
+    expect(screen.queryByRole('button', { name: '옆면 보기' })).toBeNull()
+  })
+
+  it('칩 없는 화면(휴대폰)에는 없음', () => {
+    setup(false)
+    expect(screen.queryByRole('button', { name: '옆면 보기' })).toBeNull()
+  })
+})

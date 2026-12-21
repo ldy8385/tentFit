@@ -246,6 +246,21 @@ describe('MobileTopBar', () => {
     expect(stores.ui.getState().heightPanelOpen).toBe(true)
   })
 
+  it('배치 모드 ☰ 메뉴 「옆면 보기」: 켜고 끔(2026-12-21), 텐트 모드에는 없음', () => {
+    const stores = renderBar('mobile')
+    const bar = screen.getByTestId('mobile-top-bar')
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }))
+    expect(stores.ui.getState().sideView).toEqual({ face: null })
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    expect(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }))
+    expect(stores.ui.getState().sideView).toBeNull()
+    act(() => stores.ui.getState().setMode('tent'))
+    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
+    expect(screen.queryByRole('menuitemcheckbox', { name: '옆면 보기' })).toBeNull()
+  })
+
   it('측정 중에는 실행 취소 버튼과 메뉴의 다시 실행이 꺼진다(§4.3, 흰 화면 회귀)', () => {
     const stores = renderBar('mobile')
     const bar = screen.getByTestId('mobile-top-bar')
@@ -271,7 +286,7 @@ describe('MobileTopBar', () => {
 
     fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
     const items = Array.from(screen.getByRole('menu').querySelectorAll('button'), (el) => el.textContent)
-    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장'])
+    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '옆면 보기', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장'])
     expect((screen.getByRole('menuitem', { name: '다시 실행' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '격자 보이기' }))
     expect(stores.ui.getState().gridVisible).toBe(false)

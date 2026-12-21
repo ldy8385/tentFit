@@ -1091,6 +1091,46 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await page.keyboard.press('Escape')
     await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
   })
+  test('옆면 보기(2026-12-21): 「옆면 보기」 칩 → 텐트 둘레 화살표 → 고른 면의 모습(오른쪽 패널), 벽보다 높은 물건은 빨간 테두리, [닫기]', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await setPanelNumber(poles, '높이', 180)
+    await poles.getByLabel('높이', { exact: true }).blur()
+    await page.keyboard.press('Escape')
+    await exitTentModeByUi(page)
+    // 높이 200cm 물건(180cm 기둥보다 높음): 높이는 모양 편집 화면에서
+    const tall = await createItem(page, { name: '키 큰 장', shape: { kind: 'rect', w: 50, h: 35 } })
+    await page.getByTestId('properties-panel').getByRole('button', { name: '모양 편집' }).click()
+    const maker = page.getByTestId('tent-maker')
+    await setPanelNumber(maker, '높이', 200)
+    await maker.getByRole('button', { name: '이 모양으로 적용' }).click()
+    await expect(maker).toHaveCount(0)
+    await expect.poll(async () => (await getDoc(page)).layout.items.find((it) => it.id === tall.id)?.height).toBe(200)
+
+    const chip = page.getByRole('button', { name: '옆면 보기', exact: true })
+    await chip.click()
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.getByText('텐트 둘레의 화살표를 누르면 그쪽에서 본 모습이 나와요')).toBeVisible()
+    // 앞 화살표는 텐트(620×320) 아래 끝보다 아래
+    const front = page.getByRole('button', { name: '앞에서 보기' })
+    const bottom = (await worldToClient(page, 0, 160)).y
+    expect((await front.boundingBox())!.y).toBeGreaterThan(bottom)
+    await page.getByRole('button', { name: '오른쪽에서 보기' }).click()
+    const panel = page.getByTestId('side-view-panel')
+    await expect(panel.getByRole('img', { name: '오른쪽에서 본 모습 · 바닥 폭 320cm · 가장 높은 곳 180cm' })).toBeVisible()
+    await expect(panel.locator(`[data-part="item"][data-id="${tall.id}"]`)).toHaveAttribute('data-clash', 'true')
+    await expect(panel.getByText(/빨간 테두리는 그 자리 텐트보다 높은 물건/)).toBeVisible()
+    await panel.getByRole('group', { name: '보는 면' }).getByRole('button', { name: '앞' }).click()
+    await expect(panel.getByRole('img', { name: '앞에서 본 모습 · 바닥 폭 620cm · 가장 높은 곳 180cm' })).toBeVisible()
+    await expect(front).toHaveAttribute('aria-pressed', 'true')
+    // 속성 패널은 그 아래 그대로
+    await expect(page.getByTestId('properties-panel')).toBeVisible()
+    await panel.getByRole('button', { name: '닫기' }).click()
+    await expect(panel).toHaveCount(0)
+    await expect(front).toHaveCount(0)
+    expect((await getUi(page)).sideView).toBeNull()
+  })
 
   test('꽂는 폴대: 한 번 누르면 들어가고, 빈 곳을 누르면 고르기가 풀리며, 폴대를 누르면 다시 고르고 Delete로 지운다', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })

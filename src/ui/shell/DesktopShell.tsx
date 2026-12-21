@@ -13,6 +13,7 @@ import { WarningPanel } from '../area/WarningPanel'
 import { LibraryPanel } from '../library/LibraryPanel'
 import { NewShapeForm } from '../library/NewShapeForm'
 import { PropertiesPanel } from '../panels/PropertiesPanel'
+import { SideViewPanel } from '../sideView/SideView'
 import { TentEditor } from '../tent/TentEditor'
 import { CanvasOverlay } from './CanvasOverlay'
 import { TopBar } from './TopBar'
@@ -27,13 +28,21 @@ function RightTopPanel() {
   const panel = useUi((s) => s.desktopPanel)
   const mode = useUi((s) => s.mode)
   const measuring = useUi((s) => s.measuring)
+  const side = useUi((s) => s.sideView !== null && s.sideView.face !== null)
   const back = () => stores.ui.getState().patch({ desktopPanel: 'auto' })
 
   if (measuring) return <MeasurePanel variant="panel" />
   if (panel === 'warnings') return <WarningPanel />
   if (mode === 'tent') return <TentEditor variant="panel" />
-  if (panel === 'newShape') return <NewShapeForm onDone={back} onCancel={back} />
-  return <PropertiesPanel />
+  const main = panel === 'newShape' ? <NewShapeForm onDone={back} onCancel={back} /> : <PropertiesPanel />
+  // 옆면 보기(2026-12-21): 면을 고르면 맨 위에, 원래 패널은 그 아래
+  if (!side) return main
+  return (
+    <>
+      <SideViewPanel variant="panel" />
+      {main}
+    </>
+  )
 }
 
 const LIB_COLLAPSED_KEY = 'tentfit.libraryCollapsed'

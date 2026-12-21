@@ -14,6 +14,7 @@ import { ToastView } from '../common/Toast'
 import { DrawTools } from '../tent/DrawTools'
 import { openSwapTent } from '../tent/SwapTentDialog'
 import { MeasurePanel } from '../area/MeasurePanel'
+import { SideArrows } from '../sideView/SideView'
 import { CornerControls } from './GridStepControl'
 import { PngDialog } from './PngDialog'
 import { emptyCardPlacement, tentScreenBox } from './emptyCardPlacement'
@@ -208,6 +209,8 @@ export function CanvasOverlay(p: { variant: Variant }) {
         />
       )}
       <ScaleBarView zoom={zoom} />
+      {/* 옆면 보기 화살표(2026-12-21): 텐트 둘레 네 면 */}
+      <SideArrows variant={p.variant} />
       {/* 휴대폰은 위쪽 가운데 요약 칩과 겹쳐 격자 칩 대신 ☰ 메뉴「격자 간격」 */}
       <CornerControls gridChip={p.variant === 'desktop'} />
       {p.variant === 'desktop' && <ZoomControls zoom={zoom} />}
