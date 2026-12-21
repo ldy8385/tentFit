@@ -27,7 +27,7 @@ function setup(ui: ReactElement, tent: Tent = PYRAMID, items: Item[] = []): Stor
 }
 
 describe('옆면 보기 패널(소유자 요청 2026-12-21)', () => {
-  it('고른 면에서 본 모습: 바닥 폭·가장 높은 곳, 물건 상자, 벽보다 높은 물건은 빨간 테두리', () => {
+  it('고른 면에서 본 모습: 바닥 폭·가장 높은 곳, 물건 상자, 벽 밖으로 나간 자리는 단면 선만 빨갛게(상자 테두리는 원래 색)', () => {
     const stores = setup(<SideViewPanel variant="panel" />, PYRAMID, [thing('table', 60, 20, { category: 'TABLE' }), thing('chair', 0, 0)])
     act(() => stores.ui.getState().patch({ sideView: { face: 'front' } }))
     const img = screen.getByRole('img', { name: '앞에서 본 모습 · 바닥 폭 200cm · 가장 높은 곳 100cm' })
@@ -35,8 +35,11 @@ describe('옆면 보기 패널(소유자 요청 2026-12-21)', () => {
     expect(boxes.map((b) => b.getAttribute('data-id'))).toEqual(['chair', 'table'])
     expect(boxes.map((b) => b.getAttribute('data-clash'))).toEqual(['false', 'true'])
     expect(img.querySelector('[data-part="skin"]')).toBeTruthy()
-    expect(screen.getByText(/빨간 테두리는 그 자리 텐트보다 높은 물건/)).toBeTruthy()
-    // 천장선: 물건마다 바로 위 텐트 높이, 닿는 물건은 상자 안으로 들어간 부분을 빨갛게
+    // 상자 테두리는 원래 색(빨간 테두리 없음, 소유자 요청 2026-12-21)
+    expect(boxes.map((b) => b.getAttribute('stroke'))).not.toContain('#C62F23')
+    expect(screen.getByText(/빨간 선은 물건이 텐트 벽 밖으로 나간 자리/)).toBeTruthy()
+    expect(screen.queryByText(/빨간 테두리/)).toBeNull()
+    // 천장선: 물건마다 바로 위 텐트 높이, 닿는 물건은 상자 안으로 들어간 부분만 빨갛게
     const lines = [...img.querySelectorAll('[data-part="ceiling"]')]
     expect(lines.map((l) => l.getAttribute('data-id'))).toEqual(['chair', 'table'])
     expect(img.querySelectorAll('[data-part="ceiling-over"]')).toHaveLength(1)

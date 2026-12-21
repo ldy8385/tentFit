@@ -1,6 +1,6 @@
 // 옆면 보기(소유자 요청 2026-12-21, 배치 모드): 텐트 둘레 화살표로 면을 고르면 그쪽에 서서 본 모습을 그립니다.
 // PC는 오른쪽 패널 맨 위, 휴대폰은 「옆면」 시트. 텐트 윤곽(폴대로 계산)·땅·물건 상자(가까울수록 진하게)·40/90cm 점선,
-// 물건마다 바로 위 텐트 높이 선(천장선), 그 자리 텐트보다 높은 물건은 빨간 테두리. 폴대가 없으면 바닥 폭만 그리고 안내합니다.
+// 물건마다 바로 위 텐트 높이 선(천장선), 물건이 벽 밖으로 나간 자리는 그 선만 빨갛게(상자 테두리는 원래 색, 2026-12-21). 폴대가 없으면 바닥 폭만 그리고 안내합니다.
 import { useId, useMemo, type CSSProperties, type JSX } from 'react'
 import { useCanopy } from '../../app/derived'
 import { closeSideView, pickSideFace } from '../../app/sideViewActions'
@@ -70,8 +70,8 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
               width={w}
               height={it.h}
               fill={c.fill}
-              stroke={it.clash ? CLASH_STROKE : c.stroke}
-              strokeWidth={it.clash ? fs / 4 : fs / 10}
+              stroke={c.stroke}
+              strokeWidth={fs / 10}
               strokeDasharray={it.countsArea ? undefined : `${String(fs / 2)} ${String(fs / 3)}`}
             >
               <title>{`${it.name} · 높이 ${round(it.h)}cm`}</title>
@@ -126,7 +126,7 @@ export function SideViewPanel(p: { variant: 'panel' | 'sheet' }): JSX.Element | 
       <p className="tf-sideview__hint">
         {v.skin === null
           ? NO_POLES_NOTE
-          : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${v.items.length > 0 ? ' · 물건 위 선은 그 물건 바로 위 텐트 높이' : ''}${clash ? ' · 빨간 테두리는 그 자리 텐트보다 높은 물건' : ''}`}
+          : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${v.items.length > 0 ? ' · 물건 위 선은 그 물건 바로 위 텐트 높이' : ''}${clash ? ' · 빨간 선은 물건이 텐트 벽 밖으로 나간 자리' : ''}`}
       </p>
     </>
   )

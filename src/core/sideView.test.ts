@@ -41,7 +41,7 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     expect(table!.near).toBeCloseTo(0.7, 5)
   })
 
-  it('빨간 테두리: 바닥 어느 점에서든 텐트 높이가 물건보다 낮으면(테이블 모서리 높이 20 < 30)', () => {
+  it('벽 밖으로 나감(clash): 바닥 어느 점에서든 텐트 높이가 물건보다 낮으면(테이블 모서리 높이 20 < 30)', () => {
     const l = layoutOf(PYRAMID, [thing('table', 60, 20, { category: 'TABLE' }), thing('chair', 0, 0), thing('tall', 0, 0, { height: 70 })])
     const byId = new Map(sideView(l, canopyOf(l.tent), 'front').items.map((it) => [it.id, it]))
     expect(byId.get('table')!.clash).toBe(true)

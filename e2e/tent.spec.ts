@@ -1083,7 +1083,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await page.keyboard.press('Escape')
     await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
   })
-  test('옆면 보기(2026-12-21): 「옆면 보기」 칩 → 텐트 둘레 화살표 → 고른 면의 모습(오른쪽 패널), 벽보다 높은 물건은 빨간 테두리, [닫기]', async ({ page }) => {
+  test('옆면 보기(2026-12-21): 「옆면 보기」 칩 → 텐트 둘레 화살표 → 고른 면의 모습(오른쪽 패널), 벽 밖으로 나간 자리는 단면 선만 빨갛게, [닫기]', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
     await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
     await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
@@ -1115,7 +1115,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     // 천장선: 그 물건 바로 위 텐트 높이, 상자 안으로 들어온 부분은 빨갛게
     await expect(panel.locator(`[data-part="ceiling"][data-id="${tall.id}"]`)).toHaveCount(1)
     await expect(panel.locator(`[data-part="ceiling-over"][data-id="${tall.id}"]`)).toHaveCount(1)
-    await expect(panel.getByText(/빨간 테두리는 그 자리 텐트보다 높은 물건/)).toBeVisible()
+    await expect(panel.getByText(/빨간 선은 물건이 텐트 벽 밖으로 나간 자리/)).toBeVisible()
     await panel.getByRole('group', { name: '보는 면' }).getByRole('button', { name: '앞' }).click()
     await expect(panel.getByRole('img', { name: '앞에서 본 모습 · 바닥 폭 620cm · 가장 높은 곳 180cm' })).toBeVisible()
     await expect(front).toHaveAttribute('aria-pressed', 'true')
