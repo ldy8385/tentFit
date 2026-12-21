@@ -17,6 +17,7 @@
 // - 측정 중(tentControlsEnabled false)이면 모든 컨트롤이 비활성입니다(§4.3).
 import { useState, type JSX } from 'react'
 import { useDoc, useStores, useUi } from '../../app/stores'
+import { InnerLinkSection } from './InnerLinkSection'
 import { PoleSection } from './PoleSection'
 import {
   attachInnerToWall,
@@ -217,6 +218,11 @@ export function TentEditor(p: {
         <p className="tf-panel__empty">{p.emptyText ?? EMPTY_TARGET_TEXT}</p>
       ) : (
         <TargetFields target={live} layout={layout} vertexIndex={vertexIndex} enabled={enabled} variant={p.variant} outerLabel={p.outerLabel} />
+      )}
+
+      {/* 고른 이너의 높이(이너텐트 연결점·천과 간격, 폴대가 있을 때만, 2026-12-21) */}
+      {p.poles !== false && !drawing && live !== null && live !== 'outer' && (tent.poles?.length ?? 0) > 0 && (
+        <InnerLinkSection innerId={live.innerId} enabled={enabled} />
       )}
 
       {p.poles !== false && !outerPending && tentLock !== 'outer' && <PoleSection enabled={enabled && !drawing} />}

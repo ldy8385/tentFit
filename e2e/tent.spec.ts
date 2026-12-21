@@ -1127,6 +1127,45 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     expect((await getUi(page)).sideView).toBeNull()
   })
 
+  test('이너텐트 연결점(2026-12-21): 이너를 고르고 [+ 연결점]으로 여러 개 찍고(바닥 밖은 알림), 끌어 옮기고, 「천과 간격」을 고치고, Delete로 지운다', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(async () => (await getTent(page)).poles?.length).toBe(1)
+    // 이너 1(가운데 (−200, 0), 220×300)을 고르면 칸이 생김. 연결점이 없으면 자동
+    await tentEditor(page).getByRole('list', { name: '텐트 구성' }).getByRole('button', { name: /이너 1/ }).click()
+    const links = tentEditor(page).getByRole('group', { name: '이너텐트 연결점' })
+    await expect(links.getByText(/자동 계산해요/)).toBeVisible()
+    await links.getByRole('button', { name: '+ 연결점' }).click()
+    await expect(links.getByRole('status')).toHaveText(/이너 바닥 위 연결점 자리를 누르세요/)
+    await page.mouse.click(...xy(await worldToClient(page, -200, 0)))
+    await page.mouse.click(...xy(await worldToClient(page, -160, 0)))
+    await expect.poll(async () => (await getTent(page)).inners[0]!.links).toEqual([
+      [0, 0],
+      [40, 0],
+    ])
+    await page.mouse.click(...xy(await worldToClient(page, 100, 0))) // 전실
+    await expect(page.getByText('이너텐트 연결점은 이너 바닥 안에 찍어 주세요')).toBeVisible()
+    await links.getByRole('button', { name: '완료' }).click()
+    const rows = links.getByRole('list', { name: '연결점 목록' }).getByRole('button')
+    await expect(rows).toHaveCount(2)
+    await expect(rows.first()).toHaveText(/연결점 1높이 \d+cm/)
+
+    // 두 번째 점을 끌어 (−160, 30)으로(고르기도 됨)
+    await dragBetween(page, await worldToClient(page, -160, 0), await worldToClient(page, -160, 30))
+    await expect.poll(async () => (await getTent(page)).inners[0]!.links?.[1]).toEqual([40, 30])
+    await expect(links.getByRole('button', { name: /연결점 2/ })).toHaveAttribute('aria-pressed', 'true')
+    expect((await getDoc(page)).inGesture).toBe(false)
+
+    await setPanelNumber(links, '천과 간격', 20)
+    await expect.poll(async () => (await getTent(page)).inners[0]!.gap).toBe(20)
+    await links.getByLabel('천과 간격').blur()
+    await page.keyboard.press('Delete')
+    await expect.poll(async () => (await getTent(page)).inners[0]!.links).toEqual([[0, 0]])
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(async () => (await getTent(page)).inners[0]!.links?.length).toBe(2)
+  })
+
   test('꽂는 폴대: 한 번 누르면 들어가고, 빈 곳을 누르면 고르기가 풀리며, 폴대를 누르면 다시 고르고 Delete로 지운다', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
     await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()

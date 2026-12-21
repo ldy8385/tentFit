@@ -735,3 +735,78 @@ describe('옆면 보기(소유자 요청 2026-12-21)', () => {
     expect(ui.getState().mobileSheet).toBe('none')
   })
 })
+
+describe('이너텐트 연결점 고르기·찍기(소유자 요청 2026-12-21)', () => {
+  const IN = { innerId: 'in1' }
+  function withLinks(n: number): Layout {
+    const l = layoutWith([])
+    l.tent.inners = [{ id: 'in1', name: '이너', shape: { kind: 'rect', w: 100, h: 100 }, x: 0, y: 0, rotation: 0, ...(n > 0 ? { links: Array.from({ length: n }, (_, i): [number, number] => [i, 0]) } : {}) }]
+    return l
+  }
+
+  it('기본값 없음. 이너를 골랐을 때만 고르기·찍기, 고르면 꼭짓점·찍기를 풂', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    expect(ui.getState()).toMatchObject({ linkIndex: null, linkPlacing: false })
+    ui.getState().selectLink(0)
+    ui.getState().startLinkPlacing()
+    expect(ui.getState()).toMatchObject({ linkIndex: null, linkPlacing: false }) // 대상 없음
+    ui.getState().selectTentTarget('outer')
+    ui.getState().startLinkPlacing()
+    expect(ui.getState().linkPlacing).toBe(false) // 외곽은 연결점 없음
+    ui.getState().selectTentTarget(IN, 2)
+    ui.getState().startLinkPlacing()
+    expect(ui.getState()).toMatchObject({ linkPlacing: true, linkIndex: null, vertexIndex: null, tentTarget: IN })
+    ui.getState().selectLink(1)
+    expect(ui.getState()).toMatchObject({ linkIndex: 1, linkPlacing: false, vertexIndex: null })
+    ui.getState().selectTentTarget(IN, 0)
+    expect(ui.getState()).toMatchObject({ linkIndex: null, vertexIndex: 0 }) // 꼭짓점을 고르면 연결점은 풂
+    ui.getState().startLinkPlacing()
+    ui.getState().endLinkPlacing()
+    expect(ui.getState().linkPlacing).toBe(false)
+  })
+
+  it('다른 대상·모드·그리기·폴대로 넘어가면 연결점 고르기·찍기를 끝냄', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    const reset = () => {
+      ui.getState().selectTentTarget(IN)
+      ui.getState().selectLink(0)
+    }
+    reset()
+    ui.getState().selectTentTarget('outer')
+    expect(ui.getState().linkIndex).toBeNull()
+    reset()
+    ui.getState().startLinkPlacing()
+    ui.getState().setMode('place')
+    expect(ui.getState()).toMatchObject({ linkIndex: null, linkPlacing: false })
+    ui.getState().setMode('tent')
+    reset()
+    ui.getState().startDrawing(IN)
+    expect(ui.getState().linkIndex).toBeNull()
+    ui.getState().endDrawing()
+    reset()
+    ui.getState().startLinkPlacing()
+    ui.getState().startPolePlacing('post')
+    expect(ui.getState()).toMatchObject({ linkIndex: null, linkPlacing: false })
+    ui.getState().endPolePlacing()
+    reset()
+    ui.getState().selectPole('p1')
+    expect(ui.getState().linkIndex).toBeNull()
+    reset()
+    ui.getState().startLinkPlacing()
+    ui.getState().setTentLock('inners')
+    expect(ui.getState()).toMatchObject({ linkIndex: null, linkPlacing: false })
+  })
+
+  it('pruneTentTarget: 없는 번호·없어진 이너면 풂', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().selectTentTarget(IN)
+    ui.getState().selectLink(1)
+    ui.getState().pruneTentTarget(withLinks(2))
+    expect(ui.getState().linkIndex).toBe(1)
+    ui.getState().pruneTentTarget(withLinks(1))
+    expect(ui.getState().linkIndex).toBeNull()
+    ui.getState().startLinkPlacing()
+    ui.getState().pruneTentTarget(layoutWith([]))
+    expect(ui.getState()).toMatchObject({ tentTarget: null, linkPlacing: false })
+  })
+})

@@ -146,6 +146,11 @@ function nearRing(p: Pt, ring: readonly Pt[], tol: number): boolean {
   return false
 }
 
+/** 이너 바닥(월드 고리) 안이거나 둘레 위(0.5cm 안)인지. 연결점은 여기 있어야 계산에 씀 */
+export function onInnerFloor(floor: readonly Pt[], p: Pt): boolean {
+  return pointInRing(p, [...floor]) || nearRing(p, floor, ON_FLOOR_CM)
+}
+
 function autoPoints(fly: Canopy, floor: readonly Pt[], g: number): P3[] {
   const step = Math.min(AUTO_STEP_MAX, Math.max(AUTO_STEP_MIN, Math.sqrt(Math.abs(ringArea([...floor])) / AUTO_SAMPLES)))
   const out: P3[] = []
@@ -211,7 +216,7 @@ function computeInnerCanopy(inner: Inner, fly: Canopy): InnerCanopy {
   const links: P3[] = []
   for (const local of inner.links ?? []) {
     const w = linkToWorld(inner, local)
-    if (!pointInRing(w, floor) && !nearRing(w, floor, ON_FLOOR_CM)) continue
+    if (!onInnerFloor(floor, w)) continue
     const f = heightAt(fly, w)
     if (f === null) continue
     links.push([w[0], w[1], Math.max(0, f - g)])

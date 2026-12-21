@@ -13,6 +13,7 @@ import { moveItems } from '../core/ops/items'
 import { blurActiveInput } from '../ui/fields/blurActive'
 import { deleteSelected, duplicateSelected, rotateSelected90 } from './actions'
 import { useStores, type Stores } from './stores'
+import { deleteLinkAction, endLinkPlacingAction } from './innerLinkActions'
 import { cancelPolePlacing, deletePoleAction } from './poleActions'
 import { cancelDrawing, deleteTargetVertex, undoDrawPoint } from './tentActions'
 import { fitToLayout } from './viewActions'
@@ -107,6 +108,11 @@ function runTentShortcut(a: ShortcutAction, stores: Stores): boolean | null {
         deletePoleAction(stores, ui.poleId)
         return true
       }
+      // 고른 이너텐트 연결점(2026-12-21)
+      if (ui.linkIndex !== null && ui.tentTarget !== null && ui.tentTarget !== 'outer') {
+        deleteLinkAction(stores, ui.tentTarget.innerId, ui.linkIndex)
+        return true
+      }
       if (ui.tentTarget === null || ui.vertexIndex === null) return false
       const result = deleteTargetVertex(stores, ui.tentTarget, ui.vertexIndex)
       if (!result.ok) stores.ui.getState().showToast(result.error)
@@ -115,6 +121,14 @@ function runTentShortcut(a: ShortcutAction, stores: Stores): boolean | null {
     case 'escape':
       if (ui.poleId !== null) {
         ui.selectPole(null)
+        return true
+      }
+      if (ui.linkPlacing) {
+        endLinkPlacingAction(stores)
+        return true
+      }
+      if (ui.linkIndex !== null) {
+        ui.selectLink(null)
         return true
       }
       if (ui.tentTarget !== null && ui.vertexIndex !== null) {

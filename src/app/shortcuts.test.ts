@@ -395,6 +395,38 @@ describe('runShortcut — 그리는 중(Plan 4.1 판단 Q5)', () => {
   })
 })
 
+describe('runShortcut — 이너텐트 연결점(소유자 요청 2026-12-21)', () => {
+  function linkSetup() {
+    const tent: Tent = {
+      ...TENT,
+      inners: [{ id: 'in', name: '이너', shape: { kind: 'rect', w: 100, h: 100 }, x: 0, y: 0, rotation: 0, links: [[0, 0], [10, 0]] }],
+      poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 120 }],
+    }
+    const stores: Stores = { doc: createDocStore(createLayout(tent, { name: '배치', now: '2026-12-21T00:00:00.000Z' })), ui: createUiStore() }
+    stores.ui.getState().setMode('tent')
+    stores.ui.getState().selectTentTarget({ innerId: 'in' })
+    return stores
+  }
+
+  it('찍는 중 Esc는 찍기만 끝냄(이너는 그대로 고름)', () => {
+    const stores = linkSetup()
+    stores.ui.getState().startLinkPlacing()
+    expect(runShortcut({ type: 'escape' }, stores)).toBe(true)
+    expect(stores.ui.getState()).toMatchObject({ linkPlacing: false, tentTarget: { innerId: 'in' } })
+  })
+
+  it('고른 연결점: Delete는 그 점을 지우고, Esc는 고르기만 푼다', () => {
+    const stores = linkSetup()
+    stores.ui.getState().selectLink(1)
+    expect(runShortcut({ type: 'escape' }, stores)).toBe(true)
+    expect(stores.ui.getState()).toMatchObject({ linkIndex: null, tentTarget: { innerId: 'in' } })
+    stores.ui.getState().selectLink(0)
+    expect(runShortcut({ type: 'delete' }, stores)).toBe(true)
+    expect(stores.doc.getState().layout.tent.inners[0]!.links).toEqual([[10, 0]])
+    expect(stores.ui.getState().linkIndex).toBeNull()
+  })
+})
+
 describe('runShortcut — 폴대(소유자 요청 2026-12-21)', () => {
   function poleSetup() {
     const tent: Tent = { ...TENT, poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 120 }] }

@@ -50,7 +50,8 @@ export function HeightBands(): JSX.Element | null {
   )
 }
 
-function Label(props: { text: string; at: Pt; zoom: number; color: string; dy: number }): JSX.Element {
+/** 높이 숫자(화면 크기 고정, 배경색 테두리) */
+export function Label(props: { text: string; at: Pt; zoom: number; color: string; dy: number }): JSX.Element {
   const k = 1 / props.zoom
   const width = Math.max(32, [...props.text].length * 9)
   return (

@@ -16,6 +16,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla'
 import { useStats, useTentHeights, useZones } from '../../app/derived'
 import { moveBackdrop, scaleBackdropAt } from '../../app/backdropActions'
 import { measurementRows, measureTap } from '../../app/measureActions'
+import { appendLinkPoint, LINK_OUTSIDE_MESSAGE, moveLinkAction } from '../../app/innerLinkActions'
 import { appendPolePoint, setPolePointAction } from '../../app/poleActions'
 import { useDoc, useStores, useUi, type Stores } from '../../app/stores'
 import {
@@ -51,6 +52,8 @@ import { itemsInRect, rectFromCorners } from './marquee'
 import { GridShape, ItemShape, TentContent, WarningMarks } from './nodes'
 import { HeightBands, HeightProbeMark, PoleMarks, type HeightProbe } from './PoleLayer'
 import { classifyPolePress, poleDragFor, poleDragPoint, type PoleDrag, type PolePress } from './poleGesture'
+import { InnerLinkMarks, type LinkPreview } from './InnerLinkLayer'
+import { classifyLinkPress, linkDragFor, linkDragPoint, type LinkDrag, type LinkPress } from './linkGesture'
 import type { PoleEnd } from '../../core/ops/poles'
 import { VERTEX_GRAB_PX } from '../tentEdit'
 import {
@@ -107,6 +110,8 @@ type Overlay = {
   drawPointer: { screen: Pt; pointer: PointerKind; right: boolean } | null
   /** 폴대 점 끌기 미리보기(월드 cm). 손을 떼거나 되돌리면 null */
   polePreview: { poleId: string; end: PoleEnd; at: Pt } | null
+  /** 이너텐트 연결점 끌기 미리보기(월드 cm, 2026-12-21). 손을 떼거나 되돌리면 null */
+  linkPreview: LinkPreview | null
   /** 실시간 높이 보기의 가리킨 자리(화면 px). 안 보이면 null */
   probe: HeightProbe | null
 }
@@ -238,6 +243,12 @@ class BoardController {
   /** 폴대 점 끌기 후보. poleDragLive면 실제로 끄는 중(미리보기, 제스처 열림) */
   private poleDrag: PoleDrag | null = null
   private poleDragLive = false
+  /** 이번 누름이 이너텐트 연결점 찍는 중에 시작됐음(탭 = 점 하나, 끌기 = 화면 이동, 2026-12-21) */
+  private pressInLink = false
+  /** 텐트 모드 누름의 연결점 판정(고른 이너의 연결점 = 탭하면 고르기, 끌면 옮기기) */
+  private linkHit: LinkPress | null = null
+  private linkDrag: LinkDrag | null = null
+  private linkDragLive = false
   /** 첫 포인터를 누른 화면 점(고무줄을 탭/끌기 경계 안에서만 보이게) */
   private pressStart: Pt | null = null
   /** Shift를 누르고 있음(포인터·키 이벤트로 갱신). 끄는 동안 누르면 상하좌우로만 이동 */
@@ -405,9 +416,14 @@ class BoardController {
       this.pressInDraw = !this.pressInProbe && !this.pressInBackdrop && !this.pressInMeasure && tentMode && ui.drawing !== null && tentControlsEnabled(ui)
       this.pressInPole =
         !this.pressInProbe && !this.pressInBackdrop && !this.pressInMeasure && !this.pressInDraw && tentMode && ui.polePlacing !== null && tentControlsEnabled(ui)
+      this.pressInLink =
+        !this.pressInProbe && !this.pressInBackdrop && !this.pressInMeasure && !this.pressInDraw && !this.pressInPole && tentMode && ui.linkPlacing && tentControlsEnabled(ui)
       this.poleHit = null
       this.poleDrag = null
       this.poleDragLive = false
+      this.linkHit = null
+      this.linkDrag = null
+      this.linkDragLive = false
       this.pressStart = p
       if (this.pressInProbe) {
         // 물건·텐트를 잡지 않습니다. 마우스는 이 누름으로 끄고(다른 곳 클릭 = 해제), 손가락·펜은 그 자리 높이를 보입니다.
@@ -417,7 +433,7 @@ class BoardController {
       } else if (this.pressInBackdrop || this.pressInMeasure) {
         // 맞추기 중에는 물건·텐트를 잡지 않습니다(Konva 끌기도 잠금).
         this.lock()
-      } else if (this.pressInDraw || this.pressInPole) {
+      } else if (this.pressInDraw || this.pressInPole || this.pressInLink) {
         if (!panOverride) this.showRubber(p, kind)
       } else if (tentMode) {
         if (!panOverride) onNode = this.pressTent(p, kind, e.pointerId)
@@ -437,7 +453,7 @@ class BoardController {
       this.arbiter.down(
         sample,
         onNode,
-        this.pressInProbe || this.pressInTent || this.pressInDraw || this.pressInPole || this.pressInBackdrop || this.pressInMeasure ? 'pan' : 'marquee',
+        this.pressInProbe || this.pressInTent || this.pressInDraw || this.pressInPole || this.pressInLink || this.pressInBackdrop || this.pressInMeasure ? 'pan' : 'marquee',
       ),
     )
     if (this.arbiter.pointerCount >= 2) {
@@ -475,7 +491,7 @@ class BoardController {
     }
     this.handle(outs)
     this.dragTent(e.pointerId, p)
-    if (this.pressInDraw || this.pressInPole) this.trackRubber(p, toPointerKind(e.pointerType))
+    if (this.pressInDraw || this.pressInPole || this.pressInLink) this.trackRubber(p, toPointerKind(e.pointerType))
     if (this.pressInProbe && this.arbiter.pointerCount === 1 && this.stores.ui.getState().heightProbe && e.pointerType !== 'mouse') {
       this.overlay.setState({ probe: { screen: [p[0], p[1]], pointer: toPointerKind(e.pointerType) } })
     }
@@ -499,11 +515,13 @@ class BoardController {
       this.tentHit = null
       this.tentPrev = null
       // 터치 고무줄은 누르는 동안만 보입니다(마우스·펜은 hover로 이어짐). setTimeout(afterAllUp)보다 먼저 지웁니다.
-      if ((this.pressInDraw || this.pressInPole) && this.overlay.getState().drawPointer?.pointer === 'touch') this.hideRubber()
+      if ((this.pressInDraw || this.pressInPole || this.pressInLink) && this.overlay.getState().drawPointer?.pointer === 'touch') this.hideRubber()
       this.pressInDraw = false
       this.pressInPole = false
+      this.pressInLink = false
       this.pressInProbe = false
       this.poleHit = null
+      this.linkHit = null
       this.pressInBackdrop = false
       this.pressInMeasure = false
       this.pressStart = null
@@ -514,11 +532,12 @@ class BoardController {
   /** 캔버스 포인터의 pointercancel·touchcancel·visibilitychange(hidden): 시작 상태로 되돌리고 커밋하지 않습니다(§4.5). */
   readonly cancelAll = (): void => {
     this.handle(this.arbiter.cancel())
-    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null) this.cancelNodeGesture()
+    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null || this.linkDrag !== null) this.cancelNodeGesture()
     // 그린 점은 지우지 않습니다(앞 탭들에서 이미 찍힘). 이번 누름의 고무줄만 지웁니다.
     this.overlay.setState({ marquee: null, drawPointer: null })
     this.pressInDraw = false
     this.pressInPole = false
+    this.pressInLink = false
     this.pressInProbe = false
     this.pressStart = null
     this.afterAllUp()
@@ -547,6 +566,8 @@ class BoardController {
     this.tentDragLive = false
     this.poleDrag = null
     this.poleDragLive = false
+    this.linkDrag = null
+    this.linkDragLive = false
     this.session = null
     this.closeGesture()
     this.stores.ui.getState().setCanvasPressed(false)
@@ -555,7 +576,7 @@ class BoardController {
   /** 떼기를 놓친 앞 제스처의 흔적(끌던 노드·텐트 미리보기·범위 선택 사각형·잠금)을 지웁니다. 새 누름 직전에 부릅니다. */
   private recoverStale(): void {
     this.handle(this.arbiter.cancel())
-    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null) this.cancelNodeGesture()
+    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null || this.linkDrag !== null) this.cancelNodeGesture()
     this.overlay.setState({ marquee: null, drawPointer: null })
     this.suppress = false
     this.unlock()
@@ -575,7 +596,7 @@ class BoardController {
     let n = 0
     for (const t of Array.from(e.touches)) if (this.isCanvasTouch(t)) n += 1
     if (n < 2) return
-    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null) this.cancelNodeGesture()
+    if (this.session || this.isKonvaBusy() || this.tentDrag !== null || this.poleDrag !== null || this.linkDrag !== null) this.cancelNodeGesture()
     this.lock()
     this.hideRubber()
   }
@@ -642,7 +663,7 @@ class BoardController {
 
   private drawingActive(): boolean {
     const ui = this.stores.ui.getState()
-    return ui.mode === 'tent' && (ui.drawing !== null || ui.polePlacing !== null) && tentControlsEnabled(ui)
+    return ui.mode === 'tent' && (ui.drawing !== null || ui.polePlacing !== null || ui.linkPlacing) && tentControlsEnabled(ui)
   }
 
   private showRubber(screen: Pt, pointer: PointerKind): void {
@@ -709,6 +730,13 @@ class BoardController {
     return { tol: ui.view.zoom > 0 ? VERTEX_GRAB_PX[pointer] / ui.view.zoom : 0, grid: this.vertexGrid() }
   }
 
+  /** 이너텐트 연결점 찍는 중 탭: 맞춘 자리에 하나 넣습니다(바닥 밖이면 알림, innerLinkActions). */
+  private onLinkTap(o: { x: number; y: number; pointer: PointerKind }): void {
+    const ui = this.stores.ui.getState()
+    if (!ui.linkPlacing || !tentControlsEnabled(ui)) return
+    appendLinkPoint(this.stores, screenToWorld(ui.view, [o.x, o.y]), this.poleSnap(o.pointer))
+  }
+
   /** 폴대 찍는 중 탭: 맞춘 점을 더하고 다 모이면 폴대를 넣습니다(poleActions). */
   private onPoleTap(o: { x: number; y: number; pointer: PointerKind }): void {
     const ui = this.stores.ui.getState()
@@ -769,6 +797,7 @@ class BoardController {
           }
           if (this.pressInDraw) this.onDrawTap(o)
           else if (this.pressInPole) this.onPoleTap(o)
+          else if (this.pressInLink) this.onLinkTap(o)
           else if (this.pressInTent) this.onTentTap()
           else this.onTap(o.onNode, o.shift)
           break
@@ -852,6 +881,15 @@ class BoardController {
     // 측정 중 등 텐트 컨트롤이 잠기면 누름은 빈 곳(화면 이동)이고 탭도 아무것도 하지 않습니다.
     if (!tentControlsEnabled(ui)) return false
     const layout = this.stores.doc.getState().layout
+    // 이너텐트 연결점(2026-12-21): 고른 이너의 연결점이 가장 먼저(탭 = 고르기, 끌기 = 옮기기)
+    const link = classifyLinkPress(layout, ui.tentTarget, ui.view, p, kind)
+    if (link !== null) {
+      this.linkHit = link
+      this.tentHit = null
+      this.linkDrag = linkDragFor(link, pointerId, kind, p, ui.view)
+      this.linkDragLive = false
+      return true
+    }
     const hit = classifyTentPress(layout, ui.tentTarget, ui.view, p, kind, ui.tentLock, ui.outerPending)
     // 폴대(소유자 요청 2026-12-21): 고른 폴대의 점 > 고른 대상의 꼭짓점·+·변 > 폴대 선·기둥 > 이너·외곽
     const pole = ui.tentLock === 'outer' || ui.outerPending ? null : classifyPolePress(layout, ui.poleId, ui.view, p, kind)
@@ -880,10 +918,16 @@ class BoardController {
   private onTentTap(): void {
     const hit = this.tentHit
     const pole = this.poleHit
+    const link = this.linkHit
     this.tentHit = null
     this.poleHit = null
+    this.linkHit = null
     this.tentPrev = null
     const ui = this.stores.ui.getState()
+    if (link !== null) {
+      if (tentControlsEnabled(ui)) ui.selectLink(link.index)
+      return
+    }
     if (pole !== null) {
       if (pole.kind === 'pole' && tentControlsEnabled(ui)) ui.selectPole(pole.poleId)
       return
@@ -918,6 +962,7 @@ class BoardController {
   }
 
   private dragTent(pointerId: number, p: Pt): void {
+    if (this.dragLink(pointerId, p)) return
     if (this.dragPole(pointerId, p)) return
     const drag = this.tentDrag
     if (drag === null || drag.pointerId !== pointerId || this.arbiter.pointerCount !== 1) return
@@ -974,7 +1019,42 @@ class BoardController {
     return true
   }
 
+  /** 연결점 끌기: 경계를 넘으면 제스처를 열고 미리보기 자리를 그립니다(바닥 밖이면 처음 자리). 연결점 끌기면 true */
+  private dragLink(pointerId: number, p: Pt): boolean {
+    const drag = this.linkDrag
+    if (drag === null || drag.pointerId !== pointerId || this.arbiter.pointerCount !== 1) return drag !== null
+    if (!this.linkDragLive) {
+      const slop = TAP_SLOP[drag.pointer]
+      if (this.locked || this.suppress || Math.max(Math.abs(p[0] - drag.start[0]), Math.abs(p[1] - drag.start[1])) < slop) return true
+      this.linkDragLive = true
+      this.openGesture()
+      this.stores.ui.getState().selectLink(drag.index)
+    }
+    const ui = this.stores.ui.getState()
+    const at = linkDragPoint(this.stores.doc.getState().layout, drag, p, ui.view, { snap: this.poleSnap(drag.pointer), axisLock: this.axisLocked() })
+    this.overlay.setState({ linkPreview: { innerId: drag.innerId, index: drag.index, at: at === null || at === 'outside' ? drag.from : at } })
+    return true
+  }
+
+  /** 연결점 끌기를 마침: 끄던 중이면 마지막 자리로 한 번 커밋(제자리면 기록 없음, 바닥 밖이면 알림). 연결점 끌기였으면 true */
+  private endLinkDrag(pointerId: number, p: Pt): boolean {
+    const drag = this.linkDrag
+    if (drag === null || drag.pointerId !== pointerId) return false
+    const live = this.linkDragLive
+    this.linkDrag = null
+    this.linkDragLive = false
+    if (!live) return true
+    const ui = this.stores.ui.getState()
+    const at = linkDragPoint(this.stores.doc.getState().layout, drag, p, ui.view, { snap: this.poleSnap(drag.pointer), axisLock: this.axisLocked() })
+    this.overlay.setState({ linkPreview: null })
+    this.closeGesture()
+    if (at === 'outside') ui.showToast(LINK_OUTSIDE_MESSAGE)
+    else if (at !== null) moveLinkAction(this.stores, drag.innerId, drag.index, at)
+    return true
+  }
+
   private endTentDrag(pointerId: number, p: Pt): void {
+    if (this.endLinkDrag(pointerId, p)) return
     if (this.endPoleDrag(pointerId, p)) return
     const drag = this.tentDrag
     if (drag === null || drag.pointerId !== pointerId) return
@@ -1006,7 +1086,10 @@ class BoardController {
     this.poleDrag = null
     this.poleDragLive = false
     this.poleHit = null
-    this.overlay.setState({ tentPreview: null, polePreview: null })
+    this.linkDrag = null
+    this.linkDragLive = false
+    this.linkHit = null
+    this.overlay.setState({ tentPreview: null, polePreview: null, linkPreview: null })
     const prev = this.tentPrev
     this.tentPrev = null
     if (prev !== null) this.stores.ui.getState().selectTentTarget(prev.target, prev.vertexIndex)
@@ -1509,7 +1592,7 @@ export function Board(): JSX.Element {
   const trRef = useRef<Konva.Transformer>(null)
   const [activeIds, setActiveIds] = useState<ReadonlySet<string>>(EMPTY_IDS)
   const [overlay] = useState(() =>
-    createStore<Overlay>()(() => ({ marquee: null, badge: null, tentPreview: null, drawPointer: null, snapGuides: [], polePreview: null, probe: null })),
+    createStore<Overlay>()(() => ({ marquee: null, badge: null, tentPreview: null, drawPointer: null, snapGuides: [], polePreview: null, linkPreview: null, probe: null })),
   )
   const ctl = useMemo(() => new BoardController(stores, overlay, setActiveIds), [stores, overlay])
 
@@ -1700,6 +1783,7 @@ export function Board(): JSX.Element {
               그리는 중에는 핸들 대신 그리는 선(누르면 점이 되므로 핸들을 보이지 않음). */}
           {mode === 'tent' && (drawing !== null ? <DrawEditLayer overlay={overlay} /> : <TentEditLayer overlay={overlay} />)}
           {mode === 'tent' && drawing === null && <PoleMarks overlay={overlay} editing />}
+          {mode === 'tent' && drawing === null && <InnerLinkMarks overlay={overlay} />}
           <HeightProbeMark overlay={overlay} />
         </Layer>
         <Layer>

@@ -86,6 +86,10 @@ export type UiState = {
   poleId: string | null
   /** 폴대 찍는 중이면 그 상태 */
   polePlacing: PolePlacing | null
+  /** 이너텐트 연결점(소유자 요청 2026-12-21): 고른 이너(tentTarget)의 고른 연결점 번호. 대상이 바뀌면 풂 */
+  linkIndex: number | null
+  /** 고른 이너에 연결점을 찍는 중(누를 때마다 하나씩, [완료]·Esc로 끝) */
+  linkPlacing: boolean
   /** 높이 띠(소유자 요청 2026-12-21): 폴대가 있는 텐트의 바닥에 누울 수 있는 곳(40cm 이상)을 깔기. 이 브라우저에 기억 */
   heightLie: boolean
   /** 높이 띠: 앉을 수 있는 곳(90cm 이상). 이 브라우저에 기억 */
@@ -138,6 +142,11 @@ export type UiState = {
   endPolePlacing(): void
   /** 고른 폴대가 문서에 없으면 풉니다(실행 취소·불러오기). 폴대가 하나도 없으면 높이 창·실시간 높이 보기도 닫습니다 */
   prunePole(layout: Layout): void
+  /** 연결점 고르기(null = 풀기). 이너를 골랐을 때만, 고르면 꼭짓점·찍기를 풉니다 */
+  selectLink(index: number | null): void
+  /** 고른 이너에 연결점 찍기 시작(꼭짓점·연결점·그리기·폴대를 풂). 이너를 고르지 않았으면 시작하지 않습니다 */
+  startLinkPlacing(): void
+  endLinkPlacing(): void
   /** 토스트를 띄웁니다. id는 부를 때마다 1씩 올라갑니다(같은 문구도 새 토스트) */
   showToast(text: string): void
   /** 지금 토스트의 id가 같을 때만 지웁니다(늦게 도착한 타이머가 새 토스트를 지우지 않게) */
@@ -297,6 +306,8 @@ export function createUiStore(
       polygonFocus: null,
       poleId: null,
       polePlacing: null,
+      linkIndex: null,
+      linkPlacing: false,
       heightLie: init?.heightLie ?? false,
       heightSit: init?.heightSit ?? false,
       heightPanelOpen: false,
@@ -344,6 +355,8 @@ export function createUiStore(
             polygonFocus: null,
             poleId: null,
             polePlacing: null,
+            linkIndex: null,
+            linkPlacing: false,
             heightProbe: false,
             sideView: null,
             mobileSheet: PLACE_ONLY_SHEETS.has(s.mobileSheet) ? 'none' : s.mobileSheet,
@@ -360,6 +373,8 @@ export function createUiStore(
           polygonFocus: null,
           poleId: null,
           polePlacing: null,
+          linkIndex: null,
+          linkPlacing: false,
           heightProbe: false,
           mobileSheet: s.mobileSheet === 'tent' ? 'none' : s.mobileSheet,
         })
@@ -375,12 +390,15 @@ export function createUiStore(
         const dropDrawing = s.drawing !== null && changed
         // 대상을 고르면 폴대 고르기·찍기를 풉니다(대상 해제는 폴대를 건드리지 않음).
         const dropPole = next !== null && (s.poleId !== null || s.polePlacing !== null)
+        // 다른 대상·꼭짓점을 고르면 연결점 고르기·찍기를 풉니다
+        const dropLink = (changed || nextIndex !== null) && (s.linkIndex !== null || s.linkPlacing)
         set({
           tentTarget: next,
           vertexIndex: nextIndex,
           ...(dropDrawing ? { drawing: null } : {}),
           ...(changed && s.polygonFocus !== null ? { polygonFocus: null } : {}),
           ...(dropPole ? { poleId: null, polePlacing: null } : {}),
+          ...(dropLink ? { linkIndex: null, linkPlacing: false } : {}),
         })
       },
       pruneMeasurements(layout) {
@@ -400,15 +418,20 @@ export function createUiStore(
         if (s.tentTarget === null) return
         const count = vertexCountOf(layout, s.tentTarget)
         if (count === null) {
-          set({ tentTarget: null, vertexIndex: null })
+          set({ tentTarget: null, vertexIndex: null, linkIndex: null, linkPlacing: false })
           return
         }
         if (s.vertexIndex !== null && s.vertexIndex >= count) set({ vertexIndex: null })
+        const target = s.tentTarget
+        if (s.linkIndex !== null && target !== 'outer') {
+          const links = layout.tent.inners.find((it) => it.id === target.innerId)?.links ?? []
+          if (s.linkIndex >= links.length) set({ linkIndex: null })
+        }
       },
       startDrawing(goal) {
         const s = get()
         const target: TentTarget | null = goal === 'newInner' ? null : goal === 'outer' ? (s.outerPending ? null : 'outer') : { innerId: goal.innerId }
-        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null, poleId: null, polePlacing: null, heightProbe: false })
+        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null, poleId: null, polePlacing: null, linkIndex: null, linkPlacing: false, heightProbe: false })
       },
       setDrawPoints(points) {
         const d = get().drawing
@@ -425,7 +448,8 @@ export function createUiStore(
           tentLock: lock,
           drawing: null,
           polePlacing: null,
-          ...(locked ? { tentTarget: null, vertexIndex: null } : {}),
+          linkPlacing: false,
+          ...(locked ? { tentTarget: null, vertexIndex: null, linkIndex: null } : {}),
           ...(polesBlocked({ tentLock: lock, outerPending: s.outerPending }) ? { poleId: null } : {}),
         })
       },
@@ -445,12 +469,12 @@ export function createUiStore(
           return
         }
         if (s.poleId === next && s.tentTarget === null && s.drawing === null && s.polePlacing === null) return
-        set({ poleId: next, tentTarget: null, vertexIndex: null, drawing: null, polePlacing: null, polygonFocus: null })
+        set({ poleId: next, tentTarget: null, vertexIndex: null, drawing: null, polePlacing: null, polygonFocus: null, linkIndex: null, linkPlacing: false })
       },
       startPolePlacing(kind) {
         const s = get()
         if (polesBlocked(s)) return
-        set({ polePlacing: { kind, points: [] }, poleId: null, tentTarget: null, vertexIndex: null, drawing: null, polygonFocus: null, heightProbe: false })
+        set({ polePlacing: { kind, points: [] }, poleId: null, tentTarget: null, vertexIndex: null, drawing: null, polygonFocus: null, linkIndex: null, linkPlacing: false, heightProbe: false })
       },
       setPolePlacePoints(points) {
         const p = get().polePlacing
@@ -458,6 +482,20 @@ export function createUiStore(
       },
       endPolePlacing() {
         if (get().polePlacing !== null) set({ polePlacing: null })
+      },
+      selectLink(index) {
+        const s = get()
+        const next = index !== null && Number.isInteger(index) && index >= 0 && s.tentTarget !== null && s.tentTarget !== 'outer' ? index : null
+        if (s.linkIndex === next && (next === null || (!s.linkPlacing && s.vertexIndex === null))) return
+        set(next === null ? { linkIndex: null } : { linkIndex: next, linkPlacing: false, vertexIndex: null, polygonFocus: null })
+      },
+      startLinkPlacing() {
+        const s = get()
+        if (s.tentTarget === null || s.tentTarget === 'outer' || tentTargetBlocked(s, s.tentTarget)) return
+        set({ linkPlacing: true, linkIndex: null, vertexIndex: null, drawing: null, polygonFocus: null, poleId: null, polePlacing: null, heightProbe: false })
+      },
+      endLinkPlacing() {
+        if (get().linkPlacing) set({ linkPlacing: false })
       },
       prunePole(layout) {
         const s = get()
