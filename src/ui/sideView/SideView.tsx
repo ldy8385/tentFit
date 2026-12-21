@@ -9,7 +9,7 @@ import { BAND_LIE, BAND_SIT } from '../../core/canopy'
 import { sideView, SIDE_FACE_LABELS, SIDE_FACES, type SideFace, type SideViewModel } from '../../core/sideView'
 import type { Pt } from '../../core/model'
 import { DIM_LINE_GAP_PX } from '../../view/dimLabels'
-import { tentScreenBox } from '../shell/emptyCardPlacement'
+import { tentScreenBox } from '../shell/tentScreenBox'
 import { colorCss } from '../theme'
 import './sideView.css'
 

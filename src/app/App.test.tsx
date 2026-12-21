@@ -321,7 +321,9 @@ describe('만들기 화면을 연 채 PC↔휴대폰 화면이 바뀔 때(전체
 
   it('텐트 바꾸기의 [직접 만들기]: 만들던 텐트·단계가 그대로이고, 확정하면 그 텐트로 바뀐다', async () => {
     const a = await openEditorApp()
-    fireEvent.click(screen.getByRole('button', { name: '텐트 바꾸기' }))
+    // 텐트 바꾸기는 텐트 편집 패널에서(배치 모드 빈 안내 카드는 2026-12-21에 없앰)
+    fireEvent.click(screen.getByRole('radio', { name: '텐트 편집' }))
+    fireEvent.click(await screen.findByRole('button', { name: '텐트 바꾸기' }))
     fireEvent.click(await screen.findByRole('button', { name: /직접 만들기/ }))
     pickShape('사다리꼴')
     fireEvent.click(within(maker()).getByRole('button', { name: '다음' }))

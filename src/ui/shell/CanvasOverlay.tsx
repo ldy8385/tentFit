@@ -1,24 +1,21 @@
 // 캔버스 위 컨트롤(화면에만 있고 PNG에는 넣지 않음, 스펙 §4.1·§4.3·§4.6·§4.7-10).
-// 모드 안내 칩(모바일은 3초 뒤 접힘), 축척 막대, PC 확대·축소·맞춤 버튼, 물건 0개 안내 카드, 토스트(「빈 공간이 부족해요」 등),
+// 모드 안내 칩(모바일은 3초 뒤 접힘), 축척 막대, PC 확대·축소·맞춤 버튼, 토스트(「빈 공간이 부족해요」 등),
 // PC 그리기 막대(Plan 4.1). 텐트 바꾸기 대화상자·만들기 화면은 셸이 바뀌어도 남게 App의 EditorShell에 있습니다. 스냅 상태 칩은 Plan 5.
 // 축척 막대·확대 버튼·토스트는 만들기 화면도 씁니다(export).
-// 안내 카드의 [텐트 바꾸기]는 물건 0개·배치 모드·측정 아님에서만 보입니다(§4.7-8 예외, §4.7-10).
 // 아래쪽 컨트롤은 시트 높이(insets.bottom)만큼 올려서 시트에 가리지 않게 합니다.
-// 휴대폰 안내 카드는 가운데가 아니라 아래쪽(겹치면 위쪽)에 붙여 텐트를 가리지 않게 합니다(emptyCardPlacement).
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { useDoc, useStores, useUi } from '../../app/stores'
+// 물건 0개 안내 카드(「아직 놓은 물건이 없어요」, §4.7-10)는 소유자 요청으로 뺐습니다(2026-12-21).
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { useStores, useUi } from '../../app/stores'
 import { fitToLayout, zoomByStep, ZOOM_STEP } from '../../app/viewActions'
 import type { Mode } from '../../store/ui'
 import { ZOOM_MAX, ZOOM_MIN } from '../../view/viewport'
 import { ToastView } from '../common/Toast'
 import { DrawTools } from '../tent/DrawTools'
-import { openSwapTent } from '../tent/SwapTentDialog'
 import { MeasurePanel } from '../area/MeasurePanel'
 import { SideArrows } from '../sideView/SideView'
 import { CornerControls } from './GridStepControl'
 import { PngDialog } from './PngDialog'
-import { emptyCardPlacement, tentScreenBox } from './emptyCardPlacement'
-import { FitIcon, MinusIcon, PlusIcon, PlusSquareIcon, PointerIcon } from './icons'
+import { FitIcon, MinusIcon, PlusIcon, PointerIcon } from './icons'
 import { scaleBar } from './scaleBar'
 import './shell.css'
 import './modeShell.css'
@@ -36,13 +33,6 @@ export const MEASURE_CHIP_TEXT = {
 
 /** 모바일 모드 안내 칩이 접히기까지(ms). 요약 칩을 가리지 않게 합니다(스펙 §4.3). */
 export const MODE_CHIP_COLLAPSE_MS = 3000
-
-export const EMPTY_TITLE = '아직 놓은 물건이 없어요'
-/** 스펙 §4.7-10은 「라이브러리에서 누르거나 끌어다 놓으면 추가돼요」. 라이브러리 끌어다 놓기가 아직 없어 앞부분만 씁니다. */
-export const EMPTY_BODY_DESKTOP = '라이브러리에서 누르면 추가돼요'
-export const EMPTY_BODY_MOBILE = '아래 [+물건]으로 매트나 의자를 놓아 보세요'
-/** 빈 안내 카드의 텐트 바꾸기 버튼(§4.7-10) */
-export const SWAP_TENT_BUTTON = '텐트 바꾸기'
 
 type Variant = 'desktop' | 'mobile'
 
@@ -122,60 +112,6 @@ export function ZoomControls(p: { zoom: number }) {
   )
 }
 
-/** 휴대폰 카드의 인라인 위치(top 또는 bottom, 폭). 보기·시트 높이·텐트가 바뀔 때마다 다시 정합니다. */
-function useDockedStyle(): CSSProperties {
-  const view = useUi((s) => s.view)
-  const size = useUi((s) => s.size)
-  const insets = useUi((s) => s.insets)
-  const tent = useDoc((s) => s.layout.tent)
-  return useMemo(() => {
-    const placement = emptyCardPlacement({ width: size.width, height: size.height, insets }, tentScreenBox(tent, view))
-    return placement.anchor === 'bottom'
-      ? { bottom: placement.offsetPx, width: placement.widthPx }
-      : { top: placement.offsetPx, width: placement.widthPx }
-  }, [view, size, insets, tent])
-}
-
-function EmptyCard(p: { variant: Variant }) {
-  const stores = useStores()
-  const dockedStyle = useDockedStyle()
-  if (p.variant === 'desktop') {
-    return (
-      <div className="shell-empty" data-testid="empty-card">
-        <span className="shell-empty__icon">
-          <PlusSquareIcon size={22} />
-        </span>
-        <p className="shell-empty__title">{EMPTY_TITLE}</p>
-        <p className="shell-empty__body">{EMPTY_BODY_DESKTOP}</p>
-        <div className="shell-empty__actions">
-          <button type="button" className="shell-empty__btn shell-empty__btn--secondary" onClick={() => openSwapTent(stores)}>
-            {SWAP_TENT_BUTTON}
-          </button>
-        </div>
-      </div>
-    )
-  }
-  return (
-    <div className="shell-empty shell-empty--docked" data-testid="empty-card" style={dockedStyle}>
-      <p className="shell-empty__title">{EMPTY_TITLE}</p>
-      <p className="shell-empty__body">{EMPTY_BODY_MOBILE}</p>
-      <div className="shell-empty__actions">
-        <button
-          type="button"
-          className="shell-empty__btn"
-          onClick={() => stores.ui.getState().patch({ mobileSheet: 'library' })}
-        >
-          <PlusIcon size={18} />
-          물건 추가
-        </button>
-        <button type="button" className="shell-empty__btn shell-empty__btn--secondary" onClick={() => openSwapTent(stores)}>
-          {SWAP_TENT_BUTTON}
-        </button>
-      </div>
-    </div>
-  )
-}
-
 /** ui.toast를 그립니다. 2500ms 뒤 ToastView가 dismissToast(id)를 부릅니다(그사이 새 토스트면 그 id는 무시). */
 export function ToastHost() {
   const stores = useStores()
@@ -190,12 +126,8 @@ export function CanvasOverlay(p: { variant: Variant }) {
   const zoom = useUi((s) => s.view.zoom)
   const insetTop = useUi((s) => s.insets.top)
   const insetBottom = useUi((s) => s.insets.bottom)
-  const sheet = useUi((s) => s.mobileSheet)
-  const itemCount = useDoc((s) => s.layout.items.length)
   const drawing = useUi((s) => s.drawing !== null)
 
-  const showEmpty =
-    itemCount === 0 && mode === 'place' && !measuring && (p.variant === 'desktop' || sheet === 'none')
   const style = { '--overlay-top': `${insetTop}px`, '--overlay-bottom': `${insetBottom}px` } as CSSProperties
 
   return (
@@ -216,7 +148,6 @@ export function CanvasOverlay(p: { variant: Variant }) {
       {p.variant === 'desktop' && <ZoomControls zoom={zoom} />}
       {/* 그리는 중 PC 그리기 막대(휴대폰은 툴바가 같은 버튼, Plan 4.1) */}
       {p.variant === 'desktop' && drawing && <DrawTools variant="bar" />}
-      {showEmpty && <EmptyCard variant={p.variant} />}
       {p.variant === 'mobile' && measuring && <MeasurePanel variant="bar" />}
       <div className="shell-toast">
         <ToastHost />

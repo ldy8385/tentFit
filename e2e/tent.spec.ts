@@ -21,7 +21,6 @@ import {
   setSnap,
 } from './helpers'
 import {
-  DOME,
   LIVING_SHELL,
   TIPI,
   TUNNEL,
@@ -846,19 +845,12 @@ test.describe('텐트 바꾸기', () => {
     await inside(makerPanel(page))
   })
 
-  test('물건이 없는 배치 모드의 빈 안내 카드 [텐트 바꾸기] → 카드: 배치 모드 그대로 1칸', async ({ page }) => {
+  test('물건이 없는 배치 모드에도 「아직 놓은 물건이 없어요」 안내 창이 없다(소유자 요청 2026-12-21)', async ({ page }) => {
     await openEditorWith(page)
-    const card = page.getByTestId('empty-card')
-    await expect(card).toBeVisible()
-    await card.getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
-    await swapDialog(page).getByRole('button', { name: DOME, exact: true }).click()
-    await expect(swapDialog(page)).toHaveCount(0)
-    await expect.poll(async () => (await getTent(page)).name).toBe(DOME)
-    expect((await getUi(page)).mode).toBe('place')
-    expect((await getDoc(page)).canUndo).toBe(true)
-    await page.keyboard.press('ControlOrMeta+z')
-    await expect.poll(async () => (await getTent(page)).name).toBe(TUNNEL)
-    expect((await getDoc(page)).canUndo).toBe(false)
+    expect((await getDoc(page)).layout.items).toHaveLength(0)
+    await expect(page.getByTestId('canvas-overlay')).toBeVisible()
+    await expect(page.getByText('아직 놓은 물건이 없어요')).toHaveCount(0)
+    await expect(page.getByTestId('empty-card')).toHaveCount(0)
   })
 })
 
