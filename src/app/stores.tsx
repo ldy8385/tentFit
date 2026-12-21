@@ -3,7 +3,7 @@ import { createContext, useContext, type JSX, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import type { Layout } from '../core/model'
 import { createDocStore, type DocState, type DocStore } from '../store/doc'
-import { loadGridStep, loadGuidesVisible, loadSegmentDims, loadSymmetryMode } from './gridActions'
+import { loadGridStep, loadGuidesVisible, loadHeightView, loadSegmentDims, loadSymmetryMode } from './gridActions'
 import { createUiStore, type Mode, type PointerKind, type UiState, type UiStore } from '../store/ui'
 
 export type Stores = { doc: DocStore; ui: UiStore }
@@ -47,12 +47,13 @@ export function initialPointer(): PointerKind {
  */
 export function createStores(layout: Layout, opts?: { mode?: Mode }): Stores {
   const doc = createDocStore(layout)
-  const ui = createUiStore({ pointer: initialPointer(), gridStep: loadGridStep(), guidesVisible: loadGuidesVisible(), segmentDims: loadSegmentDims(), symmetryMode: loadSymmetryMode(), ...(opts?.mode !== undefined ? { mode: opts.mode } : {}) })
+  const ui = createUiStore({ pointer: initialPointer(), gridStep: loadGridStep(), guidesVisible: loadGuidesVisible(), segmentDims: loadSegmentDims(), heightView: loadHeightView(), symmetryMode: loadSymmetryMode(), ...(opts?.mode !== undefined ? { mode: opts.mode } : {}) })
   doc.subscribe((state, prev) => {
     if (state.layout === prev.layout) return
     const s = ui.getState()
     s.pruneSelection(state.layout)
     s.pruneTentTarget(state.layout)
+    s.prunePole(state.layout)
     s.pruneMeasurements(state.layout)
   })
   return { doc, ui }

@@ -6,7 +6,7 @@ import type { SymmetryMode } from '../store/ui'
 import type { Stores } from './stores'
 
 /** 기억하는 화면 설정 중 바뀐 값 */
-export type RememberedPatch = Partial<{ gridStep: number; guidesVisible: boolean; segmentDims: boolean; symmetryMode: SymmetryMode }>
+export type RememberedPatch = Partial<{ gridStep: number; guidesVisible: boolean; segmentDims: boolean; heightView: boolean; symmetryMode: SymmetryMode }>
 
 const rememberedListeners = new Set<(patch: RememberedPatch) => void>()
 
@@ -96,6 +96,28 @@ export function setSegmentDims(stores: Stores, on: boolean): void {
     // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
   }
   announce({ segmentDims: on })
+}
+
+const HEIGHT_VIEW_KEY = 'tentfit.heightView'
+
+/** 기억해 둔 높이 보기 켜기·끄기(없으면 끔, 소유자 요청 2026-12-21) */
+export function loadHeightView(): boolean {
+  try {
+    return localStorage.getItem(HEIGHT_VIEW_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+/** 높이 보기 켜기·끄기(기억함) */
+export function setHeightView(stores: Stores, on: boolean): void {
+  stores.ui.getState().patch({ heightView: on })
+  try {
+    localStorage.setItem(HEIGHT_VIEW_KEY, String(on))
+  } catch {
+    // 저장이 막힌 브라우저: 이번 화면에서만 씁니다.
+  }
+  announce({ heightView: on })
 }
 
 /**

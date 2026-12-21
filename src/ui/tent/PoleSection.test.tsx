@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+// 텐트 편집 패널의 「폴대」 칸(소유자 요청 2026-12-21)
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { StoresProvider, createStores, type Stores } from '../../app/stores'
+import { createLayout, type Pole, type Tent } from '../../core/model'
+import { TentEditor } from './TentEditor'
+
+afterEach(cleanup)
+
+const DOME: Tent = { name: '돔', outer: { kind: 'rect', w: 210, h: 130 }, inners: [] }
+const POLES: Pole[] = [
+  { id: 'a', kind: 'arch', a: [-105, -65], b: [105, 65], h: 105 },
+  { id: 'q', kind: 'post', at: [0, 0], h: 120 },
+  { id: 'r', kind: 'ridge', a: [-50, 0], b: [50, 0], h: 90 },
+]
+
+function setup(tent: Tent, opts: { poles?: boolean; before?: (s: Stores) => void } = {}): Stores {
+  const stores = createStores(createLayout(tent, { name: '배치', id: 'L1', now: '2026-12-21T00:00:00.000Z' }))
+  stores.ui.getState().setMode('tent')
+  opts.before?.(stores)
+  render(
+    <StoresProvider stores={stores}>
+      <TentEditor variant="panel" {...(opts.poles === undefined ? {} : { poles: opts.poles })} />
+    </StoresProvider>,
+  )
+  return stores
+}
+
+const section = () => screen.getByRole('group', { name: '폴대' })
+
+describe('폴대 칸', () => {
+  it('폴대가 없으면 추가 버튼 셋, 누르면 찍기 안내와 [취소]', () => {
+    const s = setup(DOME)
+    const g = section()
+    fireEvent.click(within(g).getByRole('button', { name: '+ 가로지르는 폴대' }))
+    expect(s.ui.getState().polePlacing).toEqual({ kind: 'arch', points: [] })
+    expect(within(g).getByText(/한쪽 발 자리를 누르세요/)).toBeTruthy()
+    act(() => s.ui.getState().setPolePlacePoints([[-105, -65]]))
+    expect(within(g).getByText(/반대쪽 발 자리를 누르세요/)).toBeTruthy()
+    fireEvent.click(within(g).getByRole('button', { name: '취소' }))
+    expect(s.ui.getState().polePlacing).toBeNull()
+    expect(within(g).getByRole('button', { name: '+ 꽂는 폴대' })).toBeTruthy()
+    expect(within(g).getByRole('button', { name: '+ 릿지폴' })).toBeTruthy()
+  })
+
+  it('목록: 종류별 번호와 높이, 누르면 그 폴대를 고르고 높이 칸·[폴대 지우기]', () => {
+    const s = setup({ ...DOME, poles: POLES })
+    const g = section()
+    const row = within(g).getByRole('button', { name: /가로지르는 폴대 1/ })
+    expect(row.textContent).toContain('105cm')
+    expect(within(g).getByRole('button', { name: /꽂는 폴대 1/ }).textContent).toContain('120cm')
+    fireEvent.click(row)
+    expect(s.ui.getState().poleId).toBe('a')
+    const field = within(g).getByLabelText('높이')
+    fireEvent.change(field, { target: { value: '110' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(s.doc.getState().layout.tent.poles?.[0]?.h).toBe(110)
+    fireEvent.click(within(g).getByRole('button', { name: '폴대 지우기' }))
+    expect(s.doc.getState().layout.tent.poles?.map((p) => p.id)).toEqual(['q', 'r'])
+  })
+
+  it('릿지폴은 「끝 높이」', () => {
+    setup({ ...DOME, poles: POLES }, { before: (s) => s.ui.getState().selectPole('r') })
+    expect(within(section()).getByLabelText('끝 높이')).toBeTruthy()
+  })
+
+  it('물건 모양 편집(poles=false)·만들기 화면 이너 단계에는 없음', () => {
+    setup(DOME, { poles: false })
+    expect(screen.queryByRole('group', { name: '폴대' })).toBeNull()
+    cleanup()
+    setup(DOME, { before: (s) => s.ui.getState().setTentLock('outer') })
+    expect(screen.queryByRole('group', { name: '폴대' })).toBeNull()
+  })
+})

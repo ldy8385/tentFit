@@ -299,6 +299,7 @@ function MakerScreen(p: {
               title={item ? '모양' : STEP_TITLES[step]}
               emptyText={item ? ITEM_GUIDE : STEP_GUIDES[step]}
               outerLabel={item ? '모양' : undefined}
+              poles={!item}
             />
           </aside>
         )}
@@ -375,7 +376,7 @@ function MakerSheet(p: { step: 1 | 2; nameField: JSX.Element | null; item: boole
       testId="tent-maker-sheet"
     >
       {p.nameField}
-      <TentEditor variant="sheet" context="maker" emptyText={p.item ? ITEM_GUIDE : STEP_GUIDES[p.step]} outerLabel={p.item ? '모양' : undefined} />
+      <TentEditor variant="sheet" context="maker" emptyText={p.item ? ITEM_GUIDE : STEP_GUIDES[p.step]} outerLabel={p.item ? '모양' : undefined} poles={!p.item} />
     </BottomSheet>
   )
 }

@@ -21,6 +21,7 @@ import { reflect, symmetryCenter, symmetryPartners, type SymAxis } from '../symm
 import { newInnerSide, shapeFromTemplate, shapesEqual } from '../templates'
 import { innersOverlap, validateTent, type Issue } from '../validate'
 import type { Zones } from '../zones'
+import { followOuterVertices, rotatePoles } from './poles'
 import { clampCoord, clampLen, cloneJson, normalizeShape, roundPt, rotateAround } from './util'
 
 export type TentTarget = 'outer' | { innerId: string }
@@ -121,8 +122,10 @@ function resolve(d: Layout, target: TentTarget): TargetRef | null {
       y: 0,
       rotation: 0,
       writePolygon: (points, radii) => {
-        d.tent.outer = polygonOf(points, radii)
-        delete d.tent.outerTemplate
+        writeOuter(d, () => {
+          d.tent.outer = polygonOf(points, radii)
+          delete d.tent.outerTemplate
+        })
       },
     }
   }
@@ -140,13 +143,22 @@ function resolve(d: Layout, target: TentTarget): TargetRef | null {
   }
 }
 
+/** 외곽을 고치고, 외곽 꼭짓점에 붙은 폴대 발이 따라가게 합니다(소유자 결정 2026-12-21). 텐트 전체 회전은 rotateTent가 따로 돌립니다. */
+function writeOuter(d: Layout, write: () => void): void {
+  const before = d.tent.poles === undefined ? null : cornerRing(d.tent.outer)
+  write()
+  if (before !== null) followOuterVertices(d, before, cornerRing(d.tent.outer))
+}
+
 /** 외곽 템플릿을 바꿉니다. 정규화한 템플릿이 지금과 같고 도형도 같으면 아무것도 쓰지 않습니다. */
 export function setOuterTemplate(d: Layout, t: ShapeTemplate): void {
   const tpl = normalizeTemplate(t)
   const made = carryRadii(d.tent.outer, shapeFromTemplate(tpl))
   if (unchanged(d.tent.outerTemplate, d.tent.outer, tpl, made)) return
-  d.tent.outerTemplate = tpl
-  d.tent.outer = made
+  writeOuter(d, () => {
+    d.tent.outerTemplate = tpl
+    d.tent.outer = made
+  })
 }
 
 /** 이너 템플릿을 바꿉니다(위치·회전 유지). 같은 값이면 아무것도 쓰지 않습니다. */
@@ -553,9 +565,11 @@ export function setTargetSpec(d: Layout, target: TentTarget, spec: { shape: Shap
     shapesEqual(curShape, shape, 0) && (tpl === undefined ? cur === undefined : cur !== undefined && sameTemplate(cur, tpl))
   if (target === 'outer') {
     if (same(d.tent.outerTemplate, d.tent.outer)) return
-    d.tent.outer = shape
-    if (tpl === undefined) delete d.tent.outerTemplate
-    else d.tent.outerTemplate = tpl
+    writeOuter(d, () => {
+      d.tent.outer = shape
+      if (tpl === undefined) delete d.tent.outerTemplate
+      else d.tent.outerTemplate = tpl
+    })
     return
   }
   const inner = findInner(d.tent, target.innerId)
@@ -601,6 +615,7 @@ export function rotateTent(d: Layout, deg: number): void {
     d.tent.outer = withRadii({ kind: 'polygon', points }, radiiOf(outer))
     delete d.tent.outerTemplate
   }
+  rotatePoles(d, pivot, delta)
   for (let i = 0; i < d.tent.inners.length; i++) {
     const inner = d.tent.inners[i]
     if (inner === undefined) continue

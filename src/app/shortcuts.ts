@@ -4,6 +4,7 @@
 // 메뉴([role="menu"])에 포커스가 있으면 Esc 말고 모두 무시하고(보류 Minor #9), 편집기 위 대화상자·오버레이가
 // 열려 있으면 모두 무시합니다(대화상자가 자기 Esc를 처리).
 // 그리는 중(Plan 4.1): Ctrl/Cmd+Z = 점 되돌리기, 다시 실행은 무시, Esc = 그리기 취소, Delete·화살표·R·Ctrl+D는 무시.
+// 폴대(2026-12-21): 찍는 중은 그리기와 같게, 고른 폴대는 Delete = 지우기·Esc = 고르기 풀기.
 // 만들기 화면은 자기 스토어로 이 훅을 따로 걸고(modalRoot = 자기 루트), 자기 루트와 그 조상은 모달로 치지 않습니다.
 // 그룹(Ctrl+G)·측정·Alt 스냅 반전은 Plan 5·6에서 더합니다.
 import { cancelMeasureFirst, endMeasuring } from './measureActions'
@@ -12,6 +13,7 @@ import { moveItems } from '../core/ops/items'
 import { blurActiveInput } from '../ui/fields/blurActive'
 import { deleteSelected, duplicateSelected, rotateSelected90 } from './actions'
 import { useStores, type Stores } from './stores'
+import { cancelPolePlacing, deletePoleAction } from './poleActions'
 import { cancelDrawing, deleteTargetVertex, undoDrawPoint } from './tentActions'
 import { fitToLayout } from './viewActions'
 
@@ -101,12 +103,20 @@ function runTentShortcut(a: ShortcutAction, stores: Stores): boolean | null {
   const ui = stores.ui.getState()
   switch (a.type) {
     case 'delete': {
+      if (ui.poleId !== null) {
+        deletePoleAction(stores, ui.poleId)
+        return true
+      }
       if (ui.tentTarget === null || ui.vertexIndex === null) return false
       const result = deleteTargetVertex(stores, ui.tentTarget, ui.vertexIndex)
       if (!result.ok) stores.ui.getState().showToast(result.error)
       return true
     }
     case 'escape':
+      if (ui.poleId !== null) {
+        ui.selectPole(null)
+        return true
+      }
       if (ui.tentTarget !== null && ui.vertexIndex !== null) {
         ui.selectTentTarget(ui.tentTarget, null)
         return true
@@ -143,6 +153,27 @@ function runDrawShortcut(a: ShortcutAction, stores: Stores): boolean | null {
   }
 }
 
+/** 폴대 찍는 중(소유자 요청 2026-12-21): 그리기와 같게 Ctrl/Cmd+Z = 점 되돌리기, Esc = 찍기 끝, 나머지는 무시 */
+function runPolePlaceShortcut(a: ShortcutAction, stores: Stores): boolean | null {
+  const ui = stores.ui.getState()
+  switch (a.type) {
+    case 'undo': {
+      const pts = ui.polePlacing?.points ?? []
+      if (pts.length > 0) ui.setPolePlacePoints(pts.slice(0, -1))
+      return true
+    }
+    case 'redo':
+      return true
+    case 'escape':
+      cancelPolePlacing(stores)
+      return true
+    case 'fit':
+      return null
+    default:
+      return false
+  }
+}
+
 /**
  * 동작을 실행하고, 처리했으면 true를 돌려줍니다(preventDefault 판단용).
  * - 제스처(끌기·변형) 중이면 아무것도 하지 않고 false
@@ -170,6 +201,10 @@ export function runShortcut(a: ShortcutAction, stores: Stores): boolean {
   }
   if (ui.mode === 'tent' && ui.drawing !== null) {
     const handled = runDrawShortcut(a, stores)
+    if (handled !== null) return handled
+  }
+  if (ui.mode === 'tent' && ui.polePlacing !== null) {
+    const handled = runPolePlaceShortcut(a, stores)
     if (handled !== null) return handled
   }
   if (ui.mode === 'tent') {

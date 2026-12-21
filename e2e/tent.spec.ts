@@ -979,3 +979,59 @@ test('로컬 [텐트 프리셋으로 저장]: 제조사·모델로 presets/tents
   await expect(section.locator('[data-preset-id="snow-peak/land-lock"]')).toBeVisible()
   await expect(section.locator('[data-preset-id="snow-peak/land-lock-pro"]')).toBeVisible()
 })
+
+test.describe('폴대(소유자 요청 2026-12-21)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openEditorWith(page)
+    await enterTentModeByUi(page)
+    await expect(tentEditor(page)).toBeVisible()
+  })
+
+  /** 첫 폴대의 b 끝(가로지르는 폴대·릿지폴) */
+  const firstPoleB = async (page: Page) => {
+    const p = (await getTent(page)).poles?.[0]
+    return p !== undefined && p.kind !== 'post' ? p.b : null
+  }
+
+  test('가로지르는 폴대: 두 꼭짓점 근처를 누르면 꼭짓점에 붙어 들어가고, 발을 끌어 옮기고, 높이 칸으로 바꾼다(각 1칸 기록)', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 가로지르는 폴대' }).click()
+    await expect(poles.getByText(/한쪽 발 자리를 누르세요/)).toBeVisible()
+    await page.mouse.click(...xy(await worldToClient(page, -308, -158)))
+    await expect(poles.getByText(/반대쪽 발 자리를 누르세요/)).toBeVisible()
+    expect((await getTent(page)).poles).toBeUndefined()
+    await page.mouse.click(...xy(await worldToClient(page, 308, 158)))
+    await expect.poll(async () => (await getTent(page)).poles?.length).toBe(1)
+    const pole = (await getTent(page)).poles![0]!
+    expect(pole).toMatchObject({ kind: 'arch', a: [-310, -160], b: [310, 160], h: 100 })
+    expect((await getUi(page)).poleId).toBe(pole.id)
+
+    // 고른 폴대의 발(오른쪽 아래)을 끌어 (250, 100)으로: 10cm 격자 교차점
+    await dragBetween(page, await worldToClient(page, 310, 160), await worldToClient(page, 250, 100))
+    await expect.poll(() => firstPoleB(page)).toEqual([250, 100])
+    expect((await getDoc(page)).inGesture).toBe(false)
+
+    await setPanelNumber(poles, '높이', 130)
+    await expect.poll(async () => (await getTent(page)).poles?.[0]?.h).toBe(130)
+    await poles.getByLabel('높이').blur() // 입력칸 안의 Ctrl+Z는 글자 되돌리기
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(async () => (await getTent(page)).poles?.[0]?.h).toBe(100)
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(() => firstPoleB(page)).toEqual([310, 160])
+  })
+
+  test('꽂는 폴대: 한 번 누르면 들어가고, 빈 곳을 누르면 고르기가 풀리며, 폴대를 누르면 다시 고르고 Delete로 지운다', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(async () => (await getTent(page)).poles?.[0]).toMatchObject({ kind: 'post', at: [0, 0], h: 120 })
+    await expect(poles.getByRole('button', { name: /꽂는 폴대 1/ })).toHaveAttribute('aria-pressed', 'true')
+    // 빈 곳(텐트 밖)
+    await page.mouse.click(...xy(await worldToClient(page, 0, 260)))
+    await expect.poll(async () => (await getUi(page)).poleId).toBeNull()
+    await page.mouse.click(...xy(await worldToClient(page, 1, 1)))
+    await expect.poll(async () => (await getUi(page)).poleId).not.toBeNull()
+    await page.keyboard.press('Delete')
+    await expect.poll(async () => (await getTent(page)).poles).toBeUndefined()
+  })
+})

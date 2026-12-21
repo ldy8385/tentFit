@@ -2,8 +2,8 @@
 // 번호는 모두 0부터입니다: 변 i = p[i] → p[(i+1) % n], 꼭짓점 i = p[i].
 // UI는 1부터 셉니다: 「변 i」 = 변 i−1, 「꼭짓점 i」 = 꼭짓점 i−1. 마지막 변(닫는 변)·첫 꼭짓점·마지막 꼭짓점은 계산값입니다.
 // 좌표계는 y 아래, 회전은 시계 방향 양수(ops/util.rotateAround와 같은 방향)입니다.
-import { ringBBox } from './geom'
-import { round1, type Pt, type Tent } from './model'
+import { cornerRing, ringBBox, shapeRing } from './geom'
+import { round1, type Layout, type Pt, type Tent } from './model'
 import { gridOriginOf, validGridStep } from './snap'
 import { ringIssue } from './validate'
 
@@ -235,4 +235,37 @@ export function centerVertex(points: readonly Pt[], index: number): Pt[] {
   const alignY = outX > outY || (outX === outY && Math.abs(v[1] - cy) < Math.abs(v[0] - cx))
   out[index] = alignY ? [v[0], cy] : [cx, v[1]]
   return out
+}
+
+// ── 폴대 점 맞춤(소유자 요청 2026-12-21) ──
+
+/** 찍은 점 맞춤: tol = 붙는 거리(cm, 화면 손잡이 크기를 배율로 나눈 값), grid = 자석 맞춤이 켜졌을 때 격자 */
+export type PoleSnap = { tol: number; grid: { origin: Pt; step: number } | null }
+
+function nearestOnSegment(p: Pt, a: Pt, b: Pt): Pt {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const l2 = dx * dx + dy * dy
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2))
+  return [a[0] + dx * t, a[1] + dy * t]
+}
+
+/** 외곽 꼭짓점(원은 없음) > 외곽선 위 가장 가까운 자리 > 격자 > 그대로. 0.1cm로 다듬습니다. */
+export function snapPolePoint(layout: Layout, raw: Pt, snap: PoleSnap): Pt {
+  const outer = layout.tent.outer
+  const dist = (q: Pt) => Math.hypot(q[0] - raw[0], q[1] - raw[1])
+  if (outer.kind !== 'circle') {
+    let best: Pt | null = null
+    for (const v of cornerRing(outer)) if (dist(v) <= snap.tol && (best === null || dist(v) < dist(best))) best = v
+    if (best !== null) return [round1(best[0]), round1(best[1])]
+  }
+  const ring = shapeRing(outer)
+  let edge: Pt | null = null
+  for (let i = 0; i < ring.length; i++) {
+    const q = nearestOnSegment(raw, ring[i]!, ring[(i + 1) % ring.length]!)
+    if (dist(q) <= snap.tol && (edge === null || dist(q) < dist(edge))) edge = q
+  }
+  if (edge !== null) return [round1(edge[0]), round1(edge[1])]
+  if (snap.grid !== null) return snapToGrid(raw, snap.grid.origin, snap.grid.step)
+  return [round1(raw[0]), round1(raw[1])]
 }

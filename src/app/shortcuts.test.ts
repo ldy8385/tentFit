@@ -394,3 +394,34 @@ describe('runShortcut — 그리는 중(Plan 4.1 판단 Q5)', () => {
     expect(stores.ui.getState().drawing).toBeNull()
   })
 })
+
+describe('runShortcut — 폴대(소유자 요청 2026-12-21)', () => {
+  function poleSetup() {
+    const tent: Tent = { ...TENT, poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 120 }] }
+    const stores: Stores = { doc: createDocStore(createLayout(tent, { name: '배치', now: '2026-12-21T00:00:00.000Z' })), ui: createUiStore() }
+    stores.ui.getState().setMode('tent')
+    return stores
+  }
+
+  it('찍는 중: Ctrl/Cmd+Z는 마지막 점을 지우고, Esc는 찍기를 끝낸다(문서 그대로)', () => {
+    const stores = poleSetup()
+    stores.ui.getState().startPolePlacing('arch')
+    stores.ui.getState().setPolePlacePoints([[0, 0]])
+    const before = stores.doc.getState().layout
+    expect(runShortcut({ type: 'undo' }, stores)).toBe(true)
+    expect(stores.ui.getState().polePlacing?.points).toEqual([])
+    expect(runShortcut({ type: 'escape' }, stores)).toBe(true)
+    expect(stores.ui.getState().polePlacing).toBeNull()
+    expect(stores.doc.getState().layout).toBe(before)
+  })
+
+  it('고른 폴대: Delete는 그 폴대를 지우고, Esc는 고르기를 푼다', () => {
+    const stores = poleSetup()
+    stores.ui.getState().selectPole('p')
+    expect(runShortcut({ type: 'escape' }, stores)).toBe(true)
+    expect(stores.ui.getState().poleId).toBeNull()
+    stores.ui.getState().selectPole('p')
+    expect(runShortcut({ type: 'delete' }, stores)).toBe(true)
+    expect(stores.doc.getState().layout.tent.poles).toBeUndefined()
+  })
+})

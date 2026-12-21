@@ -615,3 +615,80 @@ describe('axisLock(휴대폰 「상하좌우로만 이동」 토글)', () => {
     expect(ui.getState().axisLock).toBe(true)
   })
 })
+
+describe('폴대 고르기·찍기·높이 보기(소유자 요청 2026-12-21)', () => {
+  it('기본값: 고른 폴대 없음, 찍는 중 아님, 높이 보기 끔(init으로 켬)', () => {
+    const s = createUiStore().getState()
+    expect(s.poleId).toBeNull()
+    expect(s.polePlacing).toBeNull()
+    expect(s.heightView).toBe(false)
+    expect(createUiStore({ heightView: true }).getState().heightView).toBe(true)
+  })
+
+  it('폴대를 고르면 편집 대상·꼭짓점·그리기를 풀고, 대상을 고르면 폴대를 푼다', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().selectTentTarget('outer', 1)
+    ui.getState().selectPole('p1')
+    expect(ui.getState()).toMatchObject({ poleId: 'p1', tentTarget: null, vertexIndex: null })
+    ui.getState().selectTentTarget('outer')
+    expect(ui.getState()).toMatchObject({ poleId: null, tentTarget: 'outer' })
+    ui.getState().selectPole('p1')
+    ui.getState().selectTentTarget(null)
+    expect(ui.getState().poleId).toBe('p1') // 대상 해제(빈 곳 탭 등)는 폴대를 건드리지 않음
+  })
+
+  it('찍기 시작: 점 0개, 고른 폴대·대상·그리기를 풀고, 점은 찍는 중일 때만 바뀌며 끝내면 null', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().setPolePlacePoints([[1, 2]])
+    expect(ui.getState().polePlacing).toBeNull()
+    ui.getState().startDrawing('newInner')
+    ui.getState().selectPole('p1')
+    ui.getState().startPolePlacing('arch')
+    expect(ui.getState()).toMatchObject({ polePlacing: { kind: 'arch', points: [] }, poleId: null, drawing: null, tentTarget: null })
+    ui.getState().setPolePlacePoints([[1, 2]])
+    expect(ui.getState().polePlacing?.points).toEqual([[1, 2]])
+    ui.getState().endPolePlacing()
+    expect(ui.getState().polePlacing).toBeNull()
+  })
+
+  it('그리기를 시작하거나 대상을 고르면 찍기를 끝낸다', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().startPolePlacing('post')
+    ui.getState().startDrawing('newInner')
+    expect(ui.getState().polePlacing).toBeNull()
+    ui.getState().startPolePlacing('post')
+    ui.getState().selectTentTarget('outer')
+    expect(ui.getState().polePlacing).toBeNull()
+  })
+
+  it('모드를 바꾸거나 이너 단계로 잠그면 폴대 고르기·찍기를 끝낸다', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    ui.getState().startPolePlacing('ridge')
+    ui.getState().setMode('place')
+    expect(ui.getState().polePlacing).toBeNull()
+    ui.getState().setMode('tent')
+    ui.getState().selectPole('p1')
+    ui.getState().setMode('place')
+    expect(ui.getState().poleId).toBeNull()
+    ui.getState().setMode('tent')
+    ui.getState().selectPole('p1')
+    ui.getState().setTentLock('outer')
+    expect(ui.getState().poleId).toBeNull()
+    ui.getState().startPolePlacing('post')
+    expect(ui.getState().polePlacing).toBeNull() // 이너 단계에서는 시작하지 않음
+    ui.getState().selectPole('p1')
+    expect(ui.getState().poleId).toBeNull()
+  })
+
+  it('prunePole: 없는 폴대를 고르고 있으면 푼다', () => {
+    const ui = createUiStore({ mode: 'tent' })
+    const layout = layoutWith([])
+    ui.getState().selectPole('p1')
+    ui.getState().prunePole(layout)
+    expect(ui.getState().poleId).toBeNull()
+    layout.tent.poles = [{ id: 'p1', kind: 'post', at: [0, 0], h: 100 }]
+    ui.getState().selectPole('p1')
+    ui.getState().prunePole(layout)
+    expect(ui.getState().poleId).toBe('p1')
+  })
+})

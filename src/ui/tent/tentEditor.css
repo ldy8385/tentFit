@@ -257,3 +257,57 @@
 .tf-tent__symmetry .tf-hint {
   margin: 0;
 }
+
+/* 폴대 칸(소유자 요청 2026-12-21) */
+.tf-poles__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tf-poles__add .tf-btn {
+  flex: 1 1 auto;
+}
+
+.tf-poles__placing,
+.tf-poles__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tf-poles__hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tf-poles__placing .tf-poles__hint {
+  color: var(--select, #1f6feb);
+  font-weight: 600;
+}
+
+.tf-poles__icon {
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+}
+
+.tf-poles__icon--arch {
+  border: 2px solid #5b4a2f;
+  border-bottom: none;
+  border-radius: 7px 7px 0 0;
+}
+
+.tf-poles__icon--ridge {
+  height: 0;
+  border-top: 3px dashed #5b4a2f;
+}
+
+.tf-poles__icon--post {
+  width: 10px;
+  height: 10px;
+  margin: 2px;
+  border-radius: 50%;
+  background: #5b4a2f;
+}

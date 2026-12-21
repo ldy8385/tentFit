@@ -1,7 +1,20 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from 'vitest'
 import { createLayout } from '../core/model'
-import { loadGridStep, loadGuidesVisible, loadSegmentDims, loadSymmetryMode, onRememberedChange, setGridStep, setGuidesVisible, setSegmentDims, setSymmetryAxis, setSymmetryMode } from './gridActions'
+import {
+  loadGridStep,
+  loadGuidesVisible,
+  loadHeightView,
+  loadSegmentDims,
+  loadSymmetryMode,
+  onRememberedChange,
+  setGridStep,
+  setGuidesVisible,
+  setHeightView,
+  setSegmentDims,
+  setSymmetryAxis,
+  setSymmetryMode,
+} from './gridActions'
 import { createStores } from './stores'
 
 const KEY = 'tentfit.gridStep'
@@ -112,5 +125,24 @@ describe('기억값을 같은 탭의 다른 화면에도(전체 점검 2026-11-3
     setGridStep(maker, 50)
     expect(editor.ui.getState().gridStep).toBe(1)
     for (const k of ['tentfit.segmentDims', 'tentfit.symmetryMode', 'tentfit.guidesVisible']) localStorage.removeItem(k)
+  })
+})
+
+describe('높이 보기 켜기·끄기(소유자 요청 2026-12-21)', () => {
+  afterEach(() => localStorage.removeItem('tentfit.heightView'))
+
+  it('기본 끔, 켜면 기억해서 다음에도 켜지고 같은 탭의 다른 화면에도 알림', () => {
+    const s = setup()
+    expect(s.ui.getState().heightView).toBe(false)
+    expect(loadHeightView()).toBe(false)
+    const other = setup()
+    const off = onRememberedChange((patch) => other.ui.getState().patch(patch))
+    setHeightView(s, true)
+    off()
+    expect(s.ui.getState().heightView).toBe(true)
+    expect(other.ui.getState().heightView).toBe(true)
+    expect(setup().ui.getState().heightView).toBe(true)
+    setHeightView(s, false)
+    expect(loadHeightView()).toBe(false)
   })
 })

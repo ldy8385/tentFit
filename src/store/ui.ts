@@ -2,7 +2,7 @@
 // 같은 값으로 바꾸는 호출은 상태를 바꾸지 않습니다(구독자에게 알리지 않음).
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import { targetAlive, type MeasureTarget } from '../core/measure'
-import type { Layout, Pt } from '../core/model'
+import type { Layout, Pole, Pt } from '../core/model'
 import { targetWorldRing, type TentTarget } from '../core/ops/tent'
 import { validGridStep } from '../core/snap'
 import type { SymAxis } from '../core/symmetry'
@@ -27,6 +27,8 @@ export type Toast = { id: number; text: string }
 export type DrawGoal = 'outer' | 'newInner' | { innerId: string }
 /** 그리는 중 상태. 점은 문서·실행 취소 기록 밖(월드 cm, 맞춤 적용 뒤) */
 export type Drawing = { goal: DrawGoal; points: Pt[] }
+/** 폴대 찍는 중(소유자 요청 2026-12-21): 종류와 지금까지 찍은 점(월드 cm, 맞춤 적용 뒤). 가로지르는 폴대·릿지폴은 2점, 꽂는 폴대는 1점 */
+export type PolePlacing = { kind: Pole['kind']; points: Pt[] }
 /** 만들기 화면 단계 잠금(설계 §1.1): 단계 ① = 'inners', 단계 ② = 'outer', 편집기 = 'none' */
 export type TentLock = 'none' | 'outer' | 'inners'
 /**
@@ -79,6 +81,12 @@ export type UiState = {
   outerPending: boolean
   /** 패널에서 포커스한 변·꼭짓점 칸(대상이 바뀌거나 모드가 바뀌면 지움) */
   polygonFocus: PolygonFocus | null
+  /** 고른 폴대(텐트 모드, 편집 대상과 함께 고르지 않음) */
+  poleId: string | null
+  /** 폴대 찍는 중이면 그 상태 */
+  polePlacing: PolePlacing | null
+  /** 높이 보기(소유자 요청 2026-12-21): 폴대가 있는 텐트의 바닥에 높이 띠를 깔고 폴대를 보임. 이 브라우저에 기억 */
+  heightView: boolean
   /** 휴대폰 [상하좌우] 토글: 끌기·그리기를 가로·세로로만(PC는 끄는 동안 Shift) */
   axisLock: boolean
   /** 「비율 유지」(소유자 요청 2026-10-14, 기본 켬): 변·가로·세로 숫자를 바꾸면 전체를 같은 배율로. 끄면 그 변·축만 */
@@ -112,6 +120,15 @@ export type UiState = {
   setTentLock(lock: TentLock): void
   setOuterPending(pending: boolean): void
   setPolygonFocus(focus: PolygonFocus | null): void
+  /** 폴대 고르기(null = 풀기). 고르면 편집 대상·꼭짓점·그리기·찍기를 풉니다. 이너 단계·외곽 없음이면 고르지 않습니다 */
+  selectPole(id: string | null): void
+  /** 폴대 찍기 시작(점 0개): 고른 폴대·대상·그리기를 풉니다. 이너 단계·외곽 없음이면 시작하지 않습니다 */
+  startPolePlacing(kind: Pole['kind']): void
+  /** 찍는 중일 때만 점 목록을 바꿉니다 */
+  setPolePlacePoints(points: Pt[]): void
+  endPolePlacing(): void
+  /** 고른 폴대가 문서에 없으면 풉니다(실행 취소·불러오기) */
+  prunePole(layout: Layout): void
   /** 토스트를 띄웁니다. id는 부를 때마다 1씩 올라갑니다(같은 문구도 새 토스트) */
   showToast(text: string): void
   /** 지금 토스트의 id가 같을 때만 지웁니다(늦게 도착한 타이머가 새 토스트를 지우지 않게) */
@@ -140,6 +157,7 @@ export type UiState = {
         | 'gridPanelOpen'
         | 'guidesVisible'
         | 'segmentDims'
+        | 'heightView'
         | 'symmetryAxis'
         | 'symmetryMode'
         | 'mobileSheet'
@@ -203,6 +221,11 @@ export function tentTargetBlocked(s: Pick<UiState, 'tentLock' | 'outerPending'>,
   return s.tentLock === 'inners'
 }
 
+/** 폴대는 외곽과 함께 다룹니다: 만들기 화면 이너 단계(외곽 잠금)·외곽 없음이면 고르거나 찍지 않습니다 */
+export function polesBlocked(s: Pick<UiState, 'tentLock' | 'outerPending'>): boolean {
+  return s.tentLock === 'outer' || s.outerPending
+}
+
 /** 꼭짓점 번호는 0 이상 정수만(아니면 null) */
 function cleanVertexIndex(v: number | null | undefined): number | null {
   return v !== null && v !== undefined && Number.isInteger(v) && v >= 0 ? v : null
@@ -217,7 +240,9 @@ function vertexCountOf(layout: Layout, target: TentTarget): number | null {
 }
 
 export function createUiStore(
-  init?: Partial<Pick<UiState, 'mode' | 'snapEnabled' | 'gridVisible' | 'gridStep' | 'guidesVisible' | 'segmentDims' | 'symmetryAxis' | 'symmetryMode' | 'view' | 'size' | 'pointer'>>,
+  init?: Partial<
+    Pick<UiState, 'mode' | 'snapEnabled' | 'gridVisible' | 'gridStep' | 'guidesVisible' | 'segmentDims' | 'heightView' | 'symmetryAxis' | 'symmetryMode' | 'view' | 'size' | 'pointer'>
+  >,
 ): UiStore {
   // 토스트 번호. 지운 뒤에도 줄지 않아서, 같은 문구를 다시 띄워도 새 id가 됩니다.
   let toastSeq = 0
@@ -257,6 +282,9 @@ export function createUiStore(
       tentLock: 'none',
       outerPending: false,
       polygonFocus: null,
+      poleId: null,
+      polePlacing: null,
+      heightView: init?.heightView ?? false,
       axisLock: false,
       keepRatio: true,
       backdrop: null,
@@ -297,6 +325,8 @@ export function createUiStore(
             vertexIndex: null,
             drawing: null,
             polygonFocus: null,
+            poleId: null,
+            polePlacing: null,
             mobileSheet: PLACE_ONLY_SHEETS.has(s.mobileSheet) ? 'none' : s.mobileSheet,
             desktopPanel: s.desktopPanel === 'newShape' ? 'auto' : s.desktopPanel,
           })
@@ -309,6 +339,8 @@ export function createUiStore(
           vertexIndex: null,
           drawing: null,
           polygonFocus: null,
+          poleId: null,
+          polePlacing: null,
           mobileSheet: s.mobileSheet === 'tent' ? 'none' : s.mobileSheet,
         })
       },
@@ -321,11 +353,14 @@ export function createUiStore(
         // 다른 대상을 고르면 그리던 것을 버립니다(설계 §2.2 끝나는 조건).
         const changed = !sameTentTarget(s.tentTarget, next)
         const dropDrawing = s.drawing !== null && changed
+        // 대상을 고르면 폴대 고르기·찍기를 풉니다(대상 해제는 폴대를 건드리지 않음).
+        const dropPole = next !== null && (s.poleId !== null || s.polePlacing !== null)
         set({
           tentTarget: next,
           vertexIndex: nextIndex,
           ...(dropDrawing ? { drawing: null } : {}),
           ...(changed && s.polygonFocus !== null ? { polygonFocus: null } : {}),
+          ...(dropPole ? { poleId: null, polePlacing: null } : {}),
         })
       },
       pruneMeasurements(layout) {
@@ -353,7 +388,7 @@ export function createUiStore(
       startDrawing(goal) {
         const s = get()
         const target: TentTarget | null = goal === 'newInner' ? null : goal === 'outer' ? (s.outerPending ? null : 'outer') : { innerId: goal.innerId }
-        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null })
+        set({ drawing: { goal, points: [] }, tentTarget: target, vertexIndex: null, poleId: null, polePlacing: null })
       },
       setDrawPoints(points) {
         const d = get().drawing
@@ -369,7 +404,9 @@ export function createUiStore(
         set({
           tentLock: lock,
           drawing: null,
+          polePlacing: null,
           ...(locked ? { tentTarget: null, vertexIndex: null } : {}),
+          ...(polesBlocked({ tentLock: lock, outerPending: s.outerPending }) ? { poleId: null } : {}),
         })
       },
       setOuterPending(pending) {
@@ -379,6 +416,32 @@ export function createUiStore(
         const cur = get().polygonFocus
         if (cur === focus || (cur !== null && focus !== null && cur.kind === focus.kind && cur.index === focus.index)) return
         set({ polygonFocus: focus })
+      },
+      selectPole(id) {
+        const s = get()
+        const next = id !== null && polesBlocked(s) ? null : id
+        if (next === null) {
+          if (s.poleId !== null) set({ poleId: null })
+          return
+        }
+        if (s.poleId === next && s.tentTarget === null && s.drawing === null && s.polePlacing === null) return
+        set({ poleId: next, tentTarget: null, vertexIndex: null, drawing: null, polePlacing: null, polygonFocus: null })
+      },
+      startPolePlacing(kind) {
+        const s = get()
+        if (polesBlocked(s)) return
+        set({ polePlacing: { kind, points: [] }, poleId: null, tentTarget: null, vertexIndex: null, drawing: null, polygonFocus: null })
+      },
+      setPolePlacePoints(points) {
+        const p = get().polePlacing
+        if (p !== null) set({ polePlacing: { kind: p.kind, points } })
+      },
+      endPolePlacing() {
+        if (get().polePlacing !== null) set({ polePlacing: null })
+      },
+      prunePole(layout) {
+        const id = get().poleId
+        if (id !== null && !(layout.tent.poles ?? []).some((p) => p.id === id)) set({ poleId: null })
       },
       showToast(text) {
         toastSeq += 1

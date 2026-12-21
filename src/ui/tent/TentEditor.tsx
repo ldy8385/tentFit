@@ -17,6 +17,7 @@
 // - 측정 중(tentControlsEnabled false)이면 모든 컨트롤이 비활성입니다(§4.3).
 import { useState, type JSX } from 'react'
 import { useDoc, useStores, useUi } from '../../app/stores'
+import { PoleSection } from './PoleSection'
 import {
   attachInnerToWall,
   centerTargetVertex,
@@ -123,6 +124,8 @@ export function TentEditor(p: {
   emptyText?: string
   /** 외곽 이름(물건 그리기 화면은 「모양」) */
   outerLabel?: string
+  /** 「폴대」 칸(기본 있음, 물건 그리기 화면은 false) */
+  poles?: boolean
 }): JSX.Element {
   const stores = useStores()
   const layout = useDoc((s) => s.layout)
@@ -215,6 +218,8 @@ export function TentEditor(p: {
       ) : (
         <TargetFields target={live} layout={layout} vertexIndex={vertexIndex} enabled={enabled} variant={p.variant} outerLabel={p.outerLabel} />
       )}
+
+      {p.poles !== false && !outerPending && tentLock !== 'outer' && <PoleSection enabled={enabled && !drawing} />}
 
       {!maker && (
         <div className="tf-row2">
