@@ -1,4 +1,4 @@
-import { useCanopy } from '../../app/derived'
+import { useTentHeights } from '../../app/derived'
 import { BAND_LIE, BAND_SIT } from '../../core/canopy'
 import { formatM2 } from '../../core/stats'
 import './area.css'
@@ -12,30 +12,31 @@ export const POLE_NOTE = '높이는 폴대와 팩 지점으로 계산한 근사�
 /**
  * PC 면적 현황 맨 아래·모바일 면적 시트 아래의 작은 회색 안내 한 단락.
  * 폴대가 있는 텐트는 그 위에 높이 줄(가장 높은 곳, 누울·앉을 수 있는 바닥 넓이)을 보이고 안내를 폴대 기준으로 바꿉니다(소유자 요청 2026-12-21).
+ * 바닥 넓이는 이너 바닥을 이너 높이로 셉니다(가장 높은 곳은 플라이).
  */
 export function AreaNote() {
-  const canopy = useCanopy()
-  if (canopy === null) return <p className="tf-area__note">{AREA_NOTE}</p>
+  const heights = useTentHeights()
+  if (heights === null) return <p className="tf-area__note">{AREA_NOTE}</p>
   return (
     <>
       <div className="tf-area__height" role="group" aria-label="높이(폴대 기준)">
         <div className="tf-area__height-row">
           <span>가장 높은 곳</span>
-          <span className="tf-num">{`${String(Math.round(canopy.peak * 10) / 10)}cm`}</span>
+          <span className="tf-num">{`${String(Math.round(heights.fly.peak * 10) / 10)}cm`}</span>
         </div>
         <div className="tf-area__height-row">
           <span>
             <span className="tf-area__band tf-area__band--lie" aria-hidden="true" />
             {`누울 수 있는 바닥(${String(BAND_LIE)}cm 이상)`}
           </span>
-          <span className="tf-num">{formatM2(canopy.lieArea)}</span>
+          <span className="tf-num">{formatM2(heights.lieArea)}</span>
         </div>
         <div className="tf-area__height-row">
           <span>
             <span className="tf-area__band tf-area__band--sit" aria-hidden="true" />
             {`앉을 수 있는 바닥(${String(BAND_SIT)}cm 이상)`}
           </span>
-          <span className="tf-num">{formatM2(canopy.sitArea)}</span>
+          <span className="tf-num">{formatM2(heights.sitArea)}</span>
         </div>
       </div>
       <p className="tf-area__note">{POLE_NOTE}</p>

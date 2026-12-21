@@ -1,8 +1,9 @@
 // 옆면 보기(소유자 요청 2026-12-21, 배치 모드): 텐트 둘레 화살표로 면을 고르면 그쪽에 서서 본 모습을 그립니다.
 // PC는 오른쪽 패널 맨 위, 휴대폰은 「옆면」 시트. 텐트 윤곽(폴대로 계산)·땅·물건 상자(가까울수록 진하게)·40/90cm 점선,
 // 물건마다 바로 위 텐트 높이 선(천장선), 물건이 벽 밖으로 나간 자리는 그 선만 빨갛게(상자 테두리는 원래 색, 2026-12-21). 폴대가 없으면 바닥 폭만 그리고 안내합니다.
+// 이너 윤곽은 파란 점선(이너 바닥 위 물건의 천장선·벽 판단은 이너 높이, 2026-12-21).
 import { useId, useMemo, type CSSProperties, type JSX } from 'react'
-import { useCanopy } from '../../app/derived'
+import { useTentHeights } from '../../app/derived'
 import { closeSideView, pickSideFace } from '../../app/sideViewActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import { BAND_LIE, BAND_SIT } from '../../core/canopy'
@@ -10,7 +11,7 @@ import { sideView, SIDE_FACE_LABELS, SIDE_FACES, type SideFace, type SideViewMod
 import type { Pt } from '../../core/model'
 import { DIM_LINE_GAP_PX } from '../../view/dimLabels'
 import { tentScreenBox } from '../shell/tentScreenBox'
-import { colorCss } from '../theme'
+import { colorCss, THEME } from '../theme'
 import './sideView.css'
 
 export const NO_POLES_NOTE = '폴대를 넣으면 텐트 모양이 나와요'
@@ -47,6 +48,19 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
       {v.skin !== null && (
         <polygon data-part="skin" points={pts(v.skin)} fill="#36704A1F" stroke="#36704A" strokeWidth={fs / 6} strokeLinejoin="round" />
       )}
+      {v.inners.map((it) => (
+        <polyline
+          key={it.id}
+          data-part="inner-skin"
+          data-id={it.id}
+          points={pts(it.skin)}
+          fill="none"
+          stroke={THEME['inner-stroke']}
+          strokeWidth={fs / 8}
+          strokeDasharray={`${String(fs / 2.5)} ${String(fs / 4)}`}
+          strokeLinejoin="round"
+        />
+      ))}
       {[BAND_LIE, BAND_SIT].map((z) => (
         <g key={z}>
           <line x1={minU} x2={maxU} y1={-z} y2={-z} stroke="#8E9389" strokeWidth={fs / 10} strokeDasharray={`${String(fs / 2)} ${String(fs / 3)}`} />
@@ -107,8 +121,8 @@ export function SideViewPanel(p: { variant: 'panel' | 'sheet' }): JSX.Element | 
   const stores = useStores()
   const face = useUi((s) => s.sideView?.face ?? null)
   const layout = useDoc((s) => s.layout)
-  const canopy = useCanopy()
-  const v = useMemo(() => (face === null ? null : sideView(layout, canopy, face)), [layout, canopy, face])
+  const heights = useTentHeights()
+  const v = useMemo(() => (face === null ? null : sideView(layout, heights, face)), [layout, heights, face])
   if (face === null || v === null) return null
   const clash = v.items.some((it) => it.clash)
   const body = (
@@ -126,7 +140,7 @@ export function SideViewPanel(p: { variant: 'panel' | 'sheet' }): JSX.Element | 
       <p className="tf-sideview__hint">
         {v.skin === null
           ? NO_POLES_NOTE
-          : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${v.items.length > 0 ? ' · 물건 위 선은 그 물건 바로 위 텐트 높이' : ''}${clash ? ' · 빨간 선은 물건이 텐트 벽 밖으로 나간 자리' : ''}`}
+          : `점선은 높이 40cm(누울 수 있음)·90cm(앉을 수 있음)${v.inners.length > 0 ? ' · 파란 점선 윤곽은 이너' : ''}${v.items.length > 0 ? ' · 물건 위 선은 그 물건 바로 위 텐트 높이' : ''}${clash ? ' · 빨간 선은 물건이 텐트 벽 밖으로 나간 자리' : ''}`}
       </p>
     </>
   )

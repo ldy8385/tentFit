@@ -1,13 +1,14 @@
 // 폴대와 높이 띠 그리기(소유자 요청 2026-12-21). 입력은 받지 않습니다(누름 판정은 Board의 poleGesture).
 // 높이 띠: 높이 보기를 켜면 40cm 이상(누울 수 있는 곳)·90cm 이상(앉을 수 있는 곳)을 옅은·진한 초록으로 바닥에 깝니다.
+// 띠와 실시간 높이는 이너 바닥이면 이너 높이로 봅니다(2026-12-21, core/innerHeight).
 // 폴대: 위에서 본 모습(가로지르는 폴대·릿지폴 = 선, 꽂는 폴대 = 점)과 높이 숫자. 텐트 모드에서 고른 폴대는 끌 수 있는 손잡이를 보입니다.
 import type { JSX } from 'react'
 import { Circle, Group, Label as KonvaLabel, Line, Tag, Text } from 'react-konva'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
-import { getCanopy, useCanopy } from '../../app/derived'
+import { getTentHeights, useTentHeights } from '../../app/derived'
 import { useDoc, useUi } from '../../app/stores'
-import { heightAt } from '../../core/canopy'
+import { heightAtTent } from '../../core/innerHeight'
 import { regionRings } from '../../core/geom'
 import type { Pole, Pt } from '../../core/model'
 import { polePoints, type PoleEnd } from '../../core/ops/poles'
@@ -34,15 +35,15 @@ function flat(ring: readonly Pt[]): number[] {
 export function HeightBands(): JSX.Element | null {
   const lie = useUi((s) => s.heightLie)
   const sit = useUi((s) => s.heightSit)
-  const canopy = useCanopy()
+  const heights = useTentHeights()
   const zoom = useUi((s) => s.view.zoom)
-  if ((!lie && !sit) || canopy === null) return null
+  if ((!lie && !sit) || heights === null) return null
   return (
     <>
-      {(lie ? regionRings(canopy.lie) : []).map((r, i) => (
+      {(lie ? regionRings(heights.lie) : []).map((r, i) => (
         <Line key={`lie${i}`} name="height-lie" points={flat(r)} closed fill={BAND_COLORS.lie} stroke={BAND_COLORS.edge} strokeWidth={1 / zoom} dash={[4 / zoom, 4 / zoom]} listening={false} />
       ))}
-      {(sit ? regionRings(canopy.sit) : []).map((r, i) => (
+      {(sit ? regionRings(heights.sit) : []).map((r, i) => (
         <Line key={`sit${i}`} name="height-sit" points={flat(r)} closed fill={BAND_COLORS.sit} stroke={BAND_COLORS.edge} strokeWidth={1 / zoom} listening={false} />
       ))}
     </>
@@ -135,7 +136,7 @@ export function PoleMarks(props: { overlay: StoreApi<PoleOverlay>; editing: bool
   const ptr = useStore(props.overlay, (s) => s.drawPointer)
   const poles = layout.tent.poles ?? []
   // 계산을 미리 데워 둡니다(같은 폴대면 메모를 씀)
-  getCanopy(layout.tent)
+  getTentHeights(layout)
   if (poles.length === 0 && (!props.editing || placing === null)) return null
   const ghost =
     props.editing && placing !== null && ptr !== null && zoom > 0
@@ -175,11 +176,11 @@ const PROBE_OFFSET = { mouse: [14, 14], pen: [0, -64], touch: [0, -72] } as cons
 export function HeightProbeMark(props: { overlay: StoreApi<{ probe: HeightProbe | null }> }): JSX.Element | null {
   const on = useUi((s) => s.heightProbe)
   const view = useUi((s) => s.view)
-  const canopy = useCanopy()
+  const heights = useTentHeights()
   const probe = useStore(props.overlay, (s) => s.probe)
-  if (!on || probe === null || canopy === null) return null
+  if (!on || probe === null || heights === null) return null
   const at = screenToWorld(view, probe.screen)
-  const h = heightAt(canopy, at)
+  const h = heightAtTent(heights, at)
   const text = h === null ? '텐트 밖' : `높이 ${String(Math.round(h))}cm`
   const k = 1 / view.zoom
   const [dx, dy] = PROBE_OFFSET[probe.pointer]

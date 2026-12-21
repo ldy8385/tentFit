@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canopyOf } from '../core/canopy'
-import { ringArea } from '../core/geom'
+import { tentHeightsOf, type TentHeights } from '../core/innerHeight'
 import { createLayout, type Inner, type Item, type Layout, type Pt, type Shape, type Tent } from '../core/model'
 import { computeStats } from '../core/stats'
 import { buildZones } from '../core/zones'
@@ -50,8 +49,14 @@ function layoutWith(tent: Tent, items: Item[]): Layout {
   return l
 }
 
+/** 고리들의 넓이. 구멍은 반대 방향 고리라(캔버스 빗금도 같은 규칙으로 구멍을 비움) 부호 있는 넓이를 더합니다 */
 function totalArea(rings: Pt[][]): number {
-  return Math.abs(rings.reduce((a, r) => a + ringArea(r), 0))
+  const signed = (r: Pt[]) =>
+    r.reduce((a, [x0, y0], i) => {
+      const [x1, y1] = r[(i + 1) % r.length]!
+      return a + x0 * y1 - x1 * y0
+    }, 0) / 2
+  return Math.abs(rings.reduce((a, r) => a + signed(r), 0))
 }
 
 function input(layout: Layout, over: Partial<SceneInput> = {}): SceneInput {
@@ -215,8 +220,8 @@ describe('buildScene — 물건', () => {
       item('both', { kind: 'rect', w: 20, h: 20 }, 95, 0, { category: 'TABLE' }), // x 85..105: 밖 100..105 + 낮음 85..100
       item('rug', { kind: 'rect', w: 40, h: 40 }, 75, 0, { category: 'RUG', countsArea: false }), // 높이 1cm, x 55..95
     ])
-    const at = (canopy: ReturnType<typeof canopyOf>) => new Map(buildScene(input(l, { canopy })).items.map((n) => [n.id, n.outParts]))
-    const parts = at(canopyOf(tent))
+    const at = (heights: TentHeights | null) => new Map(buildScene(input(l, { heights })).items.map((n) => [n.id, n.outParts]))
+    const parts = at(tentHeightsOf(tent, buildZones(tent)))
     expect(totalArea(parts.get('wall')!)).toBeCloseTo(9.5 * 40, -1)
     expect(Math.min(...parts.get('wall')!.flat().map(([x]) => x))).toBeCloseTo(70.5, 0)
     expect(parts.get('mid')).toEqual([])
@@ -226,6 +231,27 @@ describe('buildScene — 물건', () => {
     const none = at(null)
     expect(none.get('wall')).toEqual([])
     expect(totalArea(none.get('both')!)).toBeCloseTo(5 * 20, 0)
+  })
+
+  it('나간 부분: 이너 바닥은 이너 높이로(소유자 요청 2026-12-21)', () => {
+    // 200×200 피라미드 + 가운데 100×100 이너(자동, 간격 10): 이너 높이 = 플라이 − 10√2
+    // 70cm 물건(가운데 40×40): 플라이로는 69.5cm 이상(max(|x|,|y|) ≤ 30.5)이라 안 뚫지만, 이너로는 max ≤ 16.4 바깥이 낮음
+    const tent: Tent = {
+      name: '피라미드',
+      outer: { kind: 'rect', w: 200, h: 200 },
+      inners: [{ id: 'in', name: '이너', shape: { kind: 'rect', w: 100, h: 100 }, x: 0, y: 0, rotation: 0 }],
+      poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 100 }],
+    }
+    const l = layoutWith(tent, [
+      item('tall', { kind: 'rect', w: 40, h: 40 }, 0, 0, { height: 70 }),
+      item('chair', { kind: 'rect', w: 40, h: 40 }, 0, 0, { category: 'CHAIR' }),
+    ])
+    const parts = new Map(buildScene(input(l, { heights: tentHeightsOf(tent, buildZones(tent)) })).items.map((n) => [n.id, n.outParts]))
+    const inner = 100 - 69.5 - 10 * Math.SQRT2
+    expect(parts.get('tall')!.length).toBe(2) // 테두리만(가운데는 구멍)
+    expect(totalArea(parts.get('tall')!)).toBeGreaterThan(40 * 40 - (2 * inner) ** 2 - 60)
+    expect(totalArea(parts.get('tall')!)).toBeLessThan(40 * 40 - (2 * inner) ** 2 + 60)
+    expect(parts.get('chair')).toEqual([]) // 50cm: 이너로도 max ≤ 36.4 안
   })
 
   it('텐트 편집 모드면 모든 물건이 흐려진다', () => {

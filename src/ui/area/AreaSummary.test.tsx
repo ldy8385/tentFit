@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Layout } from '../../core/model'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
+import { tentHeightsOf } from '../../core/innerHeight'
+import { formatM2 } from '../../core/stats'
+import { buildZones } from '../../core/zones'
 import { AREA_NOTE, POLE_NOTE } from './AreaNote'
 import { AreaSummary } from './AreaSummary'
 import { rectItem, tipiLayout, tunnelLayout } from './testLayouts'
@@ -52,8 +55,8 @@ describe('AreaSummary', () => {
 
   it('폴대가 있는 텐트는 가장 높은 곳·누울 수 있는 바닥·앉을 수 있는 바닥과 폴대 기준 안내(소유자 요청 2026-12-21)', () => {
     const layout = tunnelLayout()
-    // 620×320 외곽 가운데에 210cm 기둥 하나: 높이 c 이상 = 외곽을 (1 − c/210)배로 줄인 사각형
-    layout.tent = { ...layout.tent, poles: [{ id: 'q', kind: 'post', at: [0, 0], h: 210 }] }
+    // 620×320 외곽 가운데에 210cm 기둥 하나(이너 없음): 높이 c 이상 = 외곽을 (1 − c/210)배로 줄인 사각형
+    layout.tent = { ...layout.tent, inners: [], poles: [{ id: 'q', kind: 'post', at: [0, 0], h: 210 }] }
     renderSummary(layout)
     const rows = screen.getByRole('group', { name: '높이(폴대 기준)' })
     expect(rows.textContent).toContain('가장 높은 곳210cm')
@@ -64,6 +67,18 @@ describe('AreaSummary', () => {
     expect(screen.getByText(POLE_NOTE)).toBeTruthy()
     expect(screen.queryByText(AREA_NOTE)).toBeNull()
     expect(POLE_NOTE).toBe('높이는 폴대와 팩 지점으로 계산한 근사치입니다. 천의 처짐과 재질은 반영하지 않았습니다.')
+  })
+
+  it('이너가 있으면 누울·앉을 수 있는 바닥은 이너 바닥을 이너 높이로 셈(소유자 요청 2026-12-21)', () => {
+    const layout = tunnelLayout()
+    layout.tent = { ...layout.tent, poles: [{ id: 'q', kind: 'post', at: [0, 0], h: 210 }] }
+    renderSummary(layout)
+    const h = tentHeightsOf(layout.tent, buildZones(layout.tent))!
+    expect(h.lieArea).toBeLessThan(h.fly.lieArea) // 이너는 플라이보다 낮음
+    const rows = screen.getByRole('group', { name: '높이(폴대 기준)' })
+    expect(rows.textContent).toContain('가장 높은 곳210cm')
+    expect(rows.textContent).toContain(`누울 수 있는 바닥(40cm 이상)${formatM2(h.lieArea)}`)
+    expect(rows.textContent).toContain(`앉을 수 있는 바닥(90cm 이상)${formatM2(h.sitArea)}`)
   })
 
   it('폴대가 없으면 높이 줄이 없다', () => {

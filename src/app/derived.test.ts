@@ -4,7 +4,7 @@ import { createLayout, type Item, type Layout } from '../core/model'
 import { moveItems } from '../core/ops/items'
 import { computeStats } from '../core/stats'
 import { buildZones } from '../core/zones'
-import { getStats, getZones } from './derived'
+import { getStats, getTentHeights, getZones } from './derived'
 
 const NOW = '2026-10-08T00:00:00.000Z'
 
@@ -101,5 +101,33 @@ describe('getStats', () => {
     expect(sa.totalInner.occupied).toBe(12000)
     expect(sb.totalInner.occupied).toBe(0)
     expect(sb.totalFloor.occupied).toBe(12000)
+  })
+})
+
+describe('getTentHeights(소유자 요청 2026-12-21)', () => {
+  const withPole = (l: Layout): Layout =>
+    produce(l, (d) => {
+      d.tent.poles = [{ id: 'p', kind: 'post', at: [0, 0], h: 200 }]
+    })
+
+  it('폴대가 없으면 null', () => {
+    expect(getTentHeights(tunnel())).toBeNull()
+  })
+
+  it('물건만 바뀌면 같은 결과, 이너가 바뀌면 새로 계산(플라이는 그대로)', () => {
+    const a = withPole(tunnel([MAT]))
+    const ha = getTentHeights(a)!
+    expect(ha.inners.map((it) => it.innerId)).toEqual(['in1'])
+    const moved = produce(a, (d) => {
+      moveItems(d, ['mat'], 10, 0)
+    })
+    expect(getTentHeights(moved)).toBe(ha)
+    const gap = produce(a, (d) => {
+      d.tent.inners[0]!.gap = 30
+    })
+    const hb = getTentHeights(gap)!
+    expect(hb).not.toBe(ha)
+    expect(hb.fly).toBe(ha.fly)
+    expect(hb.inners[0]!.peak).toBeLessThan(ha.inners[0]!.peak)
   })
 })

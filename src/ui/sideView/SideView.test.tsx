@@ -59,6 +59,17 @@ describe('옆면 보기 패널(소유자 요청 2026-12-21)', () => {
     expect(stores.ui.getState().sideView).toBeNull()
   })
 
+  it('이너가 있으면 이너 윤곽을 점선으로(소유자 요청 2026-12-21)', () => {
+    const tent: Tent = { ...PYRAMID, inners: [{ id: 'in', name: '이너', shape: { kind: 'rect', w: 100, h: 60 }, x: 0, y: 0, rotation: 0 }] }
+    const stores = setup(<SideViewPanel variant="panel" />, tent)
+    act(() => stores.ui.getState().patch({ sideView: { face: 'front' } }))
+    const img = screen.getByRole('img', { name: /앞에서 본 모습/ })
+    const inner = img.querySelector('[data-part="inner-skin"]')!
+    expect(inner.getAttribute('data-id')).toBe('in')
+    expect(inner.getAttribute('stroke-dasharray')).toBeTruthy()
+    expect(screen.getByText(/점선 윤곽은 이너/)).toBeTruthy()
+  })
+
   it('폴대가 없으면 바닥 폭만 그리고 안내', () => {
     const stores = setup(<SideViewPanel variant="panel" />, { name: '평', outer: { kind: 'rect', w: 200, h: 100 }, inners: [] }, [thing('mat', 0, 0, { category: 'MAT' })])
     act(() => stores.ui.getState().patch({ sideView: { face: 'left' } }))

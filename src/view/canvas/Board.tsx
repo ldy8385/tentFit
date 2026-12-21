@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Circle, Group, Image as KImage, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva'
 import { useStore } from 'zustand'
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import { useCanopy, useStats, useZones } from '../../app/derived'
+import { useStats, useTentHeights, useZones } from '../../app/derived'
 import { moveBackdrop, scaleBackdropAt } from '../../app/backdropActions'
 import { measurementRows, measureTap } from '../../app/measureActions'
 import { appendPolePoint, setPolePointAction } from '../../app/poleActions'
@@ -1487,7 +1487,7 @@ export function Board(): JSX.Element {
   const layout = useDoc((s) => s.layout)
   const zones = useZones()
   const stats = useStats()
-  const canopy = useCanopy()
+  const heights = useTentHeights()
   const view = useUi((s) => s.view)
   const size = useUi((s) => s.size)
   const mode = useUi((s) => s.mode)
@@ -1514,8 +1514,8 @@ export function Board(): JSX.Element {
   const ctl = useMemo(() => new BoardController(stores, overlay, setActiveIds), [stores, overlay])
 
   const scene = useMemo(
-    () => buildScene({ layout, zones, stats, view, mode, scopeGroupId, gridVisible, gridStep, size, outerPending, canopy }),
-    [layout, zones, stats, view, mode, scopeGroupId, gridVisible, gridStep, size, outerPending, canopy],
+    () => buildScene({ layout, zones, stats, view, mode, scopeGroupId, gridVisible, gridStep, size, outerPending, heights }),
+    [layout, zones, stats, view, mode, scopeGroupId, gridVisible, gridStep, size, outerPending, heights],
   )
   const dim = useMemo(
     () => tentDim(tentLock, drawing, layout.tent.inners.map((it) => it.id)),

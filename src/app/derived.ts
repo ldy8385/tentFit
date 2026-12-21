@@ -1,6 +1,7 @@
 // 문서에서 계산하는 값의 메모(스펙 §6.8). immer는 바뀌지 않은 부분의 참조를 그대로 두므로,
 // 같은 참조면 같은 결과 객체를 돌려줍니다(React 구독이 같은 값을 받아 다시 그리지 않음).
 import { canopyOf, type Canopy } from '../core/canopy'
+import { tentHeightsOf, type TentHeights } from '../core/innerHeight'
 import type { Item, Layout, Pole, Shape, Tent } from '../core/model'
 import { computeStats, type Stats } from '../core/stats'
 import { buildZones, type Zones } from '../core/zones'
@@ -58,6 +59,31 @@ export function getCanopy(tent: Tent): Canopy | null {
 
 export function useCanopy(): Canopy | null {
   return useDoc((s) => getCanopy(s.layout.tent))
+}
+
+// 텐트 높이(플라이 + 이너, 2026-12-21)는 구역(텐트 참조마다)과 플라이 결과에 의존합니다. 이너 하나하나는 core/innerHeight가 메모합니다.
+const heightsByZones = new WeakMap<Zones, WeakMap<Canopy, TentHeights | null>>()
+
+/** 이너 바닥은 이너 높이, 나머지는 플라이 높이(폴대가 없으면 null). 같은 텐트 참조면 같은 결과 객체 */
+export function getTentHeights(layout: Layout): TentHeights | null {
+  const fly = getCanopy(layout.tent)
+  if (fly === null) return null
+  const zones = getZones(layout)
+  let byFly = heightsByZones.get(zones)
+  if (byFly === undefined) {
+    byFly = new WeakMap()
+    heightsByZones.set(zones, byFly)
+  }
+  let h = byFly.get(fly)
+  if (h === undefined) {
+    h = tentHeightsOf(layout.tent, zones, fly)
+    byFly.set(fly, h)
+  }
+  return h
+}
+
+export function useTentHeights(): TentHeights | null {
+  return useDoc((s) => getTentHeights(s.layout))
 }
 
 export function useZones(): Zones {
