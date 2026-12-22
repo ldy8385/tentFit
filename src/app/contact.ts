@@ -5,10 +5,12 @@ import type { Stores } from './stores'
 export const CONTACT_EMAIL = 'ldy8385ldy@gmail.com'
 export const CONTACT_LABEL = '개발자에게 문의하기'
 const CONTACT_SUBJECT = 'tentFit 문의'
+/** 처음 화면 위쪽 「텐트 프리셋 추가」 안내의 메일 제목(소유자 요청 2026-12-22) */
+export const PRESET_REQUEST_SUBJECT = 'tentFit 텐트 추가 요청'
 
 /** 받는 사람·제목이 채워진 메일 링크 */
-export function contactHref(): string {
-  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(CONTACT_SUBJECT)}`
+export function contactHref(subject = CONTACT_SUBJECT): string {
+  return `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}`
 }
 
 /** 메뉴에서 누름: 새 메일을 열고, 메일 앱이 없는 기기는 아무 반응이 없으므로 주소를 알립니다 */

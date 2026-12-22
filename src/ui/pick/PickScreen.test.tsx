@@ -49,7 +49,17 @@ describe('PickScreen', () => {
   it('맨 아래에 「개발자에게 문의하기」 메일 링크와 주소(소유자 요청 2026-12-22)', () => {
     renderPick()
     expect(screen.getByRole('link', { name: '개발자에게 문의하기' }).getAttribute('href')).toBe(contactHref())
-    expect(screen.getByText(CONTACT_EMAIL)).toBeTruthy()
+    expect(within(screen.getByRole('contentinfo')).getByText(CONTACT_EMAIL)).toBeTruthy()
+  })
+
+  it('목록 위에 텐트 프리셋 추가 안내: 주소를 누르면 「텐트 추가 요청」 메일(소유자 요청 2026-12-22)', () => {
+    renderPick()
+    const line = screen.getByText(/텐트 프리셋 추가를 원하시면/)
+    expect(line.textContent).toBe(`텐트 프리셋 추가를 원하시면 ${CONTACT_EMAIL}으로 연락해 주세요.`)
+    expect(within(line).getByRole('link', { name: CONTACT_EMAIL }).getAttribute('href')).toBe(contactHref('tentFit 텐트 추가 요청'))
+    // 텐트 목록보다 위
+    const firstCard = screen.getAllByRole('button').find((b) => b.className.includes('tf-tentcard'))!
+    expect(line.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('하단에 오픈소스 라이선스 링크(새 탭), 상표·참고용 안내, 저작권 표시(소유자 요청 2026-12-22)', () => {

@@ -13,6 +13,7 @@ describe('개발자에게 문의하기', () => {
     expect(url.protocol).toBe('mailto:')
     expect(url.pathname).toBe(CONTACT_EMAIL)
     expect(url.searchParams.get('subject')).toBe('tentFit 문의')
+    expect(new URL(contactHref('tentFit 텐트 추가 요청')).searchParams.get('subject')).toBe('tentFit 텐트 추가 요청')
     // 메일 앱은 +를 띄어쓰기로 읽지 않으므로 %20
     expect(contactHref()).not.toContain('+')
   })

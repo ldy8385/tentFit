@@ -2,7 +2,7 @@
 // 상단 바: 로고 tentFit + 부제, 오른쪽 "내 배치"(배치가 1개 이상일 때만, 휴대폰은 아이콘 아래 글자), [취소](R3).
 // 도움말 `?`는 두지 않습니다(D25). 목록은 TentPickerList.
 import type { JSX } from 'react'
-import { CONTACT_EMAIL, CONTACT_LABEL, contactHref } from '../../app/contact'
+import { CONTACT_EMAIL, CONTACT_LABEL, contactHref, PRESET_REQUEST_SUBJECT } from '../../app/contact'
 import type { TentCatalog } from '../../app/tentCatalog'
 import type { TentPreset } from '../../core/model'
 import { FolderIcon, LogoIcon } from '../shell/icons'
@@ -57,6 +57,13 @@ export function PickScreen(p: {
         <div className="tf-pick__body">
           <h1 className="tf-pick__title">{PICK_TITLE}</h1>
           <p className="tf-pick__subtitle">{PICK_SUBTITLE}</p>
+          <p className="tf-pick__request">
+            텐트 프리셋 추가를 원하시면{' '}
+            <a className="tf-pick__email" href={contactHref(PRESET_REQUEST_SUBJECT)}>
+              {CONTACT_EMAIL}
+            </a>
+            으로 연락해 주세요.
+          </p>
           {p.notice != null && (
             <p className="tf-pick__notice" role="status">
               {p.notice}
