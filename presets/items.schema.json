@@ -160,6 +160,11 @@
             "minimum": 1,
             "maximum": 5000
           },
+          "seatHeight": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5000
+          },
           "person": {
             "type": "object",
             "properties": {

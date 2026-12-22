@@ -200,6 +200,8 @@ export const ItemPresetSchema = z.object({
   countsArea: z.boolean(),
   /** 높이(cm). 없으면 분류 기본값 */
   height: LengthSchema.optional(),
+  /** 의자의 앉는 면 높이(cm, 바닥에서 엉덩이가 닿는 곳까지, 소유자 요청 2026-12-22). 조사한 값만 적음 */
+  seatHeight: LengthSchema.optional(),
   /** 사람 모형이면 자세와 키(「내 도형」에 저장한 사람) */
   person: PersonSchema.optional(),
 })

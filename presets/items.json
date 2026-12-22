@@ -9,7 +9,7 @@
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "green",
       "countsArea": true,
-      "height": 9
+      "height": 10.2
     },
     {
       "id": "items/etc-mv7u9j2r",
@@ -19,7 +19,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "green",
       "countsArea": true,
-      "height": 9
+      "height": 10.2
     },
     {
       "id": "items/mat-mv7uavdt",
@@ -29,7 +29,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "green",
       "countsArea": true,
-      "height": 9
+      "height": 10.2
     },
     {
       "id": "items/mat-mv7uzt6o",
@@ -39,7 +39,7 @@
       "shape": { "kind": "polygon", "points": [[-25.5, -91.5], [25.5, -91.5], [25.5, 0], [22.1, 48.8], [19.9, 71.2], [16.9, 91.5], [-18.9, 91.5], [-21.9, 70.2], [-23.4, 47.8], [-25.5, 0]], "radii": [25.5, 25.5, 0, 0, 0, 15, 15, 0, 0, 0] },
       "color": "blue",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7v7adh",
@@ -49,7 +49,7 @@
       "shape": { "kind": "polygon", "points": [[-25.5, -91.5], [25.5, -91.5], [25.5, 0], [22.1, 48.8], [19.9, 71.2], [16.9, 91.5], [-18.9, 91.5], [-21.9, 70.2], [-23.4, 47.8], [-25.5, 0]], "radii": [25.5, 25.5, 0, 0, 0, 15, 15, 0, 0, 0] },
       "color": "gray",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7vg5lo",
@@ -59,7 +59,7 @@
       "shape": { "kind": "polygon", "points": [[-25.9, -80.2], [25.9, -80.2], [24.8, 0], [21.3, 39.6], [15.8, 79.2], [-15.9, 80.2], [-20.3, 40.6], [-24.6, 0]], "radii": [25, 25, 0, 0, 15, 15, 0, 0] },
       "color": "sky",
       "countsArea": true,
-      "height": 9
+      "height": 7.6
     },
     {
       "id": "items/mat-mv7vk58c",
@@ -69,7 +69,7 @@
       "shape": { "kind": "polygon", "points": [[-25.9, -91.8], [25.8, -91.8], [24.6, 0], [21.1, 45.4], [15.8, 90.5], [-15.8, 91.7], [-20.3, 46.5], [-24.5, 0]], "radii": [25, 25, 0, 0, 15, 15, 0, 0] },
       "color": "sky",
       "countsArea": true,
-      "height": 9
+      "height": 7.6
     },
     {
       "id": "items/mat-mv7vvtj9",
@@ -79,7 +79,7 @@
       "shape": { "kind": "polygon", "points": [[-32.5, -91.7], [32.5, -91.7], [31, 0.1], [26.6, 45.5], [20, 90.6], [-19.8, 91.8], [-25.4, 46.6], [-30.7, 0.1]], "radii": [28, 28, 0, 0, 18, 18, 0, 0] },
       "color": "sky",
       "countsArea": true,
-      "height": 9
+      "height": 7.6
     },
     {
       "id": "items/mat-mv7w3skg",
@@ -89,7 +89,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "gray",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7u64ux",
@@ -99,7 +99,7 @@
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "gray",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/etc-mv7u9j2q",
@@ -109,7 +109,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "gray",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7w3sk2",
@@ -119,7 +119,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 193, "radii": [4, 4, 4, 4] },
       "color": "blue",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7u64u1",
@@ -129,7 +129,7 @@
       "shape": { "kind": "rect", "w": 51, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "blue",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/etc-mv7u9j2x",
@@ -139,7 +139,7 @@
       "shape": { "kind": "rect", "w": 64, "h": 183, "radii": [4, 4, 4, 4] },
       "color": "blue",
       "countsArea": true,
-      "height": 9
+      "height": 8.9
     },
     {
       "id": "items/mat-mv7weg83",
@@ -209,7 +209,8 @@
       "shape": { "kind": "rect", "w": 50.5, "h": 46, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 64
+      "height": 64,
+      "seatHeight": 16.5
     },
     {
       "id": "items/mat-mwd5jpxu",
@@ -219,7 +220,8 @@
       "shape": { "kind": "rect", "w": 52, "h": 50, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 66
+      "height": 66,
+      "seatHeight": 22.5
     },
     {
       "id": "items/helinox-chair-zero-lt",
@@ -229,7 +231,8 @@
       "shape": { "kind": "rect", "w": 50.5, "h": 46, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 64
+      "height": 64,
+      "seatHeight": 17.5
     },
     {
       "id": "items/helinox-chair-one",
@@ -239,7 +242,8 @@
       "shape": { "kind": "rect", "w": 52.5, "h": 51, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 65
+      "height": 65,
+      "seatHeight": 22.5
     },
     {
       "id": "items/helinox-chair-one-re",
@@ -249,7 +253,8 @@
       "shape": { "kind": "rect", "w": 57, "h": 52, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 71
+      "height": 71,
+      "seatHeight": 23
     },
     {
       "id": "items/helinox-chair-one-high-back-re",
@@ -259,7 +264,8 @@
       "shape": { "kind": "rect", "w": 57, "h": 63, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 88
+      "height": 88,
+      "seatHeight": 25
     },
     {
       "id": "items/helinox-chair-two",
@@ -269,7 +275,8 @@
       "shape": { "kind": "rect", "w": 54.5, "h": 64, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 84
+      "height": 84,
+      "seatHeight": 24
     },
     {
       "id": "items/helinox-sunset-chair",
@@ -279,7 +286,8 @@
       "shape": { "kind": "rect", "w": 59, "h": 71, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 97
+      "height": 97,
+      "seatHeight": 30
     },
     {
       "id": "items/helinox-sunset-chair-re",
@@ -289,7 +297,8 @@
       "shape": { "kind": "rect", "w": 63, "h": 74, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 97
+      "height": 97,
+      "seatHeight": 28
     },
     {
       "id": "items/helinox-savanna-chair",
@@ -299,7 +308,8 @@
       "shape": { "kind": "rect", "w": 64, "h": 78, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 110
+      "height": 110,
+      "seatHeight": 30
     },
     {
       "id": "items/table-mwd5u6hw",

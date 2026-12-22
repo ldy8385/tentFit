@@ -25,5 +25,7 @@ describe('presets/items.json 쓰기', () => {
   it('같은 id는 바꾸고 새 id는 끝에', () => {
     expect(upsertItemPreset([MAT], { ...MAT, name: '바뀜' })).toEqual([{ ...MAT, name: '바뀜' }])
     expect(upsertItemPreset([MAT], { ...MAT, id: 'items/c' })).toHaveLength(2)
+    // 화면에는 앉는 면 높이 칸이 없으므로, 고쳐 저장해도 파일에 있던 값은 남김(2026-12-22)
+    expect(upsertItemPreset([{ ...MAT, seatHeight: 22.5 }], { ...MAT, name: '바뀜' })).toEqual([{ ...MAT, name: '바뀜', seatHeight: 22.5 }])
   })
 })

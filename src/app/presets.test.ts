@@ -66,3 +66,31 @@ describe('파싱 실패', () => {
     expect(() => genericTentsFrom(bad)).toThrow(/generic\.json presets\[0\]\.tent\.outer/)
   })
 })
+
+describe('조사한 높이(소유자 요청 2026-12-22)', () => {
+  const real = () => loadItemPresets().filter((p) => p.person === undefined)
+
+  it('의자는 모두 앉는 면 높이가 있고 전체 높이보다 낮음(제조사 표기, 체어투만 같은 크기 변형의 값)', () => {
+    const chairs = real().filter((p) => p.category === 'CHAIR')
+    expect(Object.fromEntries(chairs.map((p) => [p.name, p.seatHeight]))).toEqual({
+      'Chair Zero': 16.5,
+      'Chair Zero LT': 17.5,
+      'Chair Zero Large': 22.5,
+      'Chair One': 22.5,
+      'Chair One (re)': 23,
+      'Chair One High-Back (re)': 25,
+      'Chair Two': 24,
+      'Sunset Chair': 30,
+      'Sunset Chair (re)': 28,
+      'Savanna Chair': 30,
+    })
+    for (const p of chairs) expect(p.seatHeight!).toBeLessThan(p.height!)
+  })
+
+  it('매트 높이 = 제조사 표기 두께(인치만 적힌 것은 cm로 바꿈)', () => {
+    const cm = (name: string) => (name.startsWith('Eclipse') ? 10.2 : name.startsWith('Tensor Elite') ? 7.6 : name.startsWith('Tensor') ? 8.9 : 9)
+    const mats = real().filter((p) => p.category === 'MAT')
+    expect(mats).toHaveLength(20)
+    for (const p of mats) expect([p.name, p.height]).toEqual([p.name, cm(p.name)])
+  })
+})
