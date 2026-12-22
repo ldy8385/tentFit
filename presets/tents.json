@@ -1310,6 +1310,21 @@
           { "id": "dc201239-18ee-4a06-8e1b-bead634d98e8", "kind": "ridge", "a": [165, 125], "b": [165, -125], "h": 135 }
         ]
       }
+    },
+    {
+      "id": "snowline/huitte-air-4-8",
+      "brand": "Snowline",
+      "model": "Huitte Air 4.8",
+      "tent": {
+        "name": "Huitte Air 4.8",
+        "outerTemplate": { "kind": "rect", "w": 360, "h": 480 },
+        "inners": [],
+        "poles": [
+          { "id": "65b6c6b9-e878-4673-a5dc-7b1c539a3567", "kind": "ridge", "a": [0, 240], "b": [0, -240], "h": 220 },
+          { "id": "4db6d505-43e9-4cce-9267-2f49580aa660", "kind": "ridge", "a": [-165, 240], "b": [-165, -240], "h": 135 },
+          { "id": "a5518153-525a-4f28-8dd6-da92b908429b", "kind": "ridge", "a": [165, 240], "b": [165, -240], "h": 135 }
+        ]
+      }
     }
   ]
 }
