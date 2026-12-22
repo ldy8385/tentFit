@@ -569,6 +569,20 @@
           { "id": "d1afc919-fbd0-4739-bbaf-335a1e22649c", "kind": "ridge", "a": [0, -67], "b": [0, 67], "h": 100 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/paprika",
+      "brand": "Minimal Works",
+      "model": "Paprika",
+      "tent": {
+        "name": "Paprika",
+        "outerTemplate": { "kind": "rect", "w": 230, "h": 140 },
+        "inners": [],
+        "poles": [
+          { "id": "a5db1949-c133-41fd-a7fe-f253281af5b6", "kind": "arch", "a": [-115, 70], "b": [115, 70], "h": 120, "lean": -90 },
+          { "id": "df0c6b7c-d519-495d-b9e7-34b3f79b6459", "kind": "arch", "a": [-115, -70], "b": [115, -70], "h": 120, "lean": 90 }
+        ]
+      }
     }
   ]
 }
