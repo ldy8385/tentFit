@@ -1253,6 +1253,32 @@
           { "id": "ac47246b-1af1-4a85-934b-91e6f0328c1c", "kind": "arch", "a": [-170, -150], "b": [170, -150], "h": 180 }
         ]
       }
+    },
+    {
+      "id": "snowline/endurance",
+      "brand": "Snowline",
+      "model": "Endurance",
+      "tent": {
+        "name": "Endurance",
+        "outerTemplate": { "kind": "rect", "w": 360, "h": 600 },
+        "inners": [
+          {
+            "id": "4e9c3b57-e129-4094-ad9f-9707e8c86fcf",
+            "name": "이너",
+            "x": 0,
+            "y": -185,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 310, "h": 210 },
+            "gap": 19
+          }
+        ],
+        "poles": [
+          { "id": "28900719-7c65-40fd-8650-6eb1e664b580", "kind": "arch", "a": [-180, 300], "b": [180, 300], "h": 180 },
+          { "id": "8fd5d44d-3788-41aa-b6bb-8517284838b8", "kind": "arch", "a": [-180, 100], "b": [180, 100], "h": 210 },
+          { "id": "398c824e-da50-47c7-9000-e166f80f4811", "kind": "arch", "a": [-180, -100], "b": [180, -100], "h": 210 },
+          { "id": "1994ed1d-72d1-4219-9d37-6eb8ddb9bdd7", "kind": "arch", "a": [-180, -300], "b": [180, -300], "h": 180 }
+        ]
+      }
     }
   ]
 }
