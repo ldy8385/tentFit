@@ -87,6 +87,16 @@ describe('앞·옆 모습', () => {
     expect(screen.queryByRole('img', { name: /앞에서 본 모습/ })).toBeNull()
   })
 
+  it('기운 폴대는 앞에서 볼 때 꼭대기가 안쪽으로 비스듬한 선(소유자 요청 2026-12-22)', () => {
+    setup({ name: '井', outer: { kind: 'rect', w: 300, h: 300 }, inners: [], poles: [{ id: 's', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150, lean: -25 }] })
+    const front = screen.getByRole('img', { name: /앞에서 본 모습/ })
+    const line = front.querySelector('[data-part="pole"]')!.getAttribute('points')!.split(' ')
+    expect(line[0]).toMatch(/^-71,-?0$/)
+    const [u, z] = line[12]!.split(',').map(Number)
+    expect(u).toBeCloseTo(-46, 6)
+    expect(z).toBeCloseTo(-150, 6)
+  })
+
   it('기둥 자리에 놓인 가로지르는 폴대는 기둥 꼭대기에서 시작해 그림(소유자 요청 2026-12-22)', () => {
     const corners: Array<[number, number]> = [[-105, -65], [105, -65], [105, 65], [-105, 65]]
     setup({ ...DOME, poles: [POLES[0]!, ...corners.map((at, i): Pole => ({ id: `c${String(i)}`, kind: 'post', at, h: 70 }))] })

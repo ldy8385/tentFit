@@ -423,13 +423,13 @@ test.describe('브라우저 저장', () => {
         },
         [`layout:${id}`, version] as [string, number | null],
       )
-    await setVersion(4)
+    await setVersion(5)
     await page.reload()
     const notice = page.getByText(/열 수 없는 배치 1개가 있어요/)
     await expect(page.getByTestId('pick-screen')).toBeVisible()
     await expect(notice).toBeVisible()
     await expect(page.getByRole('button', { name: /내 배치/ })).toHaveCount(0)
-    const keys = await setVersion(3)
+    const keys = await setVersion(4)
     expect(keys).toContain(`layout:${id}`)
     expect(keys.filter((k) => k.startsWith('corrupt:'))).toEqual([])
     await page.goto('/')

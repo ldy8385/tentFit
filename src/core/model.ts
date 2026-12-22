@@ -4,7 +4,7 @@ import { z } from 'zod'
 export type Pt = [number, number]
 
 /** 2: 텐트 폴대(2026-12-21). 옛 버전 앱이 폴대를 모르고 지운 채 다시 저장하지 않게 올렸습니다. */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
 export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC'] as const
@@ -119,8 +119,11 @@ export const InnerSchema = PlacedSchema.extend({
  * 스킨은 폴대와 외곽 꼭짓점(팩 지점)을 팽팽하게 감싼 모양으로 계산합니다(core/canopy).
  */
 export const PoleSchema = z.discriminatedUnion('kind', [
-  /** 가로지르는 폴대(돔·터널): 두 발 a·b가 바닥에 꽂히고 가운데가 h까지 휩니다. */
-  z.object({ id: IdSchema, kind: z.literal('arch'), a: PtSchema, b: PtSchema, h: LengthSchema }),
+  /**
+   * 가로지르는 폴대(돔·터널): 두 발 a·b가 바닥에 꽂히고 가운데가 h까지 휩니다.
+   * lean = 기울기(소유자 요청 2026-12-22): 위에서 볼 때 꼭대기가 두 발을 잇는 선에서 옆으로 벗어난 거리(cm). +는 a→b 방향 (dx, dy)의 (−dy, dx) 쪽, 없으면 똑바로 선 폴대.
+   */
+  z.object({ id: IdSchema, kind: z.literal('arch'), a: PtSchema, b: PtSchema, h: LengthSchema, lean: CoordSchema.optional() }),
   /** 꽂는 폴대(기둥: 티피·X-Mid): at에 서서 높이 h */
   z.object({ id: IdSchema, kind: z.literal('post'), at: PtSchema, h: LengthSchema }),
   /** 릿지폴: 두 끝 a·b가 공중 높이 h에 있고 주 폴대 위에 얹힙니다. */

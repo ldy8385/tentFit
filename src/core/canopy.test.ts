@@ -149,6 +149,67 @@ describe('기둥 위에서 시작하는 가로지르는 폴대(셸터, 소유자
   })
 })
 
+describe('기운 폴대(井자 돔, 소유자 요청 2026-12-22): 꼭대기가 두 발을 잇는 선에서 lean(cm)만큼 옆으로', () => {
+  // 팔각 300×300, 가운데에서 71cm 떨어진 폴대 넷, 높이 150
+  const octagon: Pt[] = [
+    [-71, -150],
+    [71, -150],
+    [150, -71],
+    [150, 71],
+    [71, 150],
+    [-71, 150],
+    [-150, 71],
+    [-150, -71],
+  ]
+  // 두 발 a→b를 볼 때 오른쪽(화면 좌표, y 아래)이 +가 되게: 방향 (−dy, dx)
+  const grid = (lean: number): Pole[] => [
+    { id: '1', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150, lean: -lean },
+    { id: '2', kind: 'arch', a: [71, -150], b: [71, 150], h: 150, lean },
+    { id: '3', kind: 'arch', a: [-150, -71], b: [150, -71], h: 150, lean },
+    { id: '4', kind: 'arch', a: [-150, 71], b: [150, 71], h: 150, lean: -lean },
+  ]
+  const tent = (poles: Pole[]): Tent => ({ name: '井', outer: { kind: 'polygon', points: octagon }, inners: [], poles })
+
+  it('두 발은 그대로, 꼭대기는 옆으로 25cm·높이는 그대로 150', () => {
+    const curve = poleCurve(grid(25)[0]!, [])
+    expect(curve[0]).toEqual([-71, -150, 0])
+    expect(curve.at(-1)).toEqual([-71, 150, 0])
+    const top = curve[12]!
+    expect(top[0]).toBeCloseTo(-46, 6)
+    expect(top[1]).toBeCloseTo(0, 6)
+    expect(top[2]).toBeCloseTo(150, 6)
+  })
+
+  it('기운 평면 위에 놓인다: 옆으로 간 거리와 높이의 비가 어디서나 같음', () => {
+    for (const [x, , z] of poleCurve(grid(25)[0]!, [])) expect(x + 71).toBeCloseTo((z * 25) / 150, 6)
+  })
+
+  it('기울기 0은 없는 것과 같다', () => {
+    const { lean: _drop, ...plain } = grid(0)[1] as Extract<Pole, { kind: 'arch' }>
+    expect(poleCurve(grid(0)[1]!, [])).toEqual(poleCurve(plain, []))
+  })
+
+  it('안쪽으로 25cm 기울면 어깨(가운데에서 71cm)가 150 → 약 128cm로 낮아지고 앉을 수 있는 바닥이 줄어든다', () => {
+    const straight = canopyOf(tent(grid(0)))!
+    const leaned = canopyOf(tent(grid(25)))!
+    expect(heightAt(straight, [71, 0])!).toBeGreaterThan(149)
+    expect(Math.abs(heightAt(leaned, [71, 0])! - 128)).toBeLessThan(1.5)
+    expect(leaned.peak).toBeCloseTo(150, 6)
+    expect(leaned.sitArea).toBeLessThan(straight.sitArea)
+  })
+
+  it('기둥 위에서 시작하는 폴대도 기운다', () => {
+    const posts: Pole[] = [
+      { id: 'p1', kind: 'post', at: [-71, -150], h: 100 },
+      { id: 'p2', kind: 'post', at: [-71, 150], h: 100 },
+    ]
+    const curve = poleCurve(grid(25)[0]!, posts)
+    expect(curve[0]).toEqual([-71, -150, 100])
+    expect(curve[12]![0]).toBeCloseTo(-46, 6)
+    expect(curve[12]![2]).toBeCloseTo(150, 6)
+  })
+})
+
 describe('levelRing — 그 높이 이상인 바닥(감싼 면을 그 높이에서 자른 볼록 다각형)', () => {
   const R = 200
   const hex = hexagon(R)

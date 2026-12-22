@@ -94,7 +94,7 @@ export function PoleSection(p: { enabled: boolean }): JSX.Element {
               return r.ok ? undefined : r.error
             }}
           />
-          <p className="tf-poles__hint">캔버스에서 폴대의 점을 끌어 옮길 수 있어요</p>
+          <p className="tf-poles__hint">{selected.kind === 'arch' ? '캔버스에서 양 끝 점을 끌면 옮기고, 가운데 점을 끌면 기울일 수 있어요' : '캔버스에서 폴대의 점을 끌어 옮길 수 있어요'}</p>
           <button type="button" className="tf-btn tf-btn--danger" disabled={!p.enabled} onClick={() => deletePoleAction(stores, selected.id)}>
             폴대 지우기
           </button>

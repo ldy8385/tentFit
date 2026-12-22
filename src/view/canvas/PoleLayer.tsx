@@ -2,16 +2,18 @@
 // 높이 띠: 높이 보기를 켜면 40cm 이상(누울 수 있는 곳)·90cm 이상(앉을 수 있는 곳)을 옅은·진한 초록으로 바닥에 깝니다.
 // 띠와 실시간 높이는 이너 바닥이면 이너 높이로 봅니다(2026-12-21, core/innerHeight).
 // 폴대: 위에서 본 모습(가로지르는 폴대·릿지폴 = 선, 꽂는 폴대 = 점)과 높이 숫자. 텐트 모드에서 고른 폴대는 끌 수 있는 손잡이를 보입니다.
+// 가로지르는 폴대의 가운데 손잡이를 옆으로 끌면 기울고, 위에서 본 선이 휩니다(2026-12-22).
 import type { JSX } from 'react'
 import { Circle, Group, Label as KonvaLabel, Line, Tag, Text } from 'react-konva'
 import { useStore } from 'zustand'
 import type { StoreApi } from 'zustand/vanilla'
 import { getTentHeights, useTentHeights } from '../../app/derived'
 import { useDoc, useUi } from '../../app/stores'
+import { poleTrace } from '../../core/canopy'
 import { heightAtTent } from '../../core/innerHeight'
 import { regionRings } from '../../core/geom'
 import type { Pole, Pt } from '../../core/model'
-import { polePoints, type PoleEnd } from '../../core/ops/poles'
+import { leanAt, poleHandles, polePoints, poleTop, withLean, type PoleEnd } from '../../core/ops/poles'
 import { drawGridOrigin, snapPolePoint } from '../../core/polygonEdit'
 import { THEME } from '../../ui/theme'
 import { VERTEX_GRAB_PX } from '../tentEdit'
@@ -83,11 +85,12 @@ export function Label(props: { text: string; at: Pt; zoom: number; color: string
 function withPreview(pole: Pole, preview: PoleOverlay['polePreview']): Pole {
   if (preview === null || preview.poleId !== pole.id) return pole
   if (pole.kind === 'post') return preview.end === 'at' ? { ...pole, at: preview.at } : pole
+  if (preview.end === 'mid') return pole.kind === 'arch' ? withLean(pole, leanAt(pole, preview.at)) : pole
   if (preview.end === 'at') return pole
   return { ...pole, [preview.end]: preview.at }
 }
 
-function OnePole(props: { pole: Pole; zoom: number; selected: boolean; handles: boolean }): JSX.Element {
+function OnePole(props: { pole: Pole; poles: readonly Pole[]; zoom: number; selected: boolean; handles: boolean }): JSX.Element {
   const { pole, zoom, selected } = props
   const color = selected ? THEME['select'] : POLE_COLOR
   const px = (v: number) => v / zoom
@@ -103,22 +106,26 @@ function OnePole(props: { pole: Pole; zoom: number; selected: boolean; handles: 
   }
   // 숫자는 가운데가 아니라 한쪽으로 치우친 자리(X자로 만나는 폴대·릿지폴 숫자가 가운데에서 겹치지 않게)
   const t = pole.kind === 'arch' ? 0.3 : 0.85
-  const mid: Pt = [pole.a[0] + (pole.b[0] - pole.a[0]) * t, pole.a[1] + (pole.b[1] - pole.a[1]) * t]
+  const trace = poleTrace(pole, props.poles)
+  const mid: Pt =
+    trace.length > 2 ? trace[Math.round((trace.length - 1) * t)]! : [pole.a[0] + (pole.b[0] - pole.a[0]) * t, pole.a[1] + (pole.b[1] - pole.a[1]) * t]
+  const lean = pole.kind === 'arch' ? (pole.lean ?? 0) : 0
   return (
     <>
       <Line
         name="pole"
-        points={[pole.a[0], pole.a[1], pole.b[0], pole.b[1]]}
+        points={flat(trace)}
         stroke={color}
         strokeWidth={px(pole.kind === 'ridge' ? 4 : 3)}
         dash={pole.kind === 'ridge' ? [px(10), px(5)] : undefined}
         lineCap="round"
         listening={false}
       />
-      {polePoints(pole).map((q) => (
+      {(props.handles ? poleHandles(pole) : polePoints(pole)).map((q) => (
         <Circle key={q.end} x={q.at[0]} y={q.at[1]} radius={px(props.handles ? 7 : 3.5)} fill={props.handles ? THEME['bg-surface'] : color} stroke={props.handles ? THEME['select'] : undefined} strokeWidth={px(2)} listening={false} name={props.handles ? 'pole-handle' : undefined} />
       ))}
       <Label text={label} at={mid} zoom={zoom} color={color} dy={-12} />
+      {props.handles && lean !== 0 && pole.kind === 'arch' && <Label text={`기울기 ${String(Math.abs(lean))}cm`} at={poleTop(pole)} zoom={zoom} color={color} dy={20} />}
     </>
   )
 }
@@ -150,7 +157,7 @@ export function PoleMarks(props: { overlay: StoreApi<PoleOverlay>; editing: bool
   return (
     <>
       {poles.map((p) => (
-        <OnePole key={p.id} pole={withPreview(p, props.editing ? preview : null)} zoom={zoom} selected={props.editing && p.id === poleId} handles={props.editing && p.id === poleId} />
+        <OnePole key={p.id} pole={withPreview(p, props.editing ? preview : null)} poles={poles} zoom={zoom} selected={props.editing && p.id === poleId} handles={props.editing && p.id === poleId} />
       ))}
       {props.editing && placing !== null && (
         <>

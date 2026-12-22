@@ -49,3 +49,30 @@ describe('poleDragPoint — 끄는 점 = 처음 자리 + 이동량, 외곽 꼭�
     expect(poleDragPoint(layout, drag, scr(104.01, 64), view, { snap: { tol: 4, grid: null }, axisLock: false })).toBeNull()
   })
 })
+
+describe('가운데 점 끌기 = 기울기(소유자 요청 2026-12-22)', () => {
+  const side = createLayout(
+    { name: '井', outer: { kind: 'rect', w: 300, h: 300 }, inners: [], poles: [{ id: 's', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150 }] },
+    { name: 'l', id: 'L', now: NOW },
+  )
+  const leaned = createLayout({ ...side.tent, poles: [{ id: 's', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150, lean: -40 }] }, { name: 'l', id: 'L', now: NOW })
+  const opts = { snap: { tol: 6, grid: { origin: [-150, -150] as [number, number], step: 10 } }, axisLock: false }
+
+  it('고른 폴대의 가운데 점을 잡는다(기운 폴대는 휜 선의 꼭대기 자리)', () => {
+    expect(classifyPolePress(side, 's', view, scr(-70, 2), 'mouse')).toEqual({ kind: 'point', poleId: 's', end: 'mid', world: [-71, 0] })
+    expect(classifyPolePress(leaned, 's', view, scr(-31, 0), 'mouse')).toEqual({ kind: 'point', poleId: 's', end: 'mid', world: [-31, 0] })
+  })
+
+  it('고르지 않은 기운 폴대는 휜 선을 눌러야 고른다', () => {
+    expect(classifyPolePress(leaned, null, view, scr(-31, 0), 'mouse')).toEqual({ kind: 'pole', poleId: 's' })
+    expect(classifyPolePress(leaned, null, view, scr(-71, 0), 'mouse')).toBeNull()
+  })
+
+  it('옆으로 끈 만큼만(1cm 단위, 격자에는 안 붙음), 곧은 선 가까이면 똑바로 붙음', () => {
+    const drag = poleDragFor({ kind: 'point', poleId: 's', end: 'mid', world: [-71, 0] }, 1, 'mouse', scr(-71, 0), view)
+    expect(poleDragPoint(side, drag, scr(-71 + 24.8, 37), view, opts)).toEqual([-46, 0])
+    expect(poleDragPoint(side, drag, scr(-71 + 2, 0), view, opts)).toBeNull()
+    const back = poleDragFor({ kind: 'point', poleId: 's', end: 'mid', world: [-31, 0] }, 1, 'mouse', scr(-31, 0), view)
+    expect(poleDragPoint(leaned, back, scr(-69, 0), view, opts)).toEqual([-71, 0])
+  })
+})

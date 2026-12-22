@@ -753,6 +753,11 @@
                           "type": "number",
                           "minimum": 1,
                           "maximum": 5000
+                        },
+                        "lean": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 10000
                         }
                       },
                       "required": [

@@ -377,7 +377,7 @@ describe('열 수 없는 저장 데이터 안내(전체 점검 2026-11-30)', () 
   afterEach(() => resetStorageForTest())
 
   it('고르기 화면에는 늘 한 줄, 편집기에서는 처음 한 번 토스트', async () => {
-    await initStorage(memoryKv([['layout:new', { schemaVersion: 4 }]]))
+    await initStorage(memoryKv([['layout:new', { schemaVersion: 5 }]]))
     const text = unreadableNotice()!
     render(<App />)
     expect(within(await findPickScreen()).getByText(text)).toBeTruthy()

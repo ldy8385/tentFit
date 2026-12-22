@@ -1012,6 +1012,30 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(() => firstPoleB(page)).toEqual([310, 160])
   })
 
+  test('가로지르는 폴대 기울이기(2026-12-22): 가운데 점을 옆으로 끌면 그만큼 기울고(1칸 기록), 되돌리면 똑바로, 곧은 선 가까이 놓아도 똑바로', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    await poles.getByRole('button', { name: '+ 가로지르는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, -100, -160)))
+    await page.mouse.click(...xy(await worldToClient(page, -100, 160)))
+    await expect.poll(async () => (await getTent(page)).poles?.length).toBe(1)
+    await expect(poles.getByText('가운데 점을 끌면 기울일 수 있어요', { exact: false })).toBeVisible()
+    const lean = async () => {
+      const p = (await getTent(page)).poles?.[0]
+      return p?.kind === 'arch' ? (p.lean ?? 0) : null
+    }
+    const top = async (x: number) => worldToClient(page, x, 0)
+    await dragBetween(page, await top(-100), await top(-60))
+    await expect.poll(async () => Math.abs((await lean()) ?? 0)).toBeCloseTo(40, 0)
+    expect((await getTent(page)).poles?.[0]).toMatchObject({ a: [-100, -160], b: [-100, 160] })
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(lean).toBe(0)
+    await page.keyboard.press('ControlOrMeta+Shift+z')
+    await expect.poll(async () => Math.abs((await lean()) ?? 0)).toBeCloseTo(40, 0)
+    // 휜 선의 꼭대기를 다시 잡아 곧은 선 자리로
+    await dragBetween(page, await top(-60), await top(-100))
+    await expect.poll(lean).toBe(0)
+  })
+
   test('높이: 폴대가 생기면 「높이」 칩, 누르면 창에서 띠를 따로 켜고(기억) 면적 현황에 높이 줄·폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
     const chip = page.getByRole('button', { name: '높이', exact: true })
     await expect(chip).toHaveCount(0)

@@ -92,6 +92,14 @@ export function archProfile(d: number, h: number, segments = ARCH_SEGMENTS): Pt[
 
 // ── 지지점 ─────────────────────────────────────────────────────────
 
+/** 기울기(lean)의 + 쪽: a→b 방향을 90° 돌린 길이 1 벡터(두 점이 같으면 0) */
+export function sideOf(a: Pt, b: Pt): Pt {
+  const dx = b[0] - a[0]
+  const dy = b[1] - a[1]
+  const d = Math.hypot(dx, dy)
+  return d === 0 ? [0, 0] : [-dy / d, dx / d]
+}
+
 /** 폴대 끝이 기둥과 같은 자리라고 볼 거리(cm) */
 const ON_POST_CM = 1
 
@@ -107,6 +115,7 @@ function footHeight(foot: Pt, top: number, poles: readonly Pole[]): number {
 /**
  * 폴대 하나의 점들. 가로지르는 폴대는 휜 곡선(가장 높은 곳 = h), 릿지폴은 두 끝(공중), 꽂는 폴대는 꼭대기.
  * 가로지르는 폴대의 끝이 꽂는 폴대와 같은 자리면 그 기둥 꼭대기에서 시작합니다(벽이 선 셸터, 소유자 요청 2026-12-22). poles는 같은 텐트의 폴대 전부.
+ * 기운 폴대(lean, 소유자 요청 2026-12-22)는 두 발을 지나는 기운 평면 위에서 휩니다: 꼭대기는 옆으로 lean·높이 h, 그 사이는 높이에 비례.
  */
 export function poleCurve(pole: Pole, poles: readonly Pole[]): P3[] {
   if (pole.kind === 'post') return [[pole.at[0], pole.at[1], pole.h]]
@@ -118,14 +127,28 @@ export function poleCurve(pole: Pole, poles: readonly Pole[]): P3[] {
   const za = footHeight(pole.a, pole.h, poles)
   const zb = footHeight(pole.b, pole.h, poles)
   const base = (u: number) => za + ((zb - za) * u) / d
-  const arc = archProfile(d, pole.h - (za + zb) / 2)
+  const rise = pole.h - (za + zb) / 2
+  const lean = pole.lean ?? 0
+  /** 기운 평면에서 잰 폴대의 솟은 길이(똑바로 서면 rise 그대로) */
+  const tall = lean === 0 ? rise : Math.hypot(rise, lean)
+  const up = lean === 0 ? 1 : rise / tall
+  const side = lean === 0 ? 0 : lean / tall
+  const [nx, ny] = sideOf(pole.a, pole.b)
+  const arc = archProfile(d, tall)
   // 두 끝 높이가 다르면 가장 높은 곳이 가운데에서 비켜나므로, 그곳이 딱 h가 되게 세로로 맞춥니다(같으면 1배).
   let k = 1
   if (za !== zb) {
     k = Infinity
-    for (const [u, z] of arc) if (z > 0) k = Math.min(k, (pole.h - base(u)) / z)
+    for (const [u, z] of arc) if (z * up > 0) k = Math.min(k, (pole.h - base(u)) / (z * up))
   }
-  return arc.map(([u, z]): P3 => [ax + ((bx - ax) * u) / d, ay + ((by - ay) * u) / d, base(u) + z * k])
+  return arc.map(([u, z]): P3 => [ax + ((bx - ax) * u) / d + nx * z * side, ay + ((by - ay) * u) / d + ny * z * side, base(u) + z * up * k])
+}
+
+/** 위에서 본 폴대 선: 똑바로 선 폴대·릿지폴은 두 끝, 기운 폴대는 휜 선, 꽂는 폴대는 한 점 */
+export function poleTrace(pole: Pole, poles: readonly Pole[]): Pt[] {
+  if (pole.kind === 'post') return [pole.at]
+  if (pole.kind === 'ridge' || (pole.lean ?? 0) === 0) return [pole.a, pole.b]
+  return poleCurve(pole, poles).map(([x, y]): Pt => [x, y])
 }
 
 /** 팩 지점(외곽 윤곽 점, 높이 0) + 폴대 점들(poleCurve) */

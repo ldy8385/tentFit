@@ -2,7 +2,7 @@
 import { produce } from 'immer'
 import { describe, expect, it } from 'vitest'
 import { createLayout, type Layout, type Pole, type Shape, type ShapeTemplate } from '../model'
-import { addPole, deletePole, polePoints, setPoleHeight, setPolePoint } from './poles'
+import { addPole, deletePole, poleHandles, polePoints, setPoleHeight, setPolePoint } from './poles'
 import { deleteVertex, insertVertex, rotateTent, setOuterTemplate, setTargetSpec, setVertex } from './tent'
 
 const NOW = '2026-12-21T00:00:00.000Z'
@@ -34,6 +34,27 @@ describe('폴대 넣기·고치기·지우기', () => {
     expect(produce(l, (d) => setPolePoint(d, 'p1', 'a', [-105, -65]))).toBe(l)
     expect(produce(l, (d) => setPolePoint(d, 'q', 'a', [1, 1]))).toBe(l) // 기둥에는 a가 없음
     expect(produce(l, (d) => setPolePoint(d, 'nope', 'a', [1, 1]))).toBe(l)
+  })
+
+  it('가운데 점(mid): 두 발을 잇는 선에서 벗어난 거리가 기울기, 선을 따라 움직인 만큼은 버림, 0이면 칸을 없앰(소유자 요청 2026-12-22)', () => {
+    const side: Pole = { id: 's', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150 }
+    const l = layout([side, RIDGE])
+    expect(poleHandles(side)).toEqual([...polePoints(side), { end: 'mid', at: [-71, 0] }])
+    expect(poleHandles(RIDGE)).toEqual(polePoints(RIDGE))
+    const leaned = produce(l, (d) => setPolePoint(d, 's', 'mid', [-46, 30]))
+    expect(leaned.tent.poles?.[0]).toEqual({ ...side, lean: -25 })
+    expect(poleHandles(leaned.tent.poles![0]!).at(-1)).toEqual({ end: 'mid', at: [-46, 0] })
+    expect(produce(leaned, (d) => setPolePoint(d, 's', 'mid', [-46, 0]))).toBe(leaned)
+    const back = produce(leaned, (d) => setPolePoint(d, 's', 'mid', [-71, 0]))
+    expect('lean' in back.tent.poles![0]!).toBe(false)
+    expect(produce(l, (d) => setPolePoint(d, 'r', 'mid', [0, 40]))).toBe(l) // 릿지폴은 기울이지 않음
+  })
+
+  it('발을 옮기거나 텐트를 돌려도 기울기 값은 그대로, 넣을 때도 옮김', () => {
+    const side: Pole = { id: 's', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150, lean: -25.04 }
+    const l = produce(layout(), (d) => addPole(d, side))
+    expect(l.tent.poles?.[0]).toEqual({ ...side, lean: -25 })
+    expect(produce(l, (d) => setPolePoint(d, 's', 'b', [-60, 150])).tent.poles?.[0]).toMatchObject({ b: [-60, 150], lean: -25 })
   })
 
   it('높이 바꾸기(같으면 그대로), 지우기(마지막이면 poles 칸도 없앰)', () => {

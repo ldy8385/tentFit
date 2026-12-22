@@ -1,9 +1,10 @@
 // 폴대 문서 조작(소유자 요청 2026-12-21). 점은 텐트 좌표(= 월드, 외곽은 원점·회전 0) cm, 0.1cm로 다듬습니다.
+import { sideOf } from '../canopy'
 import type { Layout, Pole, Pt } from '../model'
-import { clampLen, roundPt, rotateAround } from './util'
+import { clampCoord, clampLen, roundPt, rotateAround } from './util'
 
-/** 폴대의 점 이름: 가로지르는 폴대·릿지폴 = 두 끝 a·b, 꽂는 폴대 = at */
-export type PoleEnd = 'a' | 'b' | 'at'
+/** 폴대의 점 이름: 가로지르는 폴대·릿지폴 = 두 끝 a·b, 꽂는 폴대 = at, 가로지르는 폴대의 가운데(끌면 기울기) = mid */
+export type PoleEnd = 'a' | 'b' | 'at' | 'mid'
 
 export function polePoints(pole: Pole): Array<{ end: PoleEnd; at: Pt }> {
   if (pole.kind === 'post') return [{ end: 'at', at: pole.at }]
@@ -13,9 +14,35 @@ export function polePoints(pole: Pole): Array<{ end: PoleEnd; at: Pt }> {
   ]
 }
 
+/** 위에서 본 가로지르는 폴대의 꼭대기 자리: 두 발의 가운데에서 기울기만큼 옆 */
+export function poleTop(pole: Extract<Pole, { kind: 'arch' }>, lean = pole.lean ?? 0): Pt {
+  const [nx, ny] = sideOf(pole.a, pole.b)
+  return [(pole.a[0] + pole.b[0]) / 2 + nx * lean, (pole.a[1] + pole.b[1]) / 2 + ny * lean]
+}
+
+/** 자리 p를 꼭대기로 볼 때의 기울기(cm, 다듬지 않음). 두 발을 잇는 선을 따라 움직인 만큼은 버립니다 */
+export function leanAt(pole: Extract<Pole, { kind: 'arch' }>, p: Pt): number {
+  const [nx, ny] = sideOf(pole.a, pole.b)
+  const [mx, my] = poleTop(pole, 0)
+  return (p[0] - mx) * nx + (p[1] - my) * ny
+}
+
+/** 고른 폴대에서 끌 수 있는 점: 폴대의 점 + 가로지르는 폴대는 가운데(기울기, 소유자 요청 2026-12-22) */
+export function poleHandles(pole: Pole): Array<{ end: PoleEnd; at: Pt }> {
+  return pole.kind === 'arch' ? [...polePoints(pole), { end: 'mid', at: poleTop(pole) }] : polePoints(pole)
+}
+
+/** 기울기를 넣은 폴대. 0이면 칸을 없앱니다 */
+export function withLean(pole: Extract<Pole, { kind: 'arch' }>, lean: number): Extract<Pole, { kind: 'arch' }> {
+  const v = clampCoord(lean)
+  const { lean: _old, ...rest } = pole
+  return v === 0 ? rest : { ...rest, lean: v }
+}
+
 function tidy(pole: Pole): Pole {
   if (pole.kind === 'post') return { id: pole.id, kind: 'post', at: roundPt(pole.at), h: clampLen(pole.h) }
-  return { id: pole.id, kind: pole.kind, a: roundPt(pole.a), b: roundPt(pole.b), h: clampLen(pole.h) }
+  const made = { id: pole.id, a: roundPt(pole.a), b: roundPt(pole.b), h: clampLen(pole.h) }
+  return pole.kind === 'ridge' ? { ...made, kind: 'ridge' } : withLean({ ...made, kind: 'arch' }, pole.lean ?? 0)
 }
 
 function findPole(d: Layout, id: string): Pole | undefined {
@@ -29,10 +56,18 @@ export function addPole(d: Layout, pole: Pole): void {
   else d.tent.poles.push(made)
 }
 
-/** 폴대 한 점을 옮깁니다. 없는 폴대·그 폴대에 없는 점·같은 자리면 아무것도 쓰지 않습니다. */
+/** 폴대 한 점을 옮깁니다(가운데 점 mid는 기울기만 바꿈). 없는 폴대·그 폴대에 없는 점·같은 자리면 아무것도 쓰지 않습니다. */
 export function setPolePoint(d: Layout, id: string, end: PoleEnd, p: Pt): void {
   const pole = findPole(d, id)
   if (pole === undefined) return
+  if (end === 'mid') {
+    if (pole.kind !== 'arch') return
+    const lean = clampCoord(leanAt(pole, p))
+    if (lean === (pole.lean ?? 0)) return
+    if (lean === 0) delete pole.lean
+    else pole.lean = lean
+    return
+  }
   const next = roundPt(p)
   if (pole.kind === 'post') {
     if (end !== 'at' || (pole.at[0] === next[0] && pole.at[1] === next[1])) return
