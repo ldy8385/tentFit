@@ -1547,6 +1547,31 @@
           { "id": "2372a049-c5f6-45ff-b37d-363f4f914e25", "kind": "ridge", "a": [-14, -43.5], "b": [14, -43.5], "h": 175 }
         ]
       }
+    },
+    {
+      "id": "snow-peak/minute-dome-pro-air-1",
+      "brand": "Snow Peak",
+      "model": "Minute Dome Pro.air 1",
+      "tent": {
+        "name": "Minute Dome Pro.air 1",
+        "outer": { "kind": "polygon", "points": [[0, -115], [117.5, -90.5], [117.5, 45.5], [65.5, 115], [-65.5, 115], [-117.5, 45.5], [-117.5, -90.5]] },
+        "inners": [
+          {
+            "id": "3315cc46-56a6-447f-82b1-a34473b97016",
+            "name": "이너",
+            "x": 0,
+            "y": -22.5,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 220, "h": 130 },
+            "gap": 15
+          }
+        ],
+        "poles": [
+          { "id": "7160c171-d958-4c3c-97f3-e9fdd81fc2ed", "kind": "arch", "a": [-117.5, 45.5], "b": [117.5, -90.5], "h": 109 },
+          { "id": "ed8cf80f-a335-464e-92cd-987acc5e32cf", "kind": "arch", "a": [117.5, 45.5], "b": [-117.5, -90.5], "h": 109 },
+          { "id": "e8e52afb-8a2b-42a5-a517-29489764a56f", "kind": "arch", "a": [-117.5, 5], "b": [117.5, 5], "h": 116, "lean": 55 }
+        ]
+      }
     }
   ]
 }
