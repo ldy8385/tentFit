@@ -1,5 +1,6 @@
 // 모바일 상단 바(스펙 §4.2): ☰ 메뉴(처음 화면, 다시 실행, 격자 보이기, 높이 보기(폴대가 있을 때), 옆면 보기(배치 모드), 맞춤 보기), 배치 이름, 실행 취소.
 // 메뉴의 파일 항목·스냅 켜기·설치 안내는 Plan 5·7·8에서 붙입니다.
+import { CONTACT_LABEL, openContact } from '../../app/contact'
 import { endMeasuring, startMeasuring } from '../../app/measureActions'
 import { setGuidesVisible, setSegmentDims } from '../../app/gridActions'
 import { goHome } from '../../app/PickRoute'
@@ -59,6 +60,7 @@ export function MobileTopBar() {
           { label: '전체 백업(파일로 내려받기)', onSelect: () => downloadBackup() },
           { label: '파일 불러오기', onSelect: () => pickAndImport(stores) },
           { label: 'PNG로 저장', onSelect: () => stores.ui.getState().patch({ editorDialog: 'png' }) },
+          { label: CONTACT_LABEL, onSelect: () => openContact(stores) },
         ]}
       />
       <LayoutNameField className="shell-name--mobile" />
