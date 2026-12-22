@@ -774,6 +774,22 @@
           { "id": "f8b40753-b537-4f4b-870d-a4af8361be0b", "kind": "ridge", "a": [38, 100], "b": [38, -100], "h": 108 }
         ]
       }
+    },
+    {
+      "id": "helinox/tactical-field-tunnel-4-35",
+      "brand": "Helinox",
+      "model": "Tactical Field Tunnel 4.35",
+      "tent": {
+        "name": "Tactical Field Tunnel 4.35",
+        "outerTemplate": { "kind": "rect", "w": 300, "h": 435 },
+        "inners": [],
+        "poles": [
+          { "id": "4cbe4280-a569-49f9-8ba4-8bf0573c9d58", "kind": "arch", "a": [-150, 217.5], "b": [150, 217.5], "h": 220 },
+          { "id": "d87d0bb0-1378-4214-8a13-b2a28205a539", "kind": "arch", "a": [-150, 73], "b": [150, 73], "h": 220 },
+          { "id": "84e809d9-ed91-4de7-b252-bc7a7dfde3b3", "kind": "arch", "a": [-150, -73], "b": [150, -73], "h": 220 },
+          { "id": "081e694a-88a4-42de-83fd-2ea6dd14690d", "kind": "arch", "a": [-150, -217.5], "b": [150, -217.5], "h": 220 }
+        ]
+      }
     }
   ]
 }
