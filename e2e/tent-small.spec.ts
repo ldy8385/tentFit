@@ -1,7 +1,7 @@
 // 작은 휴대폰(375×667, 터치) 텐트 흐름. playwright.config.ts의 mobile-small 프로젝트가 mobile-small.spec.ts와 함께 돌립니다.
 // 가장 낮은 세로 화면이라 고르기 카드·만들기 화면 확정 버튼·키보드용 미리보기 축소·텐트 시트 위 캔버스 띠를 여기서 봅니다.
 import { expect, test } from '@playwright/test'
-import { getUi, isCanvasAt, openEditorWith, waitMakerReady, worldToClient } from './helpers'
+import { getUi, isCanvasAt, openEditorWith, textInset, waitMakerReady, worldToClient } from './helpers'
 import {
   MIN_CANVAS_ABOVE_SHEET_PX,
   TUNNEL,
@@ -93,4 +93,17 @@ test('텐트 시트를 펼쳐도 캔버스가 176px 이상 남고, 편집 대상
   expect((await worldToClient(page, inner.x, inner.y)).y).toBeLessThan((await tentSheet(page).boundingBox())!.y)
   // 시트가 열려도 툴바([+이너] [완료])는 늘 보입니다(D29).
   await expect(toolbar(page).getByRole('button', { name: '완료', exact: true })).toBeInViewport({ ratio: 1 })
+})
+
+test('만들기 화면 도구 버튼은 글자가 칸 안에 있고 일곱 개가 한 화면에 들어온다(정렬 검수 2026-12-22)', async ({ page }) => {
+  await openPickScreen(page)
+  await openTentMaker(page)
+  const tools = makerTools(page).getByRole('button')
+  await expect(tools).toHaveCount(7)
+  for (let i = 0; i < 7; i++) {
+    const inset = await textInset(tools.nth(i))
+    expect(Math.min(inset.left, inset.right), await tools.nth(i).innerText()).toBeGreaterThanOrEqual(3)
+  }
+  const last = (await tools.nth(6).boundingBox())!
+  expect(last.x + last.width).toBeLessThanOrEqual(375)
 })

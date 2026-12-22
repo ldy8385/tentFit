@@ -33,6 +33,7 @@ export function MenuButton(p: {
   const menuId = useId()
   // 비활성이 되면(측정 시작 등) 열린 목록을 보이지 않습니다.
   const shown = open && p.disabled !== true
+  const hasChecks = p.items.some((i) => i.checked !== undefined)
 
   useEffect(() => {
     if (!shown) return
@@ -78,6 +79,7 @@ export function MenuButton(p: {
           className="shell-menu__list"
           data-align={p.align ?? 'right'}
           data-placement={p.placement ?? 'down'}
+          data-checks={hasChecks}
         >
           {p.items.map((item) => (
             <button
@@ -92,8 +94,8 @@ export function MenuButton(p: {
                 item.onSelect()
               }}
             >
-              <span className="shell-menu__check">{item.checked === true && <CheckIcon size={16} />}</span>
-              {item.label}
+              {hasChecks && <span className="shell-menu__check">{item.checked === true && <CheckIcon size={16} />}</span>}
+              <span className="shell-menu__label">{item.label}</span>
             </button>
           ))}
         </div>

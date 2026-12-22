@@ -29,3 +29,18 @@ test('재검증 회귀: 선택 시트가 열린 채 맞춤 보기를 하면 텐�
   expect(top.y).toBeGreaterThanOrEqual(canvas.y)
   expect(bottom.y).toBeLessThanOrEqual(sheetTop)
 })
+
+test('물건 시트를 열면 만들기 버튼에 가리지 않고 분류와 목록이 보인다(정렬 검수 2026-12-22)', async ({ page }) => {
+  await page.getByTestId('toolbar').getByRole('button', { name: '+물건' }).tap()
+  const sheet = page.getByTestId('library-sheet')
+  await expect(sheet).toBeVisible()
+  const body = (await sheet.locator('.tf-sheet__body').boundingBox())!
+  const footer = (await sheet.locator('.tf-libsheet__footer').boundingBox())!
+  const shown = Math.min(footer.y, body.y + body.height) - body.y
+  expect(shown).toBeGreaterThanOrEqual(80)
+  // 축척 막대와 모드 칩이 겹치지 않음
+  const scale = (await page.locator('.shell-mobile .shell-scalebar').boundingBox())!
+  const mode = (await page.locator('.shell-modechip').boundingBox())!
+  const apart = scale.x >= mode.x + mode.width || mode.x >= scale.x + scale.width || scale.y >= mode.y + mode.height || mode.y >= scale.y + scale.height
+  expect(apart).toBe(true)
+})

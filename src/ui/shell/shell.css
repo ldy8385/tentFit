@@ -94,13 +94,19 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden auto;
+}
+
+/* 스크롤 막대가 생겨도 내용 폭이 그대로(막대는 오른쪽 여백 위에, 2026-12-22) */
+.shell-desktop__panel > *,
+.shell-desktop__area > * {
+  width: calc(var(--right-w) - 1px);
 }
 
 .shell-desktop__area {
   flex: 0 0 auto;
   max-height: 60%;
-  overflow: auto;
+  overflow: hidden auto;
   border-top: 1px solid var(--border);
   background: var(--bg-app);
 }
@@ -297,7 +303,9 @@
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
+  width: max-content;
   min-width: 200px;
+  max-width: calc(100vw - 2 * var(--sp-2));
   padding: var(--sp-1);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -331,7 +339,13 @@
   font: inherit;
   font-size: 15px;
   text-align: left;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* 켜고 끄는 항목이 없는 메뉴는 체크 자리를 비우지 않습니다. */
+.shell-menu__list[data-checks='false'] .shell-menu__item {
+  padding-left: var(--sp-3);
 }
 
 .shell-menu__item:hover:not(:disabled) {
@@ -345,6 +359,7 @@
 
 .shell-menu__check {
   display: inline-grid;
+  flex: none;
   place-items: center;
   width: 18px;
   color: var(--accent);
@@ -422,7 +437,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  /* 오른쪽 위 칩(backdrop.css)과 같은 높이 */
+  min-height: 36px;
   padding: 0 12px;
   border: 1px solid var(--border);
   border-radius: var(--r-full);
@@ -435,6 +451,7 @@
 .shell-modechip--mobile {
   top: calc(var(--overlay-top, 0px) + 62px);
   left: 12px;
+  min-height: 32px;
   max-width: calc(100% - 24px);
 }
 
@@ -490,6 +507,14 @@
   bottom: calc(var(--overlay-bottom, 0px) + 16px);
   color: var(--text-secondary);
   font-size: 11px;
+}
+
+/* 가로로 돌린 휴대폰: 시트가 열리면 왼쪽 모드 칩과 겹쳐 오른쪽에 둡니다(2026-12-22) */
+@media (max-height: 500px) {
+  .shell-mobile .shell-scalebar {
+    left: auto;
+    right: 24px;
+  }
 }
 
 .shell-scalebar__bar {

@@ -343,12 +343,11 @@
   color: var(--text-tertiary);
 }
 
-/* ── 모바일 요약 칩: 캔버스 위쪽 가운데 ── */
+/* ── 모바일 요약 칩: 캔버스 왼쪽 위. 아래 모드 칩과 왼쪽 선을, 오른쪽 [배경 이미지]와 가운데 높이를 맞춥니다(2026-12-22) ── */
 .tf-summary-chip {
   position: absolute;
-  top: var(--sp-2);
-  left: 50%;
-  transform: translateX(-50%);
+  top: 0;
+  left: var(--sp-3);
   z-index: 2;
   display: flex;
   align-items: center;

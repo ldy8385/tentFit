@@ -41,6 +41,15 @@
   padding: var(--sp-3) var(--sp-4);
 }
 
+/* PC 패널: 스크롤 막대가 생겨도 칸 폭이 그대로(막대는 오른쪽 여백 위에) */
+.shell-desktop__panel .tf-ns__body {
+  overflow-x: hidden;
+}
+
+.shell-desktop__panel .tf-ns__body > * {
+  width: calc(var(--right-w) - 1px - 2 * var(--sp-4));
+}
+
 /* 시트 안에서는 시트가 좌우 여백을 줍니다. */
 .tf-sheet .tf-ns__body,
 .tf-sheet .tf-ns__footer {

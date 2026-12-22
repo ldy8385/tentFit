@@ -25,6 +25,18 @@ function KindIcon(p: { kind: TemplateKind }): JSX.Element {
   }
 }
 
+/** 휴대폰에서는 덧붙은 말(「(전실)」·「자유 」)을 숨깁니다(tentMaker.css .tf-maker__tool-extra). 읽는 이름(aria-label)은 늘 전체 이름입니다. */
+function ToolLabel(p: { text: string }): JSX.Element {
+  const m = /^(자유 )?([^(]*)(\(.*\))?$/.exec(p.text)
+  return (
+    <span>
+      {m?.[1] !== undefined && <span className="tf-maker__tool-extra">{m[1]}</span>}
+      {m?.[2] ?? p.text}
+      {m?.[3] !== undefined && <span className="tf-maker__tool-extra">{m[3]}</span>}
+    </span>
+  )
+}
+
 export function ShapeTools(p: { step: 1 | 2; item?: boolean }): JSX.Element {
   const stores = useStores()
   const drawing = useUi((s) => s.drawing !== null)
@@ -39,20 +51,21 @@ export function ShapeTools(p: { step: 1 | 2; item?: boolean }): JSX.Element {
         예시
       </span>
       {TEMPLATE_KINDS.map((kind) => (
-        <button key={kind} type="button" className="tf-maker__tool" disabled={!enabled} onClick={() => pick(kind)}>
+        <button key={kind} type="button" className="tf-maker__tool" aria-label={KIND_LABELS[kind]} disabled={!enabled} onClick={() => pick(kind)}>
           <KindIcon kind={kind} />
-          <span>{KIND_LABELS[kind]}</span>
+          <ToolLabel text={KIND_LABELS[kind]} />
         </button>
       ))}
       <span className="tf-maker__tools-sep" aria-hidden="true" />
       <button
         type="button"
         className="tf-maker__tool"
+        aria-label={FREE_DRAW_LABEL}
         disabled={!enabled}
         onClick={() => startDrawingAction(stores, p.step === 1 ? 'outer' : 'newInner')}
       >
         <ShapeFreeIcon size={20} />
-        <span>{FREE_DRAW_LABEL}</span>
+        <ToolLabel text={FREE_DRAW_LABEL} />
       </button>
     </div>
   )

@@ -30,3 +30,27 @@ test('선택 시트를 펼쳐도 캔버스가 176px 이상 남고, 선택한 물
   const at = await worldToClient(page, item.x, item.y)
   expect(at.y).toBeLessThan((await selectionSheet(page).boundingBox())!.y)
 })
+
+test('캔버스 위쪽 칩들은 한 줄에 가운데가 맞고 서로 겹치지 않는다(경고·100%일 때도, 정렬 검수 2026-12-22)', async ({ page }) => {
+  await addMatFromSheet(page)
+  const summary = page.locator('.tf-summary-chip')
+  // 가장 넓은 경우: 두 칸 모두 100%에 경고 두 자리
+  await summary.evaluate((el) => {
+    const main = el.querySelector('.tf-summary-chip__main')!
+    main.textContent = '이너 100% · 전실 100%'
+    if (el.querySelector('.tf-summary-chip__warn') === null) {
+      const warn = document.createElement('button')
+      warn.className = 'tf-summary-chip__warn'
+      warn.style.minHeight = '44px'
+      warn.textContent = '⚠ 12'
+      el.append(warn)
+    }
+  })
+  const chip = (await summary.boundingBox())!
+  const corner = (await page.getByRole('button', { name: '배경 이미지' }).boundingBox())!
+  const mode = (await page.locator('.shell-modechip').boundingBox())!
+  expect(Math.abs(chip.y + chip.height / 2 - (corner.y + corner.height / 2))).toBeLessThanOrEqual(1)
+  expect(corner.x - (chip.x + chip.width)).toBeGreaterThanOrEqual(4)
+  expect(mode.y - (chip.y + chip.height)).toBeGreaterThanOrEqual(4)
+  expect(Math.abs(mode.x - chip.x)).toBeLessThanOrEqual(1)
+})

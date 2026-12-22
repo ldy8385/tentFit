@@ -1,5 +1,5 @@
 // PC(1440×900, 마우스) 편집기 흐름. playwright.config.ts의 desktop 프로젝트만 이 파일을 돌립니다.
-import { expect, test, type Page } from '@playwright/test'
+import { chromium, expect, test, type Page } from '@playwright/test'
 import type { Item } from '../src/core/model'
 import { computeStats } from '../src/core/stats'
 import { ROTATE_CURSOR, ROTATE_HINT_RADIUS_PX, rotateHintArrows } from '../src/view/canvas/rotateHint'
@@ -13,6 +13,7 @@ import {
   getUi,
   nextFrames,
   openEditorWith,
+  textInset,
   waitReady,
   statRowPattern,
   MAT_ITEM,
@@ -689,4 +690,52 @@ test('로고 tentFit = 처음 화면(텐트 고르기), [취소]로 보던 배�
   await pick.getByRole('button', { name: '취소', exact: true }).click()
   await expect(page).toHaveURL(editUrl)
   await waitReady(page)
+})
+
+test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
+  test('모드 전환 두 칸은 폭이 같고 글자가 칸 밖으로 나가지 않는다', async ({ page }) => {
+    const radios = page.getByRole('radiogroup', { name: '모드' }).getByRole('radio')
+    const [a, b] = [(await radios.nth(0).boundingBox())!, (await radios.nth(1).boundingBox())!]
+    expect(Math.abs(a.width - b.width)).toBeLessThanOrEqual(1)
+    for (const i of [0, 1]) {
+      const inset = await textInset(radios.nth(i))
+      expect(inset.left).toBeGreaterThanOrEqual(10)
+      expect(inset.right).toBeGreaterThanOrEqual(10)
+    }
+  })
+
+  test('위쪽 메뉴 항목은 한 줄이고 글자 왼쪽 선이 같다. 켜고 끄는 항목이 없는 메뉴는 체크 자리를 비우지 않는다', async ({ page }) => {
+    for (const name of ['파일', '보기']) {
+      await page.getByRole('button', { name, exact: true }).click()
+      const items = page.getByRole('menu').locator('.shell-menu__label')
+      const n = await items.count()
+      expect(n).toBeGreaterThan(2)
+      const lefts: number[] = []
+      for (let i = 0; i < n; i++) {
+        expect((await textInset(items.nth(i))).lines, await items.nth(i).innerText()).toBe(1)
+        lefts.push((await items.nth(i).boundingBox())!.x)
+      }
+      expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(0.5)
+      if (name === '파일') expect(lefts[0]! - (await page.getByRole('menu').boundingBox())!.x).toBeLessThanOrEqual(20)
+      await page.keyboard.press('Escape')
+    }
+  })
+
+  test('스크롤 막대가 늘 보이는 컴퓨터에서도 목록·오른쪽 패널의 폭이 줄지 않는다', async ({ baseURL }) => {
+    // 시험 브라우저는 스크롤 막대를 숨기므로 막대가 보이는 창을 따로 엽니다.
+    const browser = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] })
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 640 }, baseURL })
+      await openEditorWith(page)
+      await createItem(page, MAT_ITEM)
+      const right = async (selector: string) => (await page.locator(selector).first().boundingBox())!.x + (await page.locator(selector).first().boundingBox())!.width
+      const bar = (selector: string) => page.locator(selector).evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth)
+      expect(await bar('.tf-lib__list')).toBeGreaterThan(5)
+      expect(Math.abs((await right('.tf-lib__row')) - (await right('.tf-lib-brand__select')))).toBeLessThanOrEqual(1)
+      expect(await bar('.shell-desktop__panel')).toBeGreaterThan(5)
+      expect(Math.abs((await right('.shell-desktop__panel > *')) - (await right('.shell-desktop__area > *')))).toBeLessThanOrEqual(1)
+    } finally {
+      await browser.close()
+    }
+  })
 })

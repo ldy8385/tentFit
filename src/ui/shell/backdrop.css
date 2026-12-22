@@ -31,15 +31,16 @@
 }
 
 .tf-gridstep__presets {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
   gap: 4px;
 }
 
+/* 글자 길이만큼 폭을 나눔(똑같이 나누면 100cm가 꽉 참) */
 .tf-gridstep__presets .tf-btn {
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 36px;
-  padding: 0;
+  padding: 0 4px;
   font-size: 12px;
 }
 

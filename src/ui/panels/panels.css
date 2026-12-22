@@ -252,6 +252,12 @@
   border-radius: var(--r-md);
 }
 
+.tf-preset-save .tf-btn {
+  padding: 0 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .tf-preset-save legend {
   padding: 0 var(--sp-1);
   font-size: 12px;

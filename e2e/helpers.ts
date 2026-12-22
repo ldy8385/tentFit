@@ -2,7 +2,7 @@
 // 앱 상태는 테스트 빌드(`vite --mode test`)만 노출하는 window.__tentfit(편집기)·window.__tentfitApp(앱 수준,
 // 스펙 §13.4, src/app/testHook.ts)으로 읽고, 입력은 실제 사용자처럼 마우스·키보드·터치(CDP)로 넣습니다.
 // 앱은 배치가 0개면 텐트 고르기(#/pick)로 시작하므로(스펙 §4.7), 편집기 시험은 openEditorWith로 엽니다.
-import { expect, test, type CDPSession, type Page } from '@playwright/test'
+import { expect, test, type CDPSession, type Page, type Locator } from '@playwright/test'
 import type { LayoutSummary } from '../src/app/layoutRepo'
 import type { DocSnapshot, TentfitAppHook, TentfitTestHook, UiSnapshot } from '../src/app/testHook'
 import type { Item } from '../src/core/model'
@@ -398,4 +398,22 @@ export async function createItem(page: Page, spec: NewItemSpec = MAT_ITEM): Prom
   // Konva는 다음 프레임에 히트 캔버스를 다시 그립니다. 그 전에 누르면 새 물건을 못 맞힙니다.
   await nextFrames(page)
   return item
+}
+
+/** 글자가 칸 안에서 얼마나 떨어져 있는지(px, 왼쪽·오른쪽·위아래 가운데 차이). 정렬 검수(소유자 요청 2026-12-22)용 */
+export async function textInset(target: Locator): Promise<{ left: number; right: number; dy: number; lines: number }> {
+  return target.evaluate((el) => {
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    const rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1)
+    const box = el.getBoundingClientRect()
+    const top = Math.min(...rects.map((r) => r.top))
+    const bottom = Math.max(...rects.map((r) => r.bottom))
+    return {
+      left: Math.min(...rects.map((r) => r.left)) - box.left,
+      right: box.right - Math.max(...rects.map((r) => r.right)),
+      dy: (top + bottom) / 2 - (box.top + box.bottom) / 2,
+      lines: new Set(rects.map((r) => Math.round(r.bottom / 8))).size,
+    }
+  })
 }

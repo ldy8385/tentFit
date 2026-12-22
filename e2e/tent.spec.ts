@@ -15,6 +15,7 @@ import {
   nextFrames,
   openEditorWith,
   statRowPattern,
+  textInset,
   waitMakerReady,
   waitReady,
   worldToClient,
@@ -1203,5 +1204,34 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(async () => (await getUi(page)).poleId).not.toBeNull()
     await page.keyboard.press('Delete')
     await expect.poll(async () => (await getTent(page)).poles).toBeUndefined()
+  })
+})
+
+test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
+  test('[직접 만들기] 카드 내용은 카드 가운데에 있다', async ({ page }) => {
+    await openPickScreen(page)
+    expect(Math.abs((await textInset(makeCard(page).locator('.tf-makecard__sub'))).dy)).toBeLessThanOrEqual(2)
+    const card = (await makeCard(page).boundingBox())!
+    const plus = (await makeCard(page).locator('.tf-makecard__plus').boundingBox())!
+    const sub = (await makeCard(page).locator('.tf-makecard__sub').boundingBox())!
+    expect(Math.abs(plus.y - card.y - (card.y + card.height - (sub.y + sub.height)))).toBeLessThanOrEqual(2)
+  })
+
+  test('만들기 화면 오른쪽 패널은 이름 칸과 아래 내용의 왼쪽 선이 같다', async ({ page }) => {
+    await openPickScreen(page)
+    await openTentMaker(page)
+    const name = (await tentMaker(page).getByText('텐트 이름', { exact: true }).boundingBox())!
+    const heading = (await makerPanel(page).getByRole('heading').first().boundingBox())!
+    expect(Math.abs(name.x - heading.x)).toBeLessThanOrEqual(1)
+  })
+
+  test('물건 그리기 화면의 위쪽 버튼은 오른쪽 끝에 있고, 이름 칸과 높이 칸이 붙지 않는다', async ({ page }) => {
+    await openEditorWith(page)
+    await page.getByRole('button', { name: '그려서 만들기' }).click()
+    const actions = (await page.locator('.tf-maker__actions').boundingBox())!
+    expect(1440 - (actions.x + actions.width)).toBeLessThanOrEqual(16)
+    const name = (await page.locator('.tf-maker__name input').first().boundingBox())!
+    const heightLabel = (await page.locator('.tf-maker__name').getByText('높이', { exact: true }).boundingBox())!
+    expect(heightLabel.y - (name.y + name.height)).toBeGreaterThanOrEqual(8)
   })
 })

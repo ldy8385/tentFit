@@ -84,7 +84,10 @@ button.tf-sheet__grabber {
   flex-direction: column;
   gap: 12px;
   min-height: 0;
-  overflow-y: auto;
+  /* 스크롤 막대가 칸 위에 겹치지 않게 시트 오른쪽 여백까지 넓힙니다. */
+  margin-right: -16px;
+  padding-right: 16px;
+  overflow: hidden auto;
   overscroll-behavior: contain;
 }
 

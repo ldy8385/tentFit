@@ -57,13 +57,17 @@
 .tf-lib__list {
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
-  margin: 0;
+  overflow: hidden auto;
+  /* 스크롤 막대는 패널 여백에 놓습니다(늘 보이는 컴퓨터에서도 카드 폭이 그대로, 2026-12-22) */
+  margin: 0 calc(-1 * var(--sp-3)) 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+.tf-lib__list > li {
+  width: calc(var(--lib-w) - 1px - 2 * var(--sp-3));
 }
 .tf-lib__row {
   display: flex;
@@ -250,9 +254,9 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-md);
   background: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
@@ -289,4 +293,12 @@
 .tf-lib__delete:hover {
   color: var(--danger);
   border-color: var(--danger);
+}
+
+/* 가로로 돌린 휴대폰: 시트가 낮아 만들기 버튼이 붙어 있으면 목록이 안 보입니다. 한 줄로 두고 목록 끝에서 만나게(2026-12-22) */
+@media (max-height: 500px) {
+  .tf-libsheet__footer {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
