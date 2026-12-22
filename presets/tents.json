@@ -924,6 +924,22 @@
           { "id": "2a0b67d3-3fec-4a0e-a249-064bfbba177d", "kind": "arch", "a": [-185, -78], "b": [185, -78], "h": 170, "lean": 160 }
         ]
       }
+    },
+    {
+      "id": "kovea/wild-delta",
+      "brand": "Kovea",
+      "model": "Wild Delta",
+      "tent": {
+        "name": "Wild Delta",
+        "outer": { "kind": "polygon", "points": [[196, -190], [232.5, 0], [196, 190], [-196, 190], [-232.5, 0], [-196, -190]] },
+        "inners": [],
+        "poles": [
+          { "id": "f9c06e7d-b371-476d-abac-fe5b829fb2d6", "kind": "arch", "a": [-196, 190], "b": [196, -190], "h": 215 },
+          { "id": "65877264-5316-4a99-9385-0cfadc6d56d0", "kind": "arch", "a": [196, 190], "b": [-196, -190], "h": 215 },
+          { "id": "6ddb073c-8493-4404-b16d-a1ef01a206e7", "kind": "arch", "a": [-232.5, 0], "b": [232.5, 0], "h": 183, "lean": 125 },
+          { "id": "8cb49eba-efac-471c-bfe6-d858f0f0c76b", "kind": "arch", "a": [-232.5, 0], "b": [232.5, 0], "h": 183, "lean": -125 }
+        ]
+      }
     }
   ]
 }
