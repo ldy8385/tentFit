@@ -450,6 +450,136 @@
       "color": "brown",
       "countsArea": true,
       "height": 38
+    },
+    {
+      "id": "items/toyotomi-rainbow-rl-25",
+      "name": "Rainbow RL-25",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 38.8 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 48.6
+    },
+    {
+      "id": "items/toyotomi-rainbow-rb-25",
+      "name": "Rainbow RB-25",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 38.8 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 47.5
+    },
+    {
+      "id": "items/toyotomi-moon-lighter-ml-n25",
+      "name": "Moon Lighter ML-N25",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 38.8 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 47.5
+    },
+    {
+      "id": "items/toyotomi-classic-cl-n25",
+      "name": "Classic CL-N25",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 38.8 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 48
+    },
+    {
+      "id": "items/toyotomi-gear-mission-rr-ger25",
+      "name": "Gear Mission RR-GER25",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 38.8 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 48
+    },
+    {
+      "id": "items/toyotomi-gear-mission-ks-ge67",
+      "name": "Gear Mission KS-GE67",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 48.2 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 58.3
+    },
+    {
+      "id": "items/toyotomi-ks-67h",
+      "name": "KS-67H",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 48.2 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 58.3
+    },
+    {
+      "id": "items/toyotomi-ksr-57",
+      "name": "KSR-57",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 48.2 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 58.2
+    },
+    {
+      "id": "items/toyotomi-kr-47a",
+      "name": "KR-47A",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 47.4 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 56.1
+    },
+    {
+      "id": "items/toyotomi-gear-mission-rs-ge23",
+      "name": "Gear Mission RS-GE23",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 42.2, "h": 33 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 44.6
+    },
+    {
+      "id": "items/toyotomi-rs-h29",
+      "name": "RS-H29",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 31.2, "h": 35.6 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 46
+    },
+    {
+      "id": "items/toyotomi-rs-s2924",
+      "name": "RS-S2924",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 42.8, "h": 31.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 45.3
+    },
+    {
+      "id": "items/toyotomi-rs-nw30",
+      "name": "RS-NW30",
+      "brand": "Toyotomi",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 56.2, "h": 27.9 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 45.5
     }
   ]
 }
