@@ -1623,6 +1623,30 @@
           { "id": "b207aa35-4ea0-4971-a169-f7efe49f6b00", "kind": "arch", "a": [81.5, 108.5], "b": [-81.5, -147], "h": 105 }
         ]
       }
+    },
+    {
+      "id": "snow-peak/fal-pro-air-3",
+      "brand": "Snow Peak",
+      "model": "Fal Pro.air 3",
+      "tent": {
+        "name": "Fal Pro.air 3",
+        "outer": { "kind": "polygon", "points": [[0, -164.5], [88, -127], [88, 127], [39, 164.5], [-39, 164.5], [-88, 127], [-88, -127]] },
+        "inners": [
+          {
+            "id": "0ca84a36-96dd-4956-9175-9a58efa1842a",
+            "name": "이너",
+            "x": 0,
+            "y": -1.5,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 150, "h": 210 },
+            "gap": 4
+          }
+        ],
+        "poles": [
+          { "id": "d6b4eb41-e69d-447e-9260-e0759f048341", "kind": "arch", "a": [-88, 127], "b": [88, -127], "h": 108 },
+          { "id": "ab54c03f-389a-44fc-8b78-fbca4de4b74d", "kind": "arch", "a": [88, 127], "b": [-88, -127], "h": 108 }
+        ]
+      }
     }
   ]
 }
