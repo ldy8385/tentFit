@@ -1325,6 +1325,21 @@
           { "id": "a5518153-525a-4f28-8dd6-da92b908429b", "kind": "ridge", "a": [165, 240], "b": [165, -240], "h": 135 }
         ]
       }
+    },
+    {
+      "id": "snowline/huitte-air-pro",
+      "brand": "Snowline",
+      "model": "Huitte Air Pro",
+      "tent": {
+        "name": "Huitte Air Pro",
+        "outerTemplate": { "kind": "rect", "w": 355, "h": 270 },
+        "inners": [],
+        "poles": [
+          { "id": "4ba5ad54-c57a-408c-aecf-19238cc4a2d0", "kind": "ridge", "a": [0, 135], "b": [0, -135], "h": 230 },
+          { "id": "0e0e1095-cead-4060-8fc6-523cb20f42b5", "kind": "ridge", "a": [-125, 135], "b": [-125, -135], "h": 170 },
+          { "id": "012324f1-e9c5-48b3-84f4-c568bd26e91f", "kind": "ridge", "a": [125, 135], "b": [125, -135], "h": 170 }
+        ]
+      }
     }
   ]
 }
