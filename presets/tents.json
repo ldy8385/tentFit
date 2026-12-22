@@ -1055,6 +1055,20 @@
           { "id": "d74c9382-34e2-49b5-9293-87a63d3ce9f4", "kind": "arch", "a": [105, 65], "b": [-105, -65], "h": 95 }
         ]
       }
+    },
+    {
+      "id": "snowline/zero-one",
+      "brand": "Snowline",
+      "model": "Zero One",
+      "tent": {
+        "name": "Zero One",
+        "outerTemplate": { "kind": "rect", "w": 80, "h": 210 },
+        "inners": [],
+        "poles": [
+          { "id": "e2c12eda-c5cd-459a-8bcc-c4d2feb65b81", "kind": "arch", "a": [-40, 105], "b": [40, -105], "h": 105 },
+          { "id": "0821f3f0-5824-4a57-a0a6-fea975268543", "kind": "arch", "a": [40, 105], "b": [-40, -105], "h": 105 }
+        ]
+      }
     }
   ]
 }
