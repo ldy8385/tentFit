@@ -1041,6 +1041,20 @@
           { "id": "423447bc-e932-4a32-b866-63151537b0c7", "kind": "arch", "a": [107.5, 65], "b": [-107.5, -65], "h": 110 }
         ]
       }
+    },
+    {
+      "id": "snowline/alpine-lite-2",
+      "brand": "Snowline",
+      "model": "Alpine Lite 2",
+      "tent": {
+        "name": "Alpine Lite 2",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 130 },
+        "inners": [],
+        "poles": [
+          { "id": "a9c67b50-07b5-435c-8bc9-a54d0649568e", "kind": "arch", "a": [-105, 65], "b": [105, -65], "h": 95 },
+          { "id": "d74c9382-34e2-49b5-9293-87a63d3ce9f4", "kind": "arch", "a": [105, 65], "b": [-105, -65], "h": 95 }
+        ]
+      }
     }
   ]
 }
