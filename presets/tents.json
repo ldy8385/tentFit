@@ -940,6 +940,31 @@
           { "id": "8cb49eba-efac-471c-bfe6-d858f0f0c76b", "kind": "arch", "a": [-232.5, 0], "b": [232.5, 0], "h": 183, "lean": -125 }
         ]
       }
+    },
+    {
+      "id": "kovea/base-hub-dome-2p-ex",
+      "brand": "Kovea",
+      "model": "Base Hub Dome 2P EX",
+      "tent": {
+        "name": "Base Hub Dome 2P EX",
+        "outer": { "kind": "polygon", "points": [[88, -117.5], [125, 0], [88, 117.5], [-88, 117.5], [-125, 0], [-88, -117.5]] },
+        "inners": [
+          {
+            "id": "99c21014-10d4-4480-b099-310f289f9762",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 150, "h": 220 },
+            "gap": 9
+          }
+        ],
+        "poles": [
+          { "id": "68327820-2946-41dd-aae1-b4b17fe925f1", "kind": "arch", "a": [-88, 117.5], "b": [88, -117.5], "h": 125 },
+          { "id": "23681ebb-d8ca-4a1b-81c2-8e82e5770ebe", "kind": "arch", "a": [88, 117.5], "b": [-88, -117.5], "h": 125 },
+          { "id": "8f2ebdd3-0362-49c4-ba5f-cdf084d6132a", "kind": "ridge", "a": [-61, 0], "b": [61, 0], "h": 98 }
+        ]
+      }
     }
   ]
 }
