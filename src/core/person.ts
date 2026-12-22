@@ -6,7 +6,7 @@
 // - 가부좌 무릎 너비 0.484(775/1600)·깊이 0.316(505/1600): Luthra, Indian Anthropometric Dimension(IJRESM 1-10, 2018), 120명 평균.
 // - 머리(너비 0.094·길이 0.109·높이 0.135)와 발(길이 0.147)은 표준 체형 어림값. 어른 비율이라 어린이는 실제보다 머리가 작게 나옵니다.
 // 방향: 누우면 머리가 위(y−), 앉거나 서면 앞이 아래(y+).
-import { EMPTY_REGION, labelPoint, pieces, pointInRing, region, regionOf, regionRings, ringArea, ringBBox, subtract, transformRing, unionAll } from './geom'
+import { EMPTY_REGION, inflate, labelPoint, pieces, pointInRing, region, regionOf, regionRings, ringArea, ringBBox, subtract, transformRing, unionAll } from './geom'
 import { round1, type Item, type ItemPreset, type Person, type PersonPose, type Pt, type Shape } from './model'
 
 export type PersonPartKind = 'foot' | 'leg' | 'arm' | 'torso' | 'neck' | 'head'
@@ -126,6 +126,22 @@ function visibleFaces(parts: readonly PersonPart[], stature: number): PersonFace
   })
 }
 
+/** 이보다 가까운 이웃 점(cm)은 하나로 하고, 이 두 배보다 좁은 틈(팔과 몸통 사이)은 메움: 0.1cm로 반올림하면 선이 꼬일 수 있음 */
+const MIN_STEP = 0.4
+const CLOSE_GAP = 0.2
+
+/** 저장하는 윤곽: 0.1cm로 반올림하고 가까운 점을 솎음 */
+function tidyRing(ring: readonly Pt[]): Pt[] {
+  const out: Pt[] = []
+  const far = (a: Pt, b: Pt | undefined) => b === undefined || Math.hypot(a[0] - b[0], a[1] - b[1]) >= MIN_STEP
+  for (const [x, y] of ring) {
+    const p: Pt = [round1(x), round1(y)]
+    if (far(p, out.at(-1))) out.push(p)
+  }
+  while (out.length > 3 && !far(out[0]!, out.at(-1))) out.pop()
+  return out
+}
+
 type Built = { parts: PersonPart[]; detail: PersonFace[]; shape: Shape; height: number }
 
 function build(person: Person): Built {
@@ -135,11 +151,11 @@ function build(person: Person): Built {
   const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]
   const parts = scaled.map((p): PersonPart => ({ ...p, ring: p.ring.map(([x, y]): Pt => [x - cx, y - cy]) }))
   // 부위가 모두 겹쳐 이어지므로 합친 윤곽은 고리 하나(두 다리·발 사이, 가부좌한 허벅지와 정강이 사이에 갇힌 틈은 버림)
-  const outline = regionRings(regionOf(parts.map((p) => p.ring))).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a))
+  const outline = regionRings(inflate(inflate(regionOf(parts.map((p) => p.ring)), CLOSE_GAP), -CLOSE_GAP)).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a))
   return {
     parts,
     detail: visibleFaces(parts, k),
-    shape: { kind: 'polygon', points: outline.map(([x, y]): Pt => [round1(x), round1(y)]) },
+    shape: { kind: 'polygon', points: tidyRing(outline) },
     height: round1(Math.max(...parts.map((p) => p.z1))),
   }
 }

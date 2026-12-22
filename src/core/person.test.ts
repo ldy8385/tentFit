@@ -113,6 +113,16 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
     }
   })
 
+  it('어떤 키에서도 윤곽이 꼬이지 않음(0.1cm로 반올림한 가까운 점들): 꼬이면 다시 열 때 읽지 못함', () => {
+    const bad: string[] = []
+    const check = (person: Parameters<typeof personShape>[0]) => {
+      const shape = personShape(person)
+      if (shape.kind !== 'polygon' || ringIssue(shape.points) !== null) bad.push(JSON.stringify(person))
+    }
+    for (const stature of [50.5, 50.6, 50.7, 51.6, 52.6, 53.7, 54.8, 55.7, 56.9, 57.9]) check({ pose: 'lie', stature })
+    expect(bad).toEqual([])
+  })
+
   it('부위 높이: 앉으면 무릎은 낮고 머리만 앉은키까지, 부위가 아래에서 위로 이어짐', () => {
     const parts = personParts({ pose: 'sit', stature: 170 })
     const by = (k: string) => parts.find((p) => p.kind === k)!
