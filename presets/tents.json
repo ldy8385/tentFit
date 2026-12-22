@@ -583,6 +583,22 @@
           { "id": "df0c6b7c-d519-495d-b9e7-34b3f79b6459", "kind": "arch", "a": [-115, -70], "b": [115, -70], "h": 120, "lean": 90 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/shelter-g",
+      "brand": "Minimal Works",
+      "model": "Shelter G",
+      "tent": {
+        "name": "Shelter G",
+        "outer": { "kind": "polygon", "points": [[-150, -150], [150, -150], [175, 0], [150, 150], [-150, 150], [-175, 0]] },
+        "inners": [],
+        "poles": [
+          { "id": "d99813ab-5187-45ff-a3fb-a960bf41aca2", "kind": "arch", "a": [-150, 150], "b": [150, 150], "h": 170, "lean": -188 },
+          { "id": "f3ff9f16-be49-4952-8495-7242dde3d655", "kind": "arch", "a": [-150, -150], "b": [150, -150], "h": 170, "lean": 188 },
+          { "id": "12da05c6-1af7-4273-a43e-6a37d999f86b", "kind": "arch", "a": [-175, 0], "b": [175, 0], "h": 154, "lean": 130 },
+          { "id": "c4b0d854-90d5-4946-87a7-7f33a16aef2a", "kind": "arch", "a": [-175, 0], "b": [175, 0], "h": 154, "lean": -130 }
+        ]
+      }
     }
   ]
 }
