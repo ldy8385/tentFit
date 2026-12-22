@@ -1295,6 +1295,21 @@
           { "id": "096e8b03-4cfc-418e-ba22-9d23e0ec7820", "kind": "arch", "a": [-180, -300], "b": [180, -300], "h": 190 }
         ]
       }
+    },
+    {
+      "id": "snowline/huitte-air-2-5",
+      "brand": "Snowline",
+      "model": "Huitte Air 2.5",
+      "tent": {
+        "name": "Huitte Air 2.5",
+        "outerTemplate": { "kind": "rect", "w": 360, "h": 250 },
+        "inners": [],
+        "poles": [
+          { "id": "28fb8606-5068-4cec-b9f6-ef4c3203cc26", "kind": "ridge", "a": [0, 125], "b": [0, -125], "h": 220 },
+          { "id": "fef28241-292a-4941-a6be-b2dd5ab553da", "kind": "ridge", "a": [-165, 125], "b": [-165, -125], "h": 135 },
+          { "id": "dc201239-18ee-4a06-8e1b-bead634d98e8", "kind": "ridge", "a": [165, 125], "b": [165, -125], "h": 135 }
+        ]
+      }
     }
   ]
 }
