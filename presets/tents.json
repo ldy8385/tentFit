@@ -1147,6 +1147,20 @@
           { "id": "92520511-331f-4d8f-921d-d979fec16147", "kind": "arch", "a": [130, 155], "b": [130, -155], "h": 210, "lean": -41 }
         ]
       }
+    },
+    {
+      "id": "snowline/twin-hexadome-mini",
+      "brand": "Snowline",
+      "model": "Twin Hexadome Mini",
+      "tent": {
+        "name": "Twin Hexadome Mini",
+        "outer": { "kind": "polygon", "points": [[70, -162.5], [222.5, -81], [222.5, 81], [70, 162.5], [-70, 162.5], [-222.5, 81], [-222.5, -81], [-70, -162.5]] },
+        "inners": [],
+        "poles": [
+          { "id": "1fb9c756-a35c-4252-a385-a23eb3e0094a", "kind": "post", "at": [-70, 0], "h": 180 },
+          { "id": "8d43d05d-e463-4ccf-9ccf-72783fa79ee1", "kind": "post", "at": [70, 0], "h": 180 }
+        ]
+      }
     }
   ]
 }
