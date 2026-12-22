@@ -1014,6 +1014,19 @@
           { "id": "ec67a03e-dd50-45dd-be32-da3273e4a6f9", "kind": "ridge", "a": [0, -2], "b": [0, 2], "h": 165 }
         ]
       }
+    },
+    {
+      "id": "kovea/pop-hub",
+      "brand": "Kovea",
+      "model": "Pop Hub",
+      "tent": {
+        "name": "Pop Hub",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 150 },
+        "inners": [],
+        "poles": [
+          { "id": "23e14397-b7fc-4b87-91e1-de3e52ea8904", "kind": "ridge", "a": [0, 75], "b": [0, -75], "h": 130 }
+        ]
+      }
     }
   ]
 }
