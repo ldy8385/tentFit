@@ -1279,6 +1279,22 @@
           { "id": "1994ed1d-72d1-4219-9d37-6eb8ddb9bdd7", "kind": "arch", "a": [-180, -300], "b": [180, -300], "h": 180 }
         ]
       }
+    },
+    {
+      "id": "snowline/endurance-2",
+      "brand": "Snowline",
+      "model": "Endurance 2.0",
+      "tent": {
+        "name": "Endurance 2.0",
+        "outerTemplate": { "kind": "rect", "w": 360, "h": 600 },
+        "inners": [],
+        "poles": [
+          { "id": "c0e3b6ce-5ef1-49ef-bd2a-2d57454b7afd", "kind": "arch", "a": [-180, 300], "b": [180, 300], "h": 190 },
+          { "id": "28154cfa-2399-4ff4-910d-57db9dfa094b", "kind": "arch", "a": [-180, 100], "b": [180, 100], "h": 220 },
+          { "id": "3c6219ed-9a2a-44fa-bb8a-8cff0219fbcf", "kind": "arch", "a": [-180, -100], "b": [180, -100], "h": 220 },
+          { "id": "096e8b03-4cfc-418e-ba22-9d23e0ec7820", "kind": "arch", "a": [-180, -300], "b": [180, -300], "h": 190 }
+        ]
+      }
     }
   ]
 }
