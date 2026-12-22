@@ -2104,6 +2104,25 @@
           { "id": "c57dd044-831f-4b2c-82c5-23a1725737dd", "kind": "arch", "a": [0, 110], "b": [0, -110], "h": 165 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/jack-shelter-plus",
+      "brand": "Minimal Works",
+      "model": "Jack Shelter Plus",
+      "tent": {
+        "name": "Jack Shelter Plus",
+        "outer": { "kind": "polygon", "points": [[0, -150], [150, -117.5], [150, 117.5], [0, 150], [-150, 117.5], [-150, -117.5]] },
+        "inners": [],
+        "poles": [
+          { "id": "095f34b2-a44c-4dbf-80cc-7e429a122b9d", "kind": "post", "at": [-150, 117.5], "h": 105 },
+          { "id": "8c01e430-64d4-4858-bb3a-78a596a16c5d", "kind": "post", "at": [-150, 0], "h": 105 },
+          { "id": "61fbbab5-cbdf-4440-a755-4e9f8c28ea41", "kind": "post", "at": [-150, -117.5], "h": 105 },
+          { "id": "2bfd6db0-f9a0-468d-a084-9cd954668fb9", "kind": "post", "at": [150, 117.5], "h": 105 },
+          { "id": "1025ce49-4a87-408a-a575-c45e8f7bc740", "kind": "post", "at": [150, 0], "h": 105 },
+          { "id": "da34abcd-c7c7-4777-9b93-1b81fdd2c76d", "kind": "post", "at": [150, -117.5], "h": 105 },
+          { "id": "58efe420-e6cc-4ea9-a00f-4b9fb5305234", "kind": "arch", "a": [0, 150], "b": [0, -150], "h": 190 }
+        ]
+      }
     }
   ]
 }
