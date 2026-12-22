@@ -495,6 +495,21 @@
           { "id": "4b2ee41e-09a3-4715-8317-cfe93acc39a1", "kind": "post", "at": [-1.1, -1.1], "h": 210 }
         ]
       }
+    },
+    {
+      "id": "wiwo/jeunesse-mini-shelter",
+      "brand": "WIWO",
+      "model": "Jeunesse Mini Shelter",
+      "tent": {
+        "name": "Jeunesse Mini Shelter",
+        "outer": { "kind": "polygon", "points": [[-59, -175], [59, -175], [133, -85], [133, 85], [77.5, 175], [-77.5, 175], [-133, 85], [-133, -85]] },
+        "inners": [],
+        "poles": [
+          { "id": "9c01d2b6-0442-41f1-8638-11364b1b5b37", "kind": "arch", "a": [-133, -85], "b": [133, -85], "h": 156 },
+          { "id": "816a3f85-7836-4899-a172-1c32d8cc06d7", "kind": "arch", "a": [-133, 85], "b": [133, 85], "h": 156 },
+          { "id": "d22637dc-d939-4291-a7d8-abe19edcbb52", "kind": "ridge", "a": [0, -20], "b": [0, 20], "h": 162 }
+        ]
+      }
     }
   ]
 }
