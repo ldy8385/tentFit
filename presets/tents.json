@@ -2148,6 +2148,21 @@
           { "id": "356d0ede-aac0-49da-8e98-2111b8698dcb", "kind": "arch", "a": [-192, -165], "b": [192, -165], "h": 210, "lean": 205 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/mango-station-plus",
+      "brand": "Minimal Works",
+      "model": "Mango Station Plus",
+      "tent": {
+        "name": "Mango Station Plus",
+        "outer": { "kind": "polygon", "points": [[113, -225], [225, 0], [113, 225], [-113, 225], [-225, 0], [-113, -225]] },
+        "inners": [],
+        "poles": [
+          { "id": "c6032e9e-373a-4754-a6ab-26f54d37eac8", "kind": "arch", "a": [-225, 0], "b": [225, 0], "h": 220 },
+          { "id": "5c96d56a-9ba0-4a01-9662-e063e48c202f", "kind": "arch", "a": [-113, 225], "b": [113, -225], "h": 220 },
+          { "id": "a1d53f3f-a422-4726-86bb-5dc948d4a362", "kind": "arch", "a": [113, 225], "b": [-113, -225], "h": 220 }
+        ]
+      }
     }
   ]
 }
