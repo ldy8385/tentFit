@@ -1930,6 +1930,22 @@
           { "id": "73700ee9-b5df-473f-812b-74efb11147d7", "kind": "arch", "a": [-190, 0], "b": [190, 0], "h": 167, "lean": -107 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/shelter-gm",
+      "brand": "Minimal Works",
+      "model": "Shelter GM",
+      "tent": {
+        "name": "Shelter GM",
+        "outer": { "kind": "polygon", "points": [[160, -200], [200, 0], [160, 200], [-160, 200], [-200, 0], [-160, -200]] },
+        "inners": [],
+        "poles": [
+          { "id": "bbde73be-e4ca-4142-9bb5-29303a342296", "kind": "arch", "a": [-160, 200], "b": [160, 200], "h": 210, "lean": -252 },
+          { "id": "a59aee7a-13c5-42bb-99fe-6a8ada35d170", "kind": "arch", "a": [-160, -200], "b": [160, -200], "h": 210, "lean": 252 },
+          { "id": "fe43ab1f-754c-4488-b9ac-35a7a9c92e86", "kind": "arch", "a": [-200, 0], "b": [200, 0], "h": 184, "lean": 168 },
+          { "id": "5d622f45-c56e-4966-bf80-ca9b6b8190b9", "kind": "arch", "a": [-200, 0], "b": [200, 0], "h": 184, "lean": -168 }
+        ]
+      }
     }
   ]
 }
