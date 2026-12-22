@@ -1118,6 +1118,21 @@
           { "id": "6ab2fca0-6c7e-4337-b858-a9144e2e3f17", "kind": "ridge", "a": [-30, 0], "b": [30, 0], "h": 230 }
         ]
       }
+    },
+    {
+      "id": "snowline/deck-shelter",
+      "brand": "Snowline",
+      "model": "Deck Shelter",
+      "tent": {
+        "name": "Deck Shelter",
+        "outerTemplate": { "kind": "rect", "w": 320, "h": 260 },
+        "inners": [],
+        "poles": [
+          { "id": "18f83fea-3436-4397-b758-c35622027426", "kind": "arch", "a": [-160, 130], "b": [160, 130], "h": 168, "lean": -205 },
+          { "id": "1471d9a5-16c6-4d22-be5c-5a91498d733a", "kind": "arch", "a": [-160, -130], "b": [160, -130], "h": 168, "lean": 205 },
+          { "id": "38c940e2-d4cb-4758-8632-577c8b4412de", "kind": "ridge", "a": [-25, 0], "b": [25, 0], "h": 180 }
+        ]
+      }
     }
   ]
 }
