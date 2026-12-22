@@ -2189,6 +2189,20 @@
           { "id": "b47c176d-d45b-4793-83cf-59dc3a0cf92c", "kind": "ridge", "a": [0, 90], "b": [0, -90], "h": 195 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/paprika-magnum",
+      "brand": "Minimal Works",
+      "model": "Paprika Magnum",
+      "tent": {
+        "name": "Paprika Magnum",
+        "outerTemplate": { "kind": "rect", "w": 230, "h": 180 },
+        "inners": [],
+        "poles": [
+          { "id": "fb2e8394-0507-493f-9b30-c1d55d1fa01c", "kind": "arch", "a": [-115, 90], "b": [115, 90], "h": 130, "lean": -110 },
+          { "id": "89484161-49e7-4200-bc2d-1cf6353f5e8a", "kind": "arch", "a": [-115, -90], "b": [115, -90], "h": 130, "lean": 110 }
+        ]
+      }
     }
   ]
 }
