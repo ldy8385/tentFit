@@ -1161,6 +1161,21 @@
           { "id": "8d43d05d-e463-4ccf-9ccf-72783fa79ee1", "kind": "post", "at": [70, 0], "h": 180 }
         ]
       }
+    },
+    {
+      "id": "snowline/saturn-shelter",
+      "brand": "Snowline",
+      "model": "Saturn Shelter",
+      "tent": {
+        "name": "Saturn Shelter",
+        "outer": { "kind": "polygon", "points": [[120, -260], [170, -147], [170, 147], [120, 260], [-120, 260], [-170, 147], [-170, -147], [-120, -260]] },
+        "inners": [],
+        "poles": [
+          { "id": "4f11d604-f382-42fe-8422-05aa35961c50", "kind": "arch", "a": [-170, 122], "b": [170, 122], "h": 180 },
+          { "id": "7035db6b-b2e4-4c26-9725-2f0609323719", "kind": "arch", "a": [-170, 0], "b": [170, 0], "h": 210 },
+          { "id": "9fa14c65-067c-464e-85dd-f9b3ca5774a2", "kind": "arch", "a": [-170, -122], "b": [170, -122], "h": 180 }
+        ]
+      }
     }
   ]
 }
