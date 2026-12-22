@@ -544,6 +544,31 @@
           { "id": "7aec2104-a87c-47f0-a9be-1266c6074968", "kind": "arch", "a": [130.5, -151.8], "b": [-175.9, 109.3], "h": 157, "lean": 77 }
         ]
       }
+    },
+    {
+      "id": "helinox/alpine-dome-1-5p",
+      "brand": "Helinox",
+      "model": "Alpine Dome 1.5P",
+      "tent": {
+        "name": "Alpine Dome 1.5P",
+        "outer": { "kind": "polygon", "points": [[0, -122.5], [107.5, -57.5], [107.5, 57.5], [0, 122.5], [-107.5, 57.5], [-107.5, -57.5]] },
+        "inners": [
+          {
+            "id": "d730e1a5-17e3-49cd-b2c8-09253b1c7ee9",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 215, "h": 115 },
+            "gap": 5
+          }
+        ],
+        "poles": [
+          { "id": "195cbe97-cd5c-440e-ade1-bbfd0bab2507", "kind": "arch", "a": [-107.5, 57.5], "b": [107.5, -57.5], "h": 102 },
+          { "id": "eee88450-2ce5-4c62-9d6b-7a953aea0377", "kind": "arch", "a": [107.5, 57.5], "b": [-107.5, -57.5], "h": 102 },
+          { "id": "d1afc919-fbd0-4739-bbaf-335a1e22649c", "kind": "ridge", "a": [0, -67], "b": [0, 67], "h": 100 }
+        ]
+      }
     }
   ]
 }
