@@ -209,7 +209,7 @@
       "shape": { "kind": "rect", "w": 52, "h": 50, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 50
+      "height": 64
     },
     {
       "id": "items/mat-mwd5jpxu",
@@ -219,7 +219,87 @@
       "shape": { "kind": "rect", "w": 54, "h": 53, "radii": [1, 1, 1, 1] },
       "color": "brown",
       "countsArea": true,
-      "height": 50
+      "height": 66
+    },
+    {
+      "id": "items/helinox-chair-zero-lt",
+      "name": "Chair Zero LT",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 50.5, "h": 46, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 64
+    },
+    {
+      "id": "items/helinox-chair-one",
+      "name": "Chair One",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 52.5, "h": 51, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 65
+    },
+    {
+      "id": "items/helinox-chair-one-re",
+      "name": "Chair One (re)",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 57, "h": 52, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 71
+    },
+    {
+      "id": "items/helinox-chair-one-high-back-re",
+      "name": "Chair One High-Back (re)",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 57, "h": 63, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 88
+    },
+    {
+      "id": "items/helinox-chair-two",
+      "name": "Chair Two",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 54.5, "h": 64, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 84
+    },
+    {
+      "id": "items/helinox-sunset-chair",
+      "name": "Sunset Chair",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 59, "h": 71, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 97
+    },
+    {
+      "id": "items/helinox-sunset-chair-re",
+      "name": "Sunset Chair (re)",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 63, "h": 74, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 97
+    },
+    {
+      "id": "items/helinox-savanna-chair",
+      "name": "Savanna Chair",
+      "brand": "Helinox",
+      "category": "CHAIR",
+      "shape": { "kind": "rect", "w": 64, "h": 78, "radii": [1, 1, 1, 1] },
+      "color": "brown",
+      "countsArea": true,
+      "height": 110
     },
     {
       "id": "items/table-mwd5u6hw",
@@ -239,7 +319,7 @@
       "shape": { "kind": "rect", "w": 35, "h": 35 },
       "color": "gray",
       "countsArea": true,
-      "height": 30
+      "height": 32.5
     },
     {
       "id": "items/table-mwd5zw6d",
@@ -249,7 +329,7 @@
       "shape": { "kind": "rect", "w": 47, "h": 33 },
       "color": "gray",
       "countsArea": true,
-      "height": 30
+      "height": 23.8
     },
     {
       "id": "items/table-mwd61d2q",
@@ -259,7 +339,7 @@
       "shape": { "kind": "rect", "w": 58, "h": 33 },
       "color": "gray",
       "countsArea": true,
-      "height": 30
+      "height": 32.8
     }
   ]
 }
