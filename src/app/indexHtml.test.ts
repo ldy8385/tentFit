@@ -11,6 +11,17 @@ describe('index.html', () => {
     expect(html).toContain('<html lang="ko">')
   })
 
+  it('링크를 공유하면 나오는 미리보기(제목·설명·아이콘·주소)', () => {
+    const og = (name: string) => new RegExp(`<meta property="og:${name}" content="([^"]+)" />`).exec(html)?.[1]
+    expect(og('title')).toBe(TITLE)
+    expect(og('description')).toBe(/<meta name="description" content="([^"]+)"/.exec(html)?.[1])
+    expect(og('type')).toBe('website')
+    // 미리보기 그림은 전체 주소여야 함
+    const url = og('url')!
+    expect(url).toMatch(/^https:\/\/.+\/$/)
+    expect(og('image')).toBe(`${url}icons/icon-512.png`)
+  })
+
   it('뷰포트는 스펙 §4.5 값이고 진입점은 src/main.tsx다', () => {
     expect(html).toContain(
       '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />',

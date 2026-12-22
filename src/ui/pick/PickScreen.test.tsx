@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadGenericTents } from '../../test/genericTents'
+import { CONTACT_EMAIL, contactHref } from '../../app/contact'
 import type { TentCatalog } from '../../app/tentCatalog'
 import { installFakeMatchMedia, type FakeMedia } from '../shell/fakeMatchMedia'
 import { DESKTOP_QUERY } from '../shell/useIsDesktop'
@@ -43,6 +44,23 @@ describe('PickScreen', () => {
     expect(screen.getByText('텐트 배치 시뮬레이터')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: '어떤 텐트로 시작할까요?' })).toBeTruthy()
     expect(screen.getByText('텐트를 고르면 바닥 평면이 만들어져요. 모든 데이터는 이 브라우저에만 저장됩니다.')).toBeTruthy()
+  })
+
+  it('맨 아래에 「개발자에게 문의하기」 메일 링크와 주소(소유자 요청 2026-12-22)', () => {
+    renderPick()
+    expect(screen.getByRole('link', { name: '개발자에게 문의하기' }).getAttribute('href')).toBe(contactHref())
+    expect(screen.getByText(CONTACT_EMAIL)).toBeTruthy()
+  })
+
+  it('하단에 오픈소스 라이선스 링크(새 탭), 상표·참고용 안내, 저작권 표시(소유자 요청 2026-12-22)', () => {
+    renderPick()
+    const foot = screen.getByRole('contentinfo')
+    const link = within(foot).getByRole('link', { name: '오픈소스 라이선스' })
+    expect(link.getAttribute('href')).toBe('/licenses.txt')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(foot.textContent).toContain('제품 이름과 상표는 각 회사의 것이며, tentFit은 그 회사들과 관련이 없습니다.')
+    expect(foot.textContent).toContain('치수와 높이는 참고용이라 실제와 다를 수 있습니다.')
+    expect(foot.textContent).toContain('© 2026 tentFit. All rights reserved.')
   })
 
   it('"내 배치"는 배치가 1개 이상일 때만 보이고, 누르면 onOpenMyLayouts', () => {

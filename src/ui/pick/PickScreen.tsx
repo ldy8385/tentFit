@@ -2,6 +2,7 @@
 // 상단 바: 로고 tentFit + 부제, 오른쪽 "내 배치"(배치가 1개 이상일 때만, 휴대폰은 아이콘 아래 글자), [취소](R3).
 // 도움말 `?`는 두지 않습니다(D25). 목록은 TentPickerList.
 import type { JSX } from 'react'
+import { CONTACT_EMAIL, CONTACT_LABEL, contactHref } from '../../app/contact'
 import type { TentCatalog } from '../../app/tentCatalog'
 import type { TentPreset } from '../../core/model'
 import { FolderIcon, LogoIcon } from '../shell/icons'
@@ -63,6 +64,18 @@ export function PickScreen(p: {
           )}
           <TentPickerList catalog={p.catalog} error={p.error} onPick={p.onPick} onMake={p.onMake} onRetry={p.onRetry} />
         </div>
+        {/* 하단(소유자 요청 2026-12-22): 문의, 오픈소스 고지(scripts/licenses), 상표·참고용 안내, 저작권 */}
+        <footer className="tf-pick__foot">
+          <p className="tf-pick__links">
+            <a href={contactHref()}>{CONTACT_LABEL}</a>
+            <span className="tf-pick__email">{CONTACT_EMAIL}</span>
+            <a href="/licenses.txt" target="_blank" rel="noreferrer">
+              오픈소스 라이선스
+            </a>
+          </p>
+          <p>제품 이름과 상표는 각 회사의 것이며, tentFit은 그 회사들과 관련이 없습니다. 치수와 높이는 참고용이라 실제와 다를 수 있습니다.</p>
+          <p>© 2026 tentFit. All rights reserved.</p>
+        </footer>
       </main>
     </div>
   )

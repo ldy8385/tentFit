@@ -123,6 +123,45 @@
   background: var(--bg-subtle);
 }
 
+/* 하단(소유자 요청 2026-12-22). 메일 앱이 없는 기기에서 옮겨 적을 수 있게 주소는 글자 선택이 됩니다. */
+.tf-pick__foot {
+  box-sizing: border-box;
+  max-width: 1312px;
+  margin: 0 auto;
+  padding: var(--sp-4) max(var(--sp-4), env(safe-area-inset-right)) calc(var(--sp-5) + env(safe-area-inset-bottom)) max(var(--sp-4), env(safe-area-inset-left));
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.tf-pick__foot p {
+  margin: 0;
+}
+
+.tf-pick__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--sp-3);
+  font-size: 13px;
+}
+
+.tf-pick__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-primary);
+}
+
+.tf-pick__email {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 .tf-pick__scroll {
   flex: 1 1 auto;
   min-height: 0;
