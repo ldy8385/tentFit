@@ -69,6 +69,8 @@ describe('파싱 실패', () => {
 
 describe('조사한 높이(소유자 요청 2026-12-22)', () => {
   const real = () => loadItemPresets().filter((p) => p.person === undefined)
+  /** 사각형은 [가로, 세로], 원은 [지름] */
+  const size = ({ shape }: ReturnType<typeof real>[number]) => (shape.kind === 'rect' ? [shape.w, shape.h] : shape.kind === 'circle' ? [shape.d] : [])
 
   it('의자는 모두 앉는 면 높이가 있고 전체 높이보다 낮음(제조사 표기, 체어투만 같은 크기 변형의 값)', () => {
     const chairs = real().filter((p) => p.category === 'CHAIR')
@@ -92,5 +94,22 @@ describe('조사한 높이(소유자 요청 2026-12-22)', () => {
     const mats = real().filter((p) => p.category === 'MAT')
     expect(mats).toHaveLength(20)
     for (const p of mats) expect([p.name, p.height]).toEqual([p.name, cm(p.name)])
+  })
+
+  it('야전침대는 분류 「야전침대」, 크기·높이 = 제조사 조립 치수(소유자 요청 2026-12-22)', () => {
+    const cots = real().filter((p) => p.category === 'COT')
+    expect(cots.every((p) => p.brand === 'Helinox')).toBe(true)
+    expect(Object.fromEntries(cots.map((p) => [p.name, [...size(p), p.height]]))).toEqual({
+      'Cot One Convertible': [66.5, 191, 16.5],
+      'Cot One Convertible LT': [66.5, 191, 16.5],
+      'Cot One Convertible Long': [66.5, 211, 16.5],
+      'Cot One Convertible Insulated': [67, 191, 15.5],
+      'Cot Max Convertible': [75, 211, 16.5],
+      'Lite Cot': [58, 187, 12.5],
+      'Tactical Cot Convertible': [66.5, 191, 16.5],
+      'High Cot One': [66.5, 191, 38],
+      'High Cot One Long': [66.5, 211, 38],
+      'High Cot One Home': [68, 190, 38],
+    })
   })
 })

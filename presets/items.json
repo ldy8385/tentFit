@@ -350,6 +350,106 @@
       "color": "gray",
       "countsArea": true,
       "height": 32.8
+    },
+    {
+      "id": "items/helinox-cot-one-convertible",
+      "name": "Cot One Convertible",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 191 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 16.5
+    },
+    {
+      "id": "items/helinox-cot-one-convertible-lt",
+      "name": "Cot One Convertible LT",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 191 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 16.5
+    },
+    {
+      "id": "items/helinox-cot-one-convertible-long",
+      "name": "Cot One Convertible Long",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 211 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 16.5
+    },
+    {
+      "id": "items/helinox-cot-one-convertible-insulated",
+      "name": "Cot One Convertible Insulated",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 67, "h": 191 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 15.5
+    },
+    {
+      "id": "items/helinox-cot-max-convertible",
+      "name": "Cot Max Convertible",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 75, "h": 211 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 16.5
+    },
+    {
+      "id": "items/helinox-lite-cot",
+      "name": "Lite Cot",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 58, "h": 187 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 12.5
+    },
+    {
+      "id": "items/helinox-tactical-cot-convertible",
+      "name": "Tactical Cot Convertible",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 191 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 16.5
+    },
+    {
+      "id": "items/helinox-high-cot-one",
+      "name": "High Cot One",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 191 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 38
+    },
+    {
+      "id": "items/helinox-high-cot-one-long",
+      "name": "High Cot One Long",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 66.5, "h": 211 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 38
+    },
+    {
+      "id": "items/helinox-high-cot-one-home",
+      "name": "High Cot One Home",
+      "brand": "Helinox",
+      "category": "COT",
+      "shape": { "kind": "rect", "w": 68, "h": 190 },
+      "color": "brown",
+      "countsArea": true,
+      "height": 38
     }
   ]
 }
