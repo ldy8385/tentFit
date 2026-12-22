@@ -53,6 +53,16 @@ describe('SelectionSheet 1개', () => {
     expect(screen.queryByLabelText('가로')).toBeNull() // 접힌 상태
   })
 
+  it('매트·의자 위에 있는 사람은 요약 줄에 얼마나 올라갔는지(소유자 요청 2026-12-22)', () => {
+    const lying = { ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!, [0, 0]), id: 'p' }
+    setup([item('m', { category: 'MAT', height: 9, shape: { kind: 'rect', w: 60, h: 190 } }), lying], ['p'])
+    expect(screen.getByText('키 170cm · 회전 0° · 매트 위 +9cm')).toBeTruthy()
+    cleanup()
+    const sitting = { ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!, [0, 0]), id: 'p' }
+    setup([item('c', { category: 'CHAIR' }), sitting], ['p'])
+    expect(screen.getByText('키 170cm · 회전 0° · 의자에 앉음')).toBeTruthy()
+  })
+
   it('×(이름 「선택 해제」, R14) = 선택 해제, 시트도 닫힘(mobileSheet none)', () => {
     const stores = setup([item('a')], ['a'])
     expect(screen.queryByRole('button', { name: '닫기' })).toBeNull()

@@ -29,7 +29,7 @@ export function formatItemsFile(items: readonly ItemPreset[]): string {
   return `{\n  "$schema": "./items.schema.json",\n${body}\n}\n`
 }
 
-/** 같은 id면 그 자리를 바꾸고, 없으면 끝에 더합니다. 화면에 칸이 없는 앉는 면 높이는 파일에 있던 값을 남깁니다. */
+/** 같은 id면 그 자리를 바꾸고, 없으면 끝에 더합니다. 앉는 면 높이가 없이 오면 파일에 있던 값을 남깁니다. */
 export function upsertItemPreset(items: readonly ItemPreset[], preset: ItemPreset): ItemPreset[] {
   const i = items.findIndex((p) => p.id === preset.id)
   if (i < 0) return [...items, preset]

@@ -2,10 +2,12 @@
 // - 모든 문서 변경은 commit(recipe) 한 곳으로 들어옵니다. recipe는 src/core/ops/** 함수를 부릅니다.
 // - 실행 취소 대상은 tent·items·groups 경로의 패치뿐입니다. name·updatedAt·sourcePresetId는 바꾸되 기록하지 않습니다.
 //   예외: 텐트 바꾸기처럼 tent·items·groups와 같은 커밋에서 바꾼 sourcePresetId는 그 칸에 함께 기록합니다(전체 점검 2026-11-30).
+// - 사람이 무엇 위에 있는지(core/ops/people)는 배치를 열 때와 커밋마다 다시 정합니다. 커밋에서 바뀐 것은 그 커밋의 실행 취소 칸에 함께 들어갑니다.
 // - 기록(패치 목록)은 상태 밖(클로저)에 두고, 화면에는 canUndo·canRedo만 내보냅니다.
 import { applyPatches, enablePatches, produce, produceWithPatches, type Patch } from 'immer'
 import { createStore, type StoreApi } from 'zustand/vanilla'
 import type { Layout } from '../core/model'
+import { settlePeople } from '../core/ops/people'
 
 enablePatches()
 
@@ -77,6 +79,12 @@ export function createDocStore(initial: Layout, opts: { now?: () => number; hist
       d.updatedAt = new Date(at).toISOString()
     })
 
+  /** 전에 저장한 배치에는 받침이 없음(저장 형식 5까지) */
+  const settled = (layout: Layout): Layout =>
+    produce(layout, (d) => {
+      settlePeople(d)
+    })
+
   return createStore<DocState>()((set, get) => {
     const flags = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 })
 
@@ -92,7 +100,7 @@ export function createDocStore(initial: Layout, opts: { now?: () => number; hist
     }
 
     return {
-      layout: initial,
+      layout: settled(initial),
       canUndo: false,
       canRedo: false,
       inGesture: false,
@@ -101,12 +109,13 @@ export function createDocStore(initial: Layout, opts: { now?: () => number; hist
         past = []
         future = []
         open = null
-        set({ layout, canUndo: false, canRedo: false, inGesture: false })
+        set({ layout: settled(layout), canUndo: false, canRedo: false, inGesture: false })
       },
 
       commit(recipe, commitOpts) {
         const [next, patches, inverse] = produceWithPatches(get().layout, (d) => {
           recipe(d)
+          settlePeople(d)
         })
         if (patches.length === 0) return false
         const at = now()

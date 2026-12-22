@@ -28,3 +28,9 @@ export function dimsText(shape: Shape): string {
 export function sizeText(it: { shape: Shape; person?: Person | undefined }): string {
   return it.person === undefined ? dimsText(it.shape) : `키 ${it.person.stature}cm`
 }
+
+/** 사람이 무엇 위에 있는지(소유자 요청 2026-12-22): '매트 위 +9cm', '의자에 앉음'. 바닥이거나 물건이면 null */
+export function restText(it: { person?: Person | undefined }, unit: 'cm' | ' cm' = 'cm'): string | null {
+  if (it.person?.seat !== undefined) return '의자에 앉음'
+  return it.person?.lift === undefined ? null : `매트 위 +${it.person.lift}${unit}`
+}

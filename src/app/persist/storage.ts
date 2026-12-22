@@ -15,7 +15,9 @@ import { newId, SCHEMA_VERSION, type ExportFile, type Item, type ItemPreset, typ
 import { centerPolygon } from '../../core/polygonEdit'
 import { withRadii } from '../../core/radii'
 import { uniqueName } from '../../core/ops/items'
+import { personHeight, personShape } from '../../core/person'
 import { validateLayout } from '../../core/validate'
+import { withPresetSeats } from '../presets'
 import { deleteMemoryLayout, getMemoryLayout, listMemoryLayouts, putMemoryLayout } from '../memoryLayouts'
 import type { Kv } from './kv'
 
@@ -194,7 +196,7 @@ export async function initStorage(store: Kv | null): Promise<void> {
     for (const [key, value] of entries) {
       if (key.startsWith('layout:')) {
         try {
-          putMemoryLayout(validateLayout(migrateLayout(value)).layout)
+          putMemoryLayout(withPresetSeats(validateLayout(migrateLayout(value)).layout))
         } catch {
           unread.layouts.add(key.slice('layout:'.length))
         }
@@ -406,7 +408,14 @@ export async function saveMyItem(item: Item): Promise<Saved<ItemPreset>> {
   )
   const preset: ItemPreset = { id: `my/${newId()}`, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
   if (item.height !== undefined) preset.height = item.height
-  if (item.person !== undefined) preset.person = item.person
+  if (item.category === 'CHAIR' && item.seatHeight !== undefined) preset.seatHeight = item.seatHeight
+  if (item.person !== undefined) {
+    // 매트·의자 위에 있던 사람도 바닥에 있는 사람으로(받침은 놓을 때 다시 정함)
+    const person = { pose: item.person.pose, stature: item.person.stature }
+    preset.person = person
+    preset.shape = personShape(person)
+    preset.height = personHeight(person)
+  }
   const ok = await commitLists({ items: addIfAbsent([preset]) })
   return { preset, writeFailed: !ok }
 }
@@ -452,7 +461,7 @@ export async function importBackup(raw: unknown): Promise<ImportResult> {
       l.name = uniqueName(names, `${l.name}${IMPORTED}`)
     }
     names.push(l.name)
-    putMemoryLayout(l)
+    putMemoryLayout(withPresetSeats(l))
   }
   // 겹치는 id·이름은 이 탭 목록 기준으로 한 번만 정하고, 저장소에는 최신 목록 뒤에 붙입니다(배치와 한 트랜잭션)
   const tents = [...myTents]

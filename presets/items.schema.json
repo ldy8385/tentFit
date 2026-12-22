@@ -180,6 +180,16 @@
                 "type": "number",
                 "minimum": 50,
                 "maximum": 250
+              },
+              "lift": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5000
+              },
+              "seat": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 5000
               }
             },
             "required": [

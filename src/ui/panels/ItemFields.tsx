@@ -4,14 +4,14 @@ import { savedToast, saveMyItem } from '../../app/persist/storage'
 import type { JSX } from 'react'
 import { useId } from 'react'
 import { useStores } from '../../app/stores'
-import { CATEGORY_LABELS, itemHeight, LIMITS, SHAPE_CATEGORIES, type Item } from '../../core/model'
+import { CATEGORY_LABELS, itemHeight, LIMITS, seatHeightOf, SHAPE_CATEGORIES, type Item } from '../../core/model'
 import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { INPUT_FONT_PX } from '../fields/numberInput'
 import { ColorSwatches } from './ColorSwatches'
-import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setHeight, setProps, setRotation, setStature } from './commands'
+import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setHeight, setProps, setRotation, setSeat, setStature } from './commands'
 import { SavePresetForm } from './SavePresetForm'
-import { dimsText } from './itemDims'
+import { dimsText, restText } from './itemDims'
 import './panels.css'
 
 /** compact: 모바일 선택 시트 펼침용. [90도]·[복제]·[삭제]는 시트 요약 줄에 있으므로 여기서는 뺍니다. */
@@ -20,6 +20,7 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
   const categoryId = useId()
   const { item } = p
   const compact = p.compact === true
+  const rest = restText(item, ' cm')
   return (
     <div className="tf-item-fields" data-compact={compact}>
       <TextField label="이름" value={item.name} targetId={item.id} onCommit={(id, name) => setProps(stores, id, { name })} />
@@ -34,6 +35,13 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
           <button type="button" className="tf-btn" onClick={() => stores.ui.getState().patch({ itemMaker: { editId: item.id } })}>
             모양 편집
           </button>
+        )}
+        {/* 사람이 매트·의자 위에 있으면(소유자 요청 2026-12-22). 높이에는 이미 들어 있음 */}
+        {rest !== null && (
+          <span className="tf-item-size__rest" data-testid="item-rest">
+            {rest}
+            {item.person?.seat !== undefined && ` · 앉는 면 ${item.person.seat} cm`}
+          </span>
         )}
       </div>
       {/* 높이(옆면 보기, 2026-12-21): 값이 없으면 분류 기본값을 보임. 배치 화면에서도 고침(소유자 요청 2026-12-21), [모양 편집] 화면에도 같은 칸 */}
@@ -57,6 +65,18 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
           min={LIMITS.stature[0]}
           max={LIMITS.stature[1]}
           onCommit={(id, cm) => setStature(stores, id, cm)}
+        />
+      )}
+      {/* 앉은 사람을 이 의자 위에 놓으면 이 높이에 앉음(소유자 요청 2026-12-22). 모르면 22.5 */}
+      {item.category === 'CHAIR' && (
+        <NumberField
+          label="앉는 면 높이"
+          unit="cm"
+          value={seatHeightOf(item)}
+          targetId={item.id}
+          min={LIMITS.length[0]}
+          max={LIMITS.length[1]}
+          onCommit={(id, h) => setSeat(stores, id, h)}
         />
       )}
       <button

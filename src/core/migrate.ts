@@ -32,6 +32,8 @@ const STEPS: Record<number, (doc: Doc, kind: DocKind) => Doc> = {
   3: (doc) => ({ ...doc, schemaVersion: 4 }),
   /** 4 → 5: 사람 모형이 생김(선택 항목이라 고칠 것 없음, 2026-12-22) */
   4: (doc) => ({ ...doc, schemaVersion: 5 }),
+  /** 5 → 6: 의자의 앉는 면 높이와 사람 받침이 생김(선택 항목. 받침은 배치를 열 때 정함, 2026-12-22) */
+  5: (doc) => ({ ...doc, schemaVersion: 6 }),
 }
 
 function isDoc(v: unknown): v is Doc {

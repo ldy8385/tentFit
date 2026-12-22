@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createLayout, type Item, type Layout, type Tent } from '../core/model'
-import { addItem, deleteItems, duplicateItems, makeItem, moveItems } from '../core/ops/items'
+import { addItem, deleteItems, duplicateItems, itemFromPreset, makeItem, moveItems } from '../core/ops/items'
+import { PERSON_PRESETS } from '../core/person'
 import { COALESCE_MS, HISTORY_LIMIT, createDocStore, type DocStore } from './doc'
 
 const T0 = Date.UTC(2026, 9, 8, 0, 0, 0) // 2026-10-08T00:00:00.000Z
@@ -54,6 +55,37 @@ function undoAll(doc: DocStore): number {
   while (s(doc).undo()) n++
   return n
 }
+
+describe('사람 받침(소유자 요청 2026-12-22): 문서가 바뀔 때마다 다시 정함', () => {
+  const lying = (x: number): Item => ({ ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!, [x, 0]), id: 'p' })
+  const mat: Item = { ...item('m', '매트', 0), shape: { kind: 'rect', w: 60, h: 190 } }
+  const lift = (doc: DocStore) => s(doc).layout.items.find((it) => it.id === 'p')?.person?.lift
+
+  it('매트 위로 옮기면 올라가고 내리면 내려가며, 실행 취소 한 번에 자리와 함께 돌아감', () => {
+    const { doc } = setup(layoutWith([mat, lying(200)]))
+    s(doc).commit((d) => moveItems(d, ['p'], -200, 0))
+    expect(lift(doc)).toBe(9)
+    s(doc).undo()
+    expect([xOf(doc, 'p'), lift(doc)]).toEqual([200, undefined])
+    s(doc).redo()
+    expect([xOf(doc, 'p'), lift(doc)]).toEqual([0, 9])
+    s(doc).commit((d) => deleteItems(d, ['m']))
+    expect(lift(doc)).toBeUndefined()
+    s(doc).undo()
+    expect(lift(doc)).toBe(9)
+  })
+
+  it('전에 저장한 배치(받침 없음)도 열 때 정하고, 정할 것이 없으면 받은 배치 그대로', () => {
+    const { doc } = setup()
+    s(doc).load(layoutWith([mat, lying(0)]))
+    expect(lift(doc)).toBe(9)
+    expect(s(doc).canUndo).toBe(false)
+    const plain = layoutWith([mat])
+    s(doc).load(plain)
+    expect(s(doc).layout).toBe(plain)
+    expect(lift(setup(layoutWith([mat, lying(0)])).doc)).toBe(9)
+  })
+})
 
 describe('createDocStore — 시작 상태', () => {
   it('받은 배치를 그대로 들고, 기록·제스처는 비어 있다', () => {

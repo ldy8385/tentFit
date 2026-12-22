@@ -8,5 +8,6 @@ export {
   setHeight,
   setProps,
   setRotation,
+  setSeat,
   setStature,
 } from '../../app/actions'

@@ -5,13 +5,16 @@
 //   어깨높이 0.811, 주먹높이 0.449, 위팔사이너비 0.270, 가슴두께 0.13~0.14, 엉덩이두께 0.154, 엉덩이너비 0.203.
 // - 가부좌 무릎 너비 0.484(775/1600)·깊이 0.316(505/1600): Luthra, Indian Anthropometric Dimension(IJRESM 1-10, 2018), 120명 평균.
 // - 머리(너비 0.094·길이 0.109·높이 0.135)와 발(길이 0.147)은 표준 체형 어림값. 어른 비율이라 어린이는 실제보다 머리가 작게 나옵니다.
+// - 의자에 앉은 다리: 앉은 무릎 높이 0.297, 오금 높이 0.241, 엉덩이 뒤~무릎 앞 0.327(동아시아 성인 인체 치수 비교의 한국인 남녀 평균).
 // 방향: 누우면 머리가 위(y−), 앉거나 서면 앞이 아래(y+).
 import { EMPTY_REGION, inflate, labelPoint, pieces, pointInRing, region, regionOf, regionRings, ringArea, ringBBox, subtract, transformRing, unionAll } from './geom'
 import { round1, type Item, type ItemPreset, type Person, type PersonPose, type Pt, type Shape } from './model'
 
 export type PersonPartKind = 'foot' | 'leg' | 'arm' | 'torso' | 'neck' | 'head'
-/** ring = 바닥 모양(물건 좌표, cm), z0~z1 = 높이 범위(cm). crossed = 가부좌로 엇갈린 다리(위로 온 쪽·아래로 간 쪽) */
-export type PersonPart = { kind: PersonPartKind; ring: Pt[]; z0: number; z1: number; crossed?: 'over' | 'under' }
+/** 굽은 다리 마디(의자에 앉은 허벅지·정강이): 두 관절 자리(바닥 좌표와 높이)와 굵기(반지름) */
+export type Bone = { ends: [Pt, Pt]; z: [number, number]; r: [number, number] }
+/** ring = 바닥 모양(물건 좌표, cm), z0~z1 = 높이 범위(cm). crossed = 가부좌로 엇갈린 다리(위로 온 쪽·아래로 간 쪽). bone = 옆에서 보면 비스듬한 부위 */
+export type PersonPart = { kind: PersonPartKind; ring: Pt[]; z0: number; z1: number; crossed?: 'over' | 'under'; bone?: Bone }
 
 /** 위에서 보이는 면 하나. filled가 아니면 다른 면이 이미 칠한 자리 안(몸통 위에 온 머리)이라 선만 그립니다 */
 export type PersonFace = { ring: Pt[]; filled: boolean }
@@ -57,9 +60,10 @@ function pair(kind: PersonPartKind, ring: Pt[], z0: number, z1: number): PersonP
   ]
 }
 
-/** 두 원을 감싼 모양(허벅지·정강이·발) */
-function limb([x0, y0]: Pt, r0: number, [x1, y1]: Pt, r1: number): Pt[] {
+/** 두 원을 감싼 모양(허벅지·정강이·발). 한 원이 다른 원 안에 들면 큰 원 */
+export function limb([x0, y0]: Pt, r0: number, [x1, y1]: Pt, r1: number): Pt[] {
   const half = OVAL_POINTS / 2
+  if (Math.hypot(x1 - x0, y1 - y0) <= Math.abs(r0 - r1)) return r0 > r1 ? oval(x0, y0, r0, r0) : oval(x1, y1, r1, r1)
   const dir = Math.atan2(y1 - y0, x1 - x0)
   const open = Math.acos((r0 - r1) / Math.hypot(x1 - x0, y1 - y0))
   const arc = (cx: number, cy: number, r: number, from: number, to: number) =>
@@ -105,6 +109,40 @@ const UNIT_PARTS: Readonly<Record<PersonPose, PersonPart[]>> = {
   ],
 }
 
+/** 의자에 앉은 다리(키 = 1): 무릎까지 앞으로, 발은 무릎보다 조금 앞. 관절 자리는 엉덩이(몸통 가운데) 기준 */
+const SEATED = { hipR: 0.05, kneeR: 0.03, ankleR: 0.021, thigh: 0.222, kneeZ: 0.271, ankleZ: 0.035, hipX: 0.05, kneeX: 0.075, maxLean: (20 * Math.PI) / 180 }
+
+function segment(a: Pt, za: number, ra: number, b: Pt, zb: number, rb: number): PersonPart {
+  return { kind: 'leg', ring: limb(a, ra, b, rb), z0: Math.max(0, Math.min(za - ra, zb - rb)), z1: Math.max(za + ra, zb + rb), bone: { ends: [a, b], z: [za, zb], r: [ra, rb] } }
+}
+
+/**
+ * 의자에 앉은 사람(키 = 1, 앉는 면 높이 seat). 낮은 의자는 무릎이 엉덩이보다 올라오고 정강이가 앞으로 기울며(20°까지),
+ * 높은 의자는 정강이가 곧게 서고 발이 바닥에 닿지 않습니다. 허리는 세운 자세라 등받이에 기대면 실제 머리는 조금 낮습니다.
+ */
+function seatedParts(seat: number): PersonPart[] {
+  const g = SEATED
+  const hipZ = seat + g.hipR
+  // 허벅지 밑면이 앉는 면과 나란할 때의 무릎 높이. 정강이를 세운 무릎(오금 0.241)보다 높으면 발이 뜸
+  const level = seat + g.kneeR
+  const lean = Math.acos(Math.min(1, Math.max(Math.cos(g.maxLean), level / g.kneeZ)))
+  const kneeZ = Math.max(level, g.kneeZ * Math.cos(lean))
+  const kneeY = Math.sqrt(g.thigh ** 2 - (kneeZ - hipZ) ** 2)
+  const ankleY = kneeY + (g.kneeZ - g.ankleZ) * Math.sin(lean)
+  const floor = Math.max(0, level - g.kneeZ)
+  const above = (p: PersonPart): PersonPart => ({ ...p, z0: p.z0 + seat, z1: p.z1 + seat })
+  const upper = UNIT_PARTS.sit.filter((p) => p.kind !== 'leg' && p.kind !== 'foot').map(above)
+  const legs = [-1, 1].flatMap((side): PersonPart[] => {
+    const at = (x: number, y: number): Pt => [side * x, y]
+    return [
+      segment(at(g.hipX, 0), hipZ, g.hipR, at(g.kneeX, kneeY), kneeZ, g.kneeR),
+      segment(at(g.kneeX, kneeY), kneeZ, g.kneeR, at(g.kneeX, ankleY), floor + g.ankleZ, g.ankleR),
+      { kind: 'foot', ring: limb(at(g.kneeX, ankleY - 0.012), 0.023, at(g.kneeX + 0.008, ankleY + 0.08), 0.032), z0: floor, z1: floor + 0.05 },
+    ]
+  })
+  return [...upper, ...legs]
+}
+
 /** 한 덩어리로 보이는 부위끼리 같은 이름: 허벅지와 정강이, 아래로 간 다리와 그 발(발목이 위 다리에 가림) */
 const layerOf = (p: PersonPart): string => (p.crossed === 'under' ? 'under' : p.kind)
 
@@ -142,14 +180,22 @@ function tidyRing(ring: readonly Pt[]): Pt[] {
   return out
 }
 
-type Built = { parts: PersonPart[]; detail: PersonFace[]; shape: Shape; height: number }
+type Built = { parts: PersonPart[]; detail: PersonFace[]; shape: Shape; height: number; hip: Pt }
 
 function build(person: Person): Built {
   const k = person.stature
-  const scaled = UNIT_PARTS[person.pose].map((p): PersonPart => ({ ...p, ring: p.ring.map(([x, y]): Pt => [x * k, y * k]), z0: p.z0 * k, z1: p.z1 * k }))
-  const box = ringBBox(scaled.flatMap((p) => p.ring))
-  const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]
-  const parts = scaled.map((p): PersonPart => ({ ...p, ring: p.ring.map(([x, y]): Pt => [x - cx, y - cy]) }))
+  const seated = person.pose === 'sit' && person.seat !== undefined
+  const unit = seated ? seatedParts(person.seat! / k) : UNIT_PARTS[person.pose]
+  const box = ringBBox(unit.flatMap((p) => p.ring))
+  // 원점: 바닥 모양의 가운데. 의자에 앉으면 엉덩이(의자 위에서 돌려도 앉은 자리가 그대로)
+  const [cx, cy] = seated ? [0, 0] : [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]
+  const at = ([x, y]: Pt): Pt => [(x - cx) * k, (y - cy) * k]
+  const up = (z: number) => z * k + (person.lift ?? 0)
+  const parts = unit.map((p): PersonPart => {
+    const placed: PersonPart = { ...p, ring: p.ring.map(at), z0: up(p.z0), z1: up(p.z1) }
+    if (p.bone !== undefined) placed.bone = { ends: [at(p.bone.ends[0]), at(p.bone.ends[1])], z: [up(p.bone.z[0]), up(p.bone.z[1])], r: [p.bone.r[0] * k, p.bone.r[1] * k] }
+    return placed
+  })
   // 부위가 모두 겹쳐 이어지므로 합친 윤곽은 고리 하나(두 다리·발 사이, 가부좌한 허벅지와 정강이 사이에 갇힌 틈은 버림)
   const outline = regionRings(inflate(inflate(regionOf(parts.map((p) => p.ring)), CLOSE_GAP), -CLOSE_GAP)).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a))
   return {
@@ -157,6 +203,7 @@ function build(person: Person): Built {
     detail: visibleFaces(parts, k),
     shape: { kind: 'polygon', points: tidyRing(outline) },
     height: round1(Math.max(...parts.map((p) => p.z1))),
+    hip: at([0, 0]),
   }
 }
 
@@ -165,7 +212,7 @@ const CACHE_MAX = 200
 const cache = new Map<string, Built>()
 
 function built(person: Person): Built {
-  const key = `${person.pose}:${String(person.stature)}`
+  const key = [person.pose, person.stature, person.lift, person.seat].join(':')
   const hit = cache.get(key)
   if (hit !== undefined) return hit
   if (cache.size >= CACHE_MAX) cache.clear()
@@ -189,14 +236,20 @@ export function personShape(person: Person): Shape {
   return built(person).shape
 }
 
-/** 가장 높은 곳(cm): 누우면 가슴·발끝, 앉으면 앉은키, 서면 키 */
+/** 가장 높은 곳(바닥에서 cm): 누우면 가슴·발끝, 앉으면 앉은키, 서면 키. 매트·의자 위면 그만큼 더 높음 */
 export function personHeight(person: Person): number {
   return built(person).height
 }
 
 /** 놓인 자리의 부위들(월드 좌표) */
 export function worldParts(it: Pick<Item, 'x' | 'y' | 'rotation'>, person: Person): PersonPart[] {
-  return personParts(person).map((p) => ({ ...p, ring: transformRing(p.ring, it.x, it.y, it.rotation) }))
+  const place = (ring: Pt[]) => transformRing(ring, it.x, it.y, it.rotation)
+  return personParts(person).map((p) => ({ ...p, ring: place(p.ring), ...(p.bone === undefined ? {} : { bone: { ...p.bone, ends: place(p.bone.ends) as [Pt, Pt] } }) }))
+}
+
+/** 앉거나 선 사람의 엉덩이(몸통 가운데) 자리(월드 좌표) */
+export function personHip(it: Pick<Item, 'x' | 'y' | 'rotation' | 'person'>): Pt {
+  return it.person === undefined ? [it.x, it.y] : transformRing([built(it.person).hip], it.x, it.y, it.rotation)[0]!
 }
 
 /** 처음 키(cm) */

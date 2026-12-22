@@ -11,4 +11,11 @@ describe('presetFromItem', () => {
     expect(Object.keys(p).at(-1)).toBe('height')
     expect('height' in presetFromItem(item, 'Chair', '', 'items/c')).toBe(false)
   })
+
+  it('의자의 앉는 면 높이도 옮긴다(높이 다음, 2026-12-22)', () => {
+    const p = presetFromItem({ ...item, height: 72, seatHeight: 20 }, 'Chair', '', 'items/c')
+    expect(p.seatHeight).toBe(20)
+    expect(Object.keys(p).at(-1)).toBe('seatHeight')
+    expect('seatHeight' in presetFromItem(item, 'Chair', '', 'items/c')).toBe(false)
+  })
 })

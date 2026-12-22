@@ -39,6 +39,8 @@ export type NewItemInput = {
   countsArea: boolean
   /** 높이(cm). 없으면 분류 기본값 */
   height?: number
+  /** 의자의 앉는 면 높이(cm, 2026-12-22) */
+  seatHeight?: number
   /** 사람 모형의 자세와 키(2026-12-22) */
   person?: Person
   presetId?: string
@@ -57,6 +59,7 @@ export function makeItem(input: NewItemInput, at: Pt): Item {
     countsArea: input.countsArea,
   }
   if (input.height !== undefined) item.height = clampLen(input.height)
+  if (input.seatHeight !== undefined) item.seatHeight = clampLen(input.seatHeight)
   if (input.person !== undefined) item.person = { ...input.person }
   if (input.presetId !== undefined) item.presetId = input.presetId
   return item
@@ -64,7 +67,7 @@ export function makeItem(input: NewItemInput, at: Pt): Item {
 
 export function itemFromPreset(p: ItemPreset, at: Pt): Item {
   return makeItem(
-    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, ...(p.height !== undefined ? { height: p.height } : {}), ...(p.person !== undefined ? { person: p.person } : {}), presetId: p.id },
+    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, ...(p.height !== undefined ? { height: p.height } : {}), ...(p.seatHeight !== undefined ? { seatHeight: p.seatHeight } : {}), ...(p.person !== undefined ? { person: p.person } : {}), presetId: p.id },
     at,
   )
 }
@@ -204,6 +207,13 @@ export function setItemHeight(d: Layout, id: string, h: number): void {
   it.height = clampLen(h)
 }
 
+/** 의자의 앉는 면 높이(cm, 1~5000·0.1cm, 소유자 요청 2026-12-22). 앉아 있는 사람은 커밋 때 따라 맞춰집니다(core/ops/people) */
+export function setSeatHeight(d: Layout, id: string, h: number): void {
+  const it = findItem(d, id)
+  if (!it || !Number.isFinite(h)) return
+  it.seatHeight = clampLen(h)
+}
+
 /** 사람 모형의 키(cm, 50~250·0.1cm, 소유자 요청 2026-12-22). 바닥 모양과 높이를 새로 만들고 자리·회전은 그대로 둡니다. */
 export function setPersonStature(d: Layout, id: string, cm: number): void {
   const it = findItem(d, id)
@@ -211,10 +221,10 @@ export function setPersonStature(d: Layout, id: string, cm: number): void {
   const [min, max] = LIMITS.stature
   const stature = round1(Math.min(max, Math.max(min, cm)))
   if (stature === it.person.stature) return
-  const person: Person = { pose: it.person.pose, stature }
+  const person: Person = { ...it.person, stature }
   it.person = person
   it.shape = normalizeShape(personShape(person))
-  it.height = personHeight(person)
+  it.height = clampLen(personHeight(person))
 }
 
 function scalePolygon(points: Pt[], sx: number, sy: number): Pt[] {
@@ -306,6 +316,7 @@ function copyOf(src: Item, groupId: string | undefined, name: string): Item {
     countsArea: src.countsArea,
   }
   if (src.height !== undefined) c.height = src.height
+  if (src.seatHeight !== undefined) c.seatHeight = src.seatHeight
   if (src.person !== undefined) c.person = { ...src.person }
   if (src.presetId !== undefined) c.presetId = src.presetId
   if (groupId !== undefined) c.groupId = groupId

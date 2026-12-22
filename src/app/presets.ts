@@ -2,7 +2,7 @@
 // 여기서 문제가 나오면 데이터가 깨진 것이라 조용히 넘기지 않고 throw합니다.
 import { useSyncExternalStore } from 'react'
 import itemsJson from '../../presets/items.json'
-import type { ItemPreset, TentPreset } from '../core/model'
+import type { ItemPreset, Layout, TentPreset } from '../core/model'
 import { PERSON_PRESETS } from '../core/person'
 import { parseItemPresetFile, parseTentPresetFile } from '../core/presets'
 
@@ -24,6 +24,20 @@ let itemCache: ItemPreset[] | null = null
 export function loadItemPresets(): ItemPreset[] {
   itemCache ??= [...itemPresetsFrom(itemsJson), ...PERSON_PRESETS]
   return itemCache
+}
+
+/** 앉는 면 높이가 생기기 전(저장 형식 5까지)에 놓은 프리셋 의자에 그 제품의 값을 채웁니다(2026-12-22). 채울 것이 없으면 받은 배치 그대로 */
+export function withPresetSeats(layout: Layout): Layout {
+  const seatOf = (it: Layout['items'][number]) =>
+    it.category === 'CHAIR' && it.seatHeight === undefined && it.presetId !== undefined ? loadItemPresets().find((p) => p.id === it.presetId)?.seatHeight : undefined
+  if (layout.items.every((it) => seatOf(it) === undefined)) return layout
+  return {
+    ...layout,
+    items: layout.items.map((it) => {
+      const seatHeight = seatOf(it)
+      return seatHeight === undefined ? it : { ...it, seatHeight }
+    }),
+  }
 }
 
 const itemListeners = new Set<() => void>()

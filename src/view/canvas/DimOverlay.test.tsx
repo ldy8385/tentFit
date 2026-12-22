@@ -6,7 +6,9 @@ import { segmentStops } from '../../core/dimEdit'
 import { createLayout, type Item, type Shape, type Tent } from '../../core/model'
 import { installFakeMatchMedia, type FakeMedia } from '../../ui/shell/fakeMatchMedia'
 import { DESKTOP_QUERY } from '../../ui/shell/useIsDesktop'
+import { ringBBox, transformRing, worldRing } from '../../core/geom'
 import { itemFromPreset } from '../../core/ops/items'
+import { settlePeople } from '../../core/ops/people'
 import { PERSON_PRESETS } from '../../core/person'
 import { activeDimSubject, cornerPopoverPos, DimOverlay, placeDims } from './DimOverlay'
 
@@ -129,6 +131,19 @@ describe('DimOverlay', () => {
     expect(dim.shape.kind).toBe('rect')
     expect(dim.shape.kind === 'rect' && Math.round(dim.shape.h)).toBe(170)
     expect(dim.place).toEqual({ x: 10, y: 20, rotation: 30 })
+  })
+
+  it('의자에 앉은 사람(원점 = 엉덩이)의 치수도 보이는 몸에 맞춤', () => {
+    const layout = createLayout(TENT, { name: 'l', id: 'L', now: '2026-12-22T00:00:00.000Z' })
+    const chair: Item = { id: 'c', name: '의자', shape: { kind: 'rect', w: 60, h: 60 }, x: 10, y: 20, rotation: 0, color: 'green', category: 'CHAIR', countsArea: true }
+    layout.items = [chair, { ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!, [10, 20]), id: 'p', rotation: 30 }]
+    settlePeople(layout)
+    const sitting = layout.items[1]!
+    expect(sitting.person?.seat).toBe(22.5)
+    const dim = placeDims({ mode: 'place', measuring: false, drawing: null, selection: ['p'] }, layout)[1]!
+    const box = (ring: [number, number][]) => ringBBox(transformRing(ring, 0, 0, -30)) // 몸 방향으로 세워서 비교
+    const [seen, body] = [box(worldRing({ shape: dim.shape, ...dim.place })), box(worldRing(sitting))]
+    for (const k of ['minX', 'minY', 'maxX', 'maxY'] as const) expect(Math.abs(seen[k] - body[k])).toBeLessThan(0.2)
   })
 
   it('구간 치수: 배치 모드 읽기 전용 치수에도', () => {

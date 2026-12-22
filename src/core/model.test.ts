@@ -41,7 +41,7 @@ const tent: Tent = {
 
 function fullLayout(): Layout {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     id: 'layout-1',
     name: '테스트 배치',
     createdAt: '2026-10-07T03:00:00.000Z',
@@ -116,7 +116,7 @@ describe('상수', () => {
       ETC: '기타',
       PERSON: '사람',
     })
-    expect(SCHEMA_VERSION).toBe(5)
+    expect(SCHEMA_VERSION).toBe(6)
     expect(LIMITS.length).toEqual([1, 5000])
   })
 })
@@ -163,7 +163,7 @@ describe('LayoutSchema', () => {
     color.items[0]!.color = 'red'
     expect(LayoutSchema.safeParse(color).success).toBe(false)
     expect(LayoutSchema.safeParse({ ...fullLayout(), schemaVersion: 1 }).success).toBe(false)
-    expect(LayoutSchema.safeParse({ ...fullLayout(), schemaVersion: 6 }).success).toBe(false)
+    expect(LayoutSchema.safeParse({ ...fullLayout(), schemaVersion: 7 }).success).toBe(false)
   })
 
   it('회전은 아무 실수나 받는다(정규화는 반영 시점에)', () => {
@@ -229,7 +229,7 @@ describe('파일 스키마', () => {
   it('내보내기 파일', () => {
     const file = {
       format: 'tentfit',
-      schemaVersion: 5,
+      schemaVersion: 6,
       exportedAt: '2026-10-07T12:00:00+09:00',
       layouts: [fullLayout()],
       myTents: [],
@@ -283,7 +283,7 @@ describe('createLayout', () => {
   it('기본값: schemaVersion 1, 빈 items·groups, 같은 생성·수정 시각', () => {
     const layout = createLayout(tent, { name: '테스트 텐트 배치', now: '2026-10-07T03:00:00.000Z', id: 'fixed' })
     expect(layout).toEqual({
-      schemaVersion: 5,
+      schemaVersion: 6,
       id: 'fixed',
       name: '테스트 텐트 배치',
       createdAt: '2026-10-07T03:00:00.000Z',

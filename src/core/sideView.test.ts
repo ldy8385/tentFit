@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { pointInRing } from './geom'
 import { tentHeightsOf } from './innerHeight'
 import { itemFromPreset } from './ops/items'
-import { PERSON_PRESETS } from './person'
+import { PERSON_PRESETS, personHeight, personShape } from './person'
 import { createLayout, type Item, type Layout, type Tent } from './model'
 import { faceAxes, sideView, SIDE_FACE_LABELS, SIDE_FACES } from './sideView'
 import { buildZones } from './zones'
@@ -167,6 +168,30 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
       expect(it.overs).toEqual([])
       // 같은 크기 상자였다면 닿음
       expect(viewOf({ ...thing('box', 50, 0, { height: 92.5 }), shape: { kind: 'rect', w: 82, h: 54 } }).clash).toBe(true)
+    })
+
+    it('매트·의자 위(소유자 요청 2026-12-22): 올라간 만큼 머리가 닿고, 윤곽도 그 높이에서 시작', () => {
+      const on = (over: object, x: number) => {
+        const p = { pose: 'sit' as const, stature: 170, ...over }
+        return viewOf({ ...person('sit', x), person: p, shape: personShape(p), height: personHeight(p) })
+      }
+      // 머리 끝 x=68 위 천 99cm
+      expect(on({}, 60).clash).toBe(false)
+      expect(on({ lift: 9 }, 60).clash).toBe(true) // 101.5
+      expect(on({ seat: 22.5 }, 0).h).toBeCloseTo(115, 1)
+      const low = (it: ReturnType<typeof viewOf>) => Math.min(...it.body!.flat().map(([, z]) => z))
+      expect(low(on({ lift: 9 }, 0))).toBeCloseTo(9, 1)
+      expect(low(on({ seat: 22.5 }, 0))).toBeCloseTo(0, 0)
+    })
+
+    it('의자에 앉은 다리는 옆에서 보면 비스듬한 마디(상자가 아님)', () => {
+      const p = { pose: 'sit' as const, stature: 170, seat: 22.5 }
+      const it = viewOf({ ...person('sit', 0), person: p, shape: personShape(p), height: personHeight(p) }, 'left')
+      const inBody = (q: [number, number]) => it.body!.some((ring) => pointInRing(q, ring))
+      expect(it.body).toHaveLength(1)
+      expect(inBody([20, 36])).toBe(true) // 허벅지
+      expect(inBody([20, 12])).toBe(false) // 허벅지 밑은 빔
+      expect(inBody([52, 6])).toBe(true) // 발목
     })
 
     it('머리가 벽에 닿으면 머리 폭만', () => {

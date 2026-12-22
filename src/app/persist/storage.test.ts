@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLayout, type Item, type Layout, type Tent } from '../../core/model'
 import { itemFromPreset } from '../../core/ops/items'
-import { PERSON_PRESETS } from '../../core/person'
+import { PERSON_PRESETS, personHeight, personShape } from '../../core/person'
 import { clearLayoutRepo, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from '../layoutRepo'
+import { getMemoryLayout } from '../memoryLayouts'
+import { loadItemPresets } from '../presets'
 import { memoryKv } from './kv'
 import {
   buildBackup,
@@ -164,6 +166,34 @@ describe('배치 지우기·내 도형(2026-10-15)', () => {
     expect(listMyItems().find((p) => p.id === preset.id)?.person).toEqual({ pose: 'sit', stature: 170 })
   })
 
+  it('내 도형 저장은 의자 앉는 면 높이를 옮기고, 매트·의자 위에 있던 사람은 바닥에 앉은 사람으로(소유자 요청 2026-12-22)', async () => {
+    await initStorage(memoryKv())
+    const chair = { id: 'x', name: '의자', shape: { kind: 'rect' as const, w: 50, h: 50 }, x: 0, y: 0, rotation: 0, color: 'green' as const, category: 'CHAIR' as const, countsArea: true }
+    expect((await saveMyItem({ ...chair, seatHeight: 30 })).preset.seatHeight).toBe(30)
+    expect('seatHeight' in (await saveMyItem(chair)).preset).toBe(false)
+    const sit = PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!
+    for (const on of [{ seat: 22.5 }, { lift: 9 }]) {
+      const person = { pose: 'sit' as const, stature: 170, ...on }
+      const { preset } = await saveMyItem({ ...itemFromPreset(sit, [0, 0]), person, shape: personShape(person), height: personHeight(person) })
+      expect(preset).toMatchObject({ person: { pose: 'sit', stature: 170 }, height: 92.5, shape: sit.shape })
+      expect(Object.keys(preset.person!)).toEqual(['pose', 'stature'])
+    }
+  })
+
+  it('전에 놓은 프리셋 의자는 열 때 그 제품의 앉는 면 높이를 채움(직접 만든 의자·이미 있는 값은 그대로)', async () => {
+    const chair = (id: string, over: object) => ({ id, name: id, shape: { kind: 'rect', w: 50, h: 50 }, x: 0, y: 0, rotation: 0, color: 'green', category: 'CHAIR', countsArea: true, ...over })
+    const preset = loadItemPresets().find((p) => p.name === 'Chair Zero')!
+    const old = { ...layout('old'), schemaVersion: 5, items: [chair('a', { presetId: preset.id }), chair('b', {}), chair('c', { presetId: preset.id, seatHeight: 30 })] }
+    const seats = (id: string) => getMemoryLayout(id)!.items.map((it) => it.seatHeight)
+    const kv = memoryKv()
+    kv.data.set('layout:old', old)
+    await initStorage(kv)
+    expect(preset.seatHeight).toBe(16.5)
+    expect(seats('old')).toEqual([16.5, undefined, 30])
+    await importBackup({ format: 'tentfit', schemaVersion: 5, exportedAt: NOW, layouts: [{ ...old, id: 'imp' }], myTents: [], myItems: [] })
+    expect(seats('imp')).toEqual([16.5, undefined, 30])
+  })
+
   it('내 도형 저장(새 id·이름 겹치면 번호)·지우기, 다시 열면 불러오고 백업에도 들어감', async () => {
     const kv = memoryKv()
     await initStorage(kv)
@@ -282,7 +312,7 @@ describe('마지막 배치 기억(전체 점검 2026-11-30)', () => {
 })
 
 describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 버전이 저장한 것 등은 지우지 않고 제자리에 두고 알림', () => {
-  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 6, tent: { future: true } })
+  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 7, tent: { future: true } })
   const myTent = (id: string, model: string) => ({ id, model, tent: { ...TENT, name: model } })
   const FUTURE_TENT = { id: 'my/future', model: '새 형식 텐트', tent: { name: '새 형식', outer: { kind: 'spline' }, inners: [] } }
   const FUTURE_ITEM = { id: 'my/future-item', name: '새 형식 도형', shape: { kind: 'spline' } }
@@ -329,7 +359,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
   })
 
   it('목록 전체가 더 새 버전이면 덮어쓰지 않고 저장 실패로 알린다. 배치만 든 파일 가져오기는 된다', async () => {
-    const future = { schemaVersion: 6, items: [FUTURE_TENT] }
+    const future = { schemaVersion: 7, items: [FUTURE_TENT] }
     const kv = memoryKv([['myTents', future]])
     await initStorage(kv)
     const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [], myItems: [] }
@@ -356,7 +386,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
       memoryKv([
         ['layout:n', v2('n')],
         ['layout:m', v2('m')],
-        ['myTents', { schemaVersion: 6, items: [FUTURE_TENT] }],
+        ['myTents', { schemaVersion: 7, items: [FUTURE_TENT] }],
         ['myItems', { schemaVersion: 1, items: [FUTURE_ITEM] }],
       ]),
     )

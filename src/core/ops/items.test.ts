@@ -20,6 +20,7 @@ import {
   setItemHeight,
   setItemProps,
   setPersonStature,
+  setSeatHeight,
   uniqueItemName,
   uniqueName,
 } from './items'
@@ -490,6 +491,15 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
     expect(next).toMatchObject({ x: 10, y: 20, rotation: 30, name: '앉은 사람' })
   })
 
+  it('의자에 앉은 사람의 키를 바꾸면 앉은 채로', () => {
+    const person = { pose: 'sit' as const, stature: 170, seat: 22.5 }
+    const l = layoutOf([{ ...itemFromPreset(sit, [10, 20]), id: 'p', person, shape: personShape(person) }])
+    const next = get(run(l, (d) => setPersonStature(d, 'p', 150)), 'p')
+    expect(next.person).toEqual({ pose: 'sit', stature: 150, seat: 22.5 })
+    expect(next.shape).toEqual(personShape({ pose: 'sit', stature: 150, seat: 22.5 }))
+    expect(next).toMatchObject({ x: 10, y: 20 })
+  })
+
   it('키는 50~250cm·0.1cm로, 같은 값·사람이 아닌 물건·숫자 아님은 그대로(같은 참조)', () => {
     const l = layoutOf([{ ...itemFromPreset(sit, [0, 0]), id: 'p' }, mat('m', 100, 0)])
     expect(get(run(l, (d) => setPersonStature(d, 'p', 400)), 'p').person?.stature).toBe(250)
@@ -507,6 +517,28 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
       made = duplicateItems(d, ['p'])
     })
     expect(get(next, at(made, 0))).toMatchObject({ name: '앉은 사람 2', person: { pose: 'sit', stature: 170 }, height: 92.5 })
+  })
+})
+
+describe('의자의 앉는 면 높이(소유자 요청 2026-12-22)', () => {
+  const chair = { id: 'items/c', name: '의자', category: 'CHAIR' as const, shape: { kind: 'rect' as const, w: 50, h: 50 }, color: 'brown' as const, countsArea: true, height: 65, seatHeight: 16.5 }
+
+  it('프리셋 값을 가지고 놓이고, 복제해도 그대로', () => {
+    const it = itemFromPreset(chair, [0, 0])
+    expect(it.seatHeight).toBe(16.5)
+    const l = layoutOf([{ ...it, id: 'c' }])
+    let made: string[] = []
+    const next = run(l, (d) => {
+      made = duplicateItems(d, ['c'])
+    })
+    expect(get(next, at(made, 0)).seatHeight).toBe(16.5)
+  })
+
+  it('숫자로 고침(1~5000·0.1cm). 숫자가 아니면 그대로', () => {
+    const l = layoutOf([{ ...itemFromPreset(chair, [0, 0]), id: 'c' }])
+    expect(get(run(l, (d) => setSeatHeight(d, 'c', 30.04)), 'c').seatHeight).toBe(30)
+    expect(get(run(l, (d) => setSeatHeight(d, 'c', 0)), 'c').seatHeight).toBe(1)
+    expect(run(l, (d) => setSeatHeight(d, 'c', Number.NaN))).toBe(l)
   })
 })
 

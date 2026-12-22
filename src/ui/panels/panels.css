@@ -300,6 +300,13 @@
   color: var(--text-primary);
 }
 
+.tf-item-size__rest {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
 /* PNG 미리보기(2026-10-15) */
 .tf-png__preview {
   display: block;

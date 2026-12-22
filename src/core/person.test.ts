@@ -120,6 +120,8 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
       if (shape.kind !== 'polygon' || ringIssue(shape.points) !== null) bad.push(JSON.stringify(person))
     }
     for (const stature of [50.5, 50.6, 50.7, 51.6, 52.6, 53.7, 54.8, 55.7, 56.9, 57.9]) check({ pose: 'lie', stature })
+    for (let stature = 50; stature <= 250; stature += 3) for (const seat of [1, 16.5, 22.5, 30, 45, 100]) check({ pose: 'sit', stature, seat })
+    for (const seat of [22.5, 30, 45]) for (const stature of [92, 110, 130]) check({ pose: 'sit', stature, seat })
     expect(bad).toEqual([])
   })
 
@@ -138,6 +140,80 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
     const d = personDetail({ pose: 'sit', stature: 170 })
     expect(personDetail({ pose: 'sit', stature: 170 })).toBe(d)
     expect(personParts({ pose: 'sit', stature: 170 })).toBe(personParts({ pose: 'sit', stature: 170 }))
+  })
+
+  describe('매트·의자 위(소유자 요청 2026-12-22)', () => {
+    it('매트 위: 모양은 그대로, 모든 부위와 높이가 매트 두께만큼 올라감', () => {
+      for (const pose of POSES) {
+        const [floor, up] = [{ pose, stature: 170 }, { pose, stature: 170, lift: 9 }]
+        expect(personShape(up)).toEqual(personShape(floor))
+        expect(personHeight(up)).toBeCloseTo(personHeight(floor) + 9, 5)
+        personParts(up).forEach((p, i) => {
+          const q = personParts(floor)[i]!
+          expect([p.z0, p.z1]).toEqual([q.z0 + 9, q.z1 + 9])
+        })
+      }
+    })
+
+    const seated = (seat: number, stature = 170) => personParts({ pose: 'sit', stature, seat })
+    const box = (p: { ring: [number, number][] }) => ringBBox(p.ring)
+
+    it('의자에 앉으면: 머리끝 = 앉는 면 + 앉은키, 엉덩이가 원점(의자 위에서 돌려도 자리가 그대로)', () => {
+      expect(personHeight({ pose: 'sit', stature: 170, seat: 22.5 })).toBeCloseTo(115, 1)
+      const parts = seated(22.5)
+      const torso = parts.find((p) => p.kind === 'torso')!
+      expect(torso.z0).toBeCloseTo(22.5, 5)
+      const b = box(torso)
+      expect([(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2].map((v) => Math.abs(Math.round(v * 10) / 10))).toEqual([0, 0])
+    })
+
+    it('의자에 앉으면: 다리는 앞으로 뻗어 발이 바닥에, 무릎 앞까지는 키의 0.327(엉덩이 뒤에서)', () => {
+      for (const seat of [16.5, 22.5, 30, 41]) {
+        const parts = seated(seat)
+        expect(parts.filter((p) => p.kind === 'leg')).toHaveLength(4)
+        const feet = parts.filter((p) => p.kind === 'foot')
+        expect(feet).toHaveLength(2)
+        for (const f of feet) expect(f.z0).toBeCloseTo(0, 0)
+        const back = box(parts.find((p) => p.kind === 'torso')!).minY
+        const thighs = parts.filter((p) => p.kind === 'leg' && box(p).minY < 0)
+        expect(thighs).toHaveLength(2)
+        const knee = Math.max(...thighs.map((p) => box(p).maxY)) - back
+        expect(knee / 170).toBeGreaterThan(0.29)
+        expect(knee / 170).toBeLessThan(0.335)
+        for (const p of thighs) expect(p.z1).toBeLessThan(seat + 40) // 무릎은 머리보다 한참 낮음
+      }
+      // 앉은 무릎 높이 0.297(정강이를 세우는 보통 의자)
+      expect(Math.max(...seated(41).filter((p) => p.kind === 'leg').map((p) => p.z1)) / 170).toBeCloseTo(0.3, 1)
+    })
+
+    it('높은 의자·작은 사람은 발이 바닥에 닿지 않고 매달림', () => {
+      for (const parts of [seated(80), seated(45, 100)]) {
+        const foot = parts.find((p) => p.kind === 'foot')!
+        expect(foot.z0).toBeGreaterThan(5)
+        for (const p of parts) expect(p.z1).toBeGreaterThan(p.z0)
+      }
+    })
+
+    it('의자에 앉은 윤곽도 고리 하나, 보이는 면은 겹치지 않음', () => {
+      for (const stature of [50, 110, 170, 250]) {
+        for (const seat of [1, 16.5, 22.5, 45, 100]) {
+          const person = { pose: 'sit' as const, stature, seat }
+          const shape = personShape(person)
+          expect(shape.kind === 'polygon' && ringIssue(shape.points)).toBeNull()
+          const outline = region(shapeRing(shape))
+          const parts = unionAll(personParts(person).map((p) => region(p.ring)))
+          expect(area(subtract(parts, outline))).toBeLessThan(0.02 * area(outline))
+          const faces = personDetail(person).filter((f) => f.filled)
+          const sum = faces.reduce((a, f) => a + area(region(f.ring)), 0)
+          expect(Math.abs(sum - area(unionAll(faces.map((f) => region(f.ring)))))).toBeLessThan(0.01 * sum)
+        }
+      }
+    })
+
+    it('같은 사람이라도 받침이 다르면 따로', () => {
+      expect(personParts({ pose: 'sit', stature: 170, lift: 9 })).not.toBe(personParts({ pose: 'sit', stature: 170 }))
+      expect(personParts({ pose: 'sit', stature: 170, seat: 20 })).toBe(personParts({ pose: 'sit', stature: 170, seat: 20 }))
+    })
   })
 
   it('라이브러리 프리셋: 누운·앉은·일어선 사람, 키 170, 점유 면적에는 넣지 않음', () => {

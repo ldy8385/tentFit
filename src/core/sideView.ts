@@ -7,7 +7,7 @@ import { silhouette, type P3 } from './canopy'
 import { intersect, outerRing, pointInRing, region, regionOf, regionRings, shapeRing, subtract, transformRing, unionAll, worldRing, type Region } from './geom'
 import { heightAtTent, INNER_WALL, type TentHeights } from './innerHeight'
 import { itemHeight, type Color, type Item, type Layout, type Pt } from './model'
-import { worldParts, type PersonPart } from './person'
+import { limb, worldParts, type PersonPart } from './person'
 
 export type SideFace = 'front' | 'back' | 'left' | 'right'
 export const SIDE_FACES: readonly SideFace[] = ['front', 'back', 'left', 'right']
@@ -117,8 +117,12 @@ function ceilingOf(heights: TentHeights, ring: readonly Pt[], u: Pt, u0: number,
   return out
 }
 
-/** 부위를 옆에서 본 모양: 머리는 타원, 나머지는 모서리를 둥글린 상자 */
-function partProfile(p: PersonPart, u0: number, u1: number): Pt[] {
+/** 부위를 옆에서 본 모양: 머리는 타원, 의자에 앉은 다리는 비스듬한 마디, 나머지는 모서리를 둥글린 상자 */
+function partProfile(p: PersonPart, u: Pt, u0: number, u1: number): Pt[] {
+  if (p.bone !== undefined) {
+    const [a, b] = p.bone.ends
+    return limb([dot(a, u), p.bone.z[0]], p.bone.r[0], [dot(b, u), p.bone.z[1]], p.bone.r[1])
+  }
   const [w, h] = [u1 - u0, p.z1 - p.z0]
   const [cu, cz] = [(u0 + u1) / 2, (p.z0 + p.z1) / 2]
   if (p.kind === 'head') return Array.from({ length: 32 }, (_, i): Pt => [cu + (w / 2) * Math.cos((i * Math.PI) / 16), cz + (h / 2) * Math.sin((i * Math.PI) / 16)])
@@ -223,7 +227,7 @@ function personSide(it: Item, person: NonNullable<Item['person']>, heights: Tent
     ceiling,
     clash: overs.length > 0,
     overs,
-    body: regionRings(regionOf(parts.map((q) => partProfile(q.p, q.u0, q.u1)))),
+    body: regionRings(regionOf(parts.map((q) => partProfile(q.p, u, q.u0, q.u1)))),
     stature: person.stature,
   }
 }

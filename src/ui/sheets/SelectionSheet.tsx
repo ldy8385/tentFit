@@ -9,7 +9,7 @@ import { formatNumber } from '../fields/numberInput'
 import { ItemFields } from '../panels/ItemFields'
 import { MultiFields } from '../panels/MultiFields'
 import { deleteAndDeselect, duplicateAndSelect, rotateBy90 } from '../panels/commands'
-import { sizeText } from '../panels/itemDims'
+import { restText, sizeText } from '../panels/itemDims'
 import { BottomSheet } from './BottomSheet'
 
 export function SelectionSheet(): JSX.Element {
@@ -46,6 +46,7 @@ export function SelectionSheet(): JSX.Element {
         <p className="tf-sheet__summary tf-num">
           {sizeText(first)}
           {first.person === undefined ? 'cm' : ''} · 회전 {formatNumber(first.rotation)}°
+          {restText(first) !== null && ` · ${restText(first)!}`}
         </p>
       )}
       <div className="tf-sheet__actions">

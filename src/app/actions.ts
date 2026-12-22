@@ -1,7 +1,7 @@
 // UI(라이브러리·새 도형 폼·속성 패널·시트·단축키)가 함께 쓰는 물건 문서 동작. 같은 동작은 여기 한 곳에만 둡니다
 // (Plan 3 보류 Minor #23 — ui/panels/commands.ts는 이 파일을 다시 내보내기만 합니다). 텐트 동작은 tentActions.ts.
 // 문서는 doc.commit(recipe)로만 바꾸고, recipe 안에서는 core ops만 부릅니다(스펙 §7 규칙 2).
-import { CATEGORY_HEIGHTS, itemHeight, normAngle, type Item, type ItemPreset, type Pt, type Shape } from '../core/model'
+import { CATEGORY_HEIGHTS, itemHeight, normAngle, seatHeightOf, type Item, type ItemPreset, type Pt, type Shape } from '../core/model'
 import { centerPolygon } from '../core/polygonEdit'
 import { withRadii } from '../core/radii'
 import { rotateAround } from '../core/ops/util'
@@ -17,6 +17,7 @@ import {
   setItemHeight,
   setItemShape,
   setPersonStature,
+  setSeatHeight,
   resizeItem,
   rotateItems,
   selectionPivot,
@@ -107,6 +108,15 @@ export function setHeight(stores: Stores, id: string, h: number): void {
     const it = d.items.find((x) => x.id === id)
     if (it === undefined || h === itemHeight(it)) return
     setItemHeight(d, id, h)
+  })
+}
+
+/** 의자의 앉는 면 높이(cm, 소유자 요청 2026-12-22). 지금 보이는 값과 같으면 바꾸지 않습니다. */
+export function setSeat(stores: Stores, id: string, h: number): void {
+  stores.doc.getState().commit((d) => {
+    const it = d.items.find((x) => x.id === id)
+    if (it === undefined || h === seatHeightOf(it)) return
+    setSeatHeight(d, id, h)
   })
 }
 

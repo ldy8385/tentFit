@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StoresProvider, createStores, type Stores } from '../../app/stores'
 import { createLayout, type Item, type Tent } from '../../core/model'
-import { itemFromPreset } from '../../core/ops/items'
+import { itemFromPreset, moveItems } from '../../core/ops/items'
 import { PERSON_PRESETS, personShape } from '../../core/person'
 import { PropertiesPanel } from './PropertiesPanel'
 
@@ -215,6 +215,39 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
     expect(screen.getByTestId('item-size').textContent).toContain('높이 100.6 cm')
     act(() => stores.doc.getState().undo())
     expect(docItem(stores, 'p')?.person?.stature).toBe(170)
+  })
+
+  it('매트·의자 위에 있으면 얼마나 올라갔는지 보이고, 바닥이면 없다', () => {
+    const mat = item('m', { category: 'MAT', height: 9, shape: { kind: 'rect', w: 200, h: 200 } })
+    const chair = item('c', { category: 'CHAIR', seatHeight: 22.5, shape: { kind: 'rect', w: 60, h: 60 }, x: 200 })
+    const stores = setup([mat, chair, sitting()], ['p'])
+    expect(screen.getByTestId('item-rest').textContent).toBe('매트 위 +9 cm')
+    expect(screen.getByTestId('item-size').textContent).toContain('높이 101.5 cm')
+    act(() => void stores.doc.getState().commit((d) => moveItems(d, ['p'], 190, 0)))
+    expect(screen.getByTestId('item-rest').textContent).toBe('의자에 앉음 · 앉는 면 22.5 cm')
+    act(() => void stores.doc.getState().commit((d) => moveItems(d, ['p'], 0, 300)))
+    expect(screen.queryByTestId('item-rest')).toBeNull()
+  })
+
+  it('의자에는 「앉는 면 높이」 칸: 없으면 22.5, 고치면 앉은 사람도 따라감. 다른 물건에는 없음', () => {
+    const chair = item('c', { category: 'CHAIR', shape: { kind: 'rect', w: 60, h: 60 }, x: 10, y: 10 })
+    const stores = setup([chair, sitting()], ['c'])
+    expect(input('앉는 면 높이').value).toBe('22.5')
+    typeAndEnter('앉는 면 높이', '30')
+    expect(docItem(stores, 'c')?.seatHeight).toBe(30)
+    expect(docItem(stores, 'p')).toMatchObject({ person: { seat: 30 }, height: 122.5 })
+    act(() => stores.doc.getState().undo())
+    expect(docItem(stores, 'p')?.person?.seat).toBe(22.5)
+    cleanup()
+    setup([item('t'), sitting()], ['t'])
+    expect(screen.queryByLabelText('앉는 면 높이')).toBeNull()
+  })
+
+  it('앉는 면 높이 칸에 지금 값을 그대로 넣으면 바꾸지 않는다', () => {
+    const stores = setup([item('c', { category: 'CHAIR' })], ['c'])
+    typeAndEnter('앉는 면 높이', '22.5')
+    expect(docItem(stores, 'c')?.seatHeight).toBeUndefined()
+    expect(stores.doc.getState().canUndo).toBe(false)
   })
 
   it('범위(50~250) 밖은 반영하지 않는다', () => {

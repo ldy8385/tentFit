@@ -25,8 +25,10 @@ function newPresetId(item: Item): string {
 export function presetFromItem(item: Item, name: string, brand: string, id: string): ItemPreset {
   const p: ItemPreset = { id, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
   const withBrand: ItemPreset = brand === '' ? p : { id, name, brand, category: p.category, shape: p.shape, color: p.color, countsArea: p.countsArea }
-  // 높이(2026-12-21)는 맨 끝에(파일에 적히는 순서)
-  return item.height === undefined ? withBrand : { ...withBrand, height: item.height }
+  // 높이(2026-12-21)와 앉는 면 높이(2026-12-22)는 맨 끝에(파일에 적히는 순서)
+  if (item.height !== undefined) withBrand.height = item.height
+  if (item.category === 'CHAIR' && item.seatHeight !== undefined) withBrand.seatHeight = item.seatHeight
+  return withBrand
 }
 
 export function SavePresetForm(p: { item: Item }): JSX.Element {

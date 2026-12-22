@@ -1,6 +1,6 @@
 // PC(1440×900, 마우스) 편집기 흐름. playwright.config.ts의 desktop 프로젝트만 이 파일을 돌립니다.
 import { chromium, expect, test, type Page } from '@playwright/test'
-import type { Item } from '../src/core/model'
+import { SCHEMA_VERSION, type Item } from '../src/core/model'
 import { computeStats } from '../src/core/stats'
 import { ROTATE_CURSOR, ROTATE_HINT_RADIUS_PX, rotateHintArrows } from '../src/view/canvas/rotateHint'
 import { ANCHOR_SIZE_PX } from '../src/view/canvas/transformerConfig'
@@ -356,6 +356,65 @@ test.describe('도형 도구(2026-10-14)', () => {
     await expect.poll(async () => (await saved())?.person).toEqual({ pose: 'sit', stature: 185 })
   })
 
+  test('사람을 매트·의자 위에(소유자 요청 2026-12-22): 끌어 놓으면 매트 두께만큼 올라가고 의자에는 앉으며, 돌려도 앉은 자리 그대로, 실행 취소로 돌아옴', async ({ page }) => {
+    await setSnap(page, false)
+    const add = async (category: string, name: string): Promise<Item> => {
+      await library(page).getByRole('group', { name: '카테고리' }).getByRole('button', { name: category, exact: true }).click()
+      await library(page).getByRole('button', { name: `${name} 추가`, exact: true }).click()
+      return (await getDoc(page)).layout.items.at(-1)!
+    }
+    const dragTo = async (it: Item, x: number, y: number) => {
+      const now = (await itemById(page, it.id))!
+      await dragBetween(page, await worldToClient(page, now.x, now.y), await worldToClient(page, x, y))
+      await nextFrames(page)
+    }
+    const props = properties(page)
+    const mat = await add('매트', 'Eclipse All-Season Regular')
+    await dragTo(mat, -150, 0)
+    const lying = await add('사람', '누운 사람')
+    await expect(props.getByTestId('item-rest')).toHaveCount(0)
+    await dragTo(lying, -150, 5)
+    await expect(props.getByTestId('item-rest')).toHaveText('매트 위 +10.2 cm')
+    await expect(props.getByTestId('item-size')).toHaveText(/높이 34 cm/)
+    await page.getByRole('button', { name: '실행 취소' }).click()
+    expect((await itemById(page, lying.id))!.person).toEqual({ pose: 'lie', stature: 170 })
+
+    const chair = await add('의자', 'Chair One')
+    await expect(props.getByLabel('앉는 면 높이')).toHaveValue('22.5')
+    await dragTo(chair, 120, 0)
+    const sitting = await add('사람', '앉은 사람')
+    await dragTo(sitting, 120, 10)
+    await expect(props.getByTestId('item-rest')).toHaveText('의자에 앉음 · 앉는 면 22.5 cm')
+    await expect(props.getByTestId('item-size')).toHaveText(/높이 115 cm/)
+    const seated = (await itemById(page, sitting.id))!
+    // 회전 손잡이로 반 바퀴: 앉은 자리(원점 = 엉덩이)가 움직이지 않고 계속 앉아 있음
+    const from = await page.evaluate((size) => {
+      type N = { getAbsoluteTransform(): { point(p: { x: number; y: number }): { x: number; y: number } } }
+      const stage = (window as unknown as { Konva: { stages: { findOne(s: string): N | undefined; container(): HTMLElement }[] } }).Konva.stages[0]!
+      const rect = stage.container().getBoundingClientRect()
+      const h = stage.findOne('.rotater')!.getAbsoluteTransform().point({ x: size / 2, y: size / 2 })
+      return { x: rect.left + h.x, y: rect.top + h.y }
+    }, ANCHOR_SIZE_PX)
+    const hip = await worldToClient(page, seated.x, seated.y)
+    const radius = Math.hypot(from.x - hip.x, from.y - hip.y)
+    await page.mouse.move(from.x, from.y)
+    await page.mouse.down()
+    for (let i = 1; i <= 40; i++) {
+      const a = (Math.PI * Math.min(i, 36)) / 36
+      await page.mouse.move(hip.x + radius * Math.sin(a) + (i % 2) * 0.5, hip.y - radius * Math.cos(a))
+    }
+    await page.mouse.up()
+    await nextFrames(page)
+    const turned = (await itemById(page, sitting.id))!
+    expect(Math.abs(turned.rotation - 180)).toBeLessThan(4)
+    expect(turned).toMatchObject({ x: seated.x, y: seated.y, person: { pose: 'sit', stature: 170, seat: 22.5 } })
+
+    // 의자를 옮기면 사람은 남아 다시 가부좌
+    const corner = await worldToClient(page, 143, 22) // 몸에 가리지 않은 의자 모서리
+    await dragBetween(page, corner, await worldToClient(page, 143, 110))
+    await expect.poll(async () => (await itemById(page, sitting.id))!.person).toEqual({ pose: 'sit', stature: 170 })
+  })
+
   test('배경 이미지: 깔고 투명도·맞추기(끌기 = 이미지 이동, 화면은 그대로)·빼기', async ({ page }) => {
     // 2×1 PNG
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNk+M9QzwAEjDAGACCDAv8cI7IoAAAAAElFTkSuQmCC', 'base64')
@@ -458,13 +517,13 @@ test.describe('브라우저 저장', () => {
         },
         [`layout:${id}`, version] as [string, number | null],
       )
-    await setVersion(6)
+    await setVersion(SCHEMA_VERSION + 1)
     await page.reload()
     const notice = page.getByText(/열 수 없는 배치 1개가 있어요/)
     await expect(page.getByTestId('pick-screen')).toBeVisible()
     await expect(notice).toBeVisible()
     await expect(page.getByRole('button', { name: /내 배치/ })).toHaveCount(0)
-    const keys = await setVersion(5)
+    const keys = await setVersion(SCHEMA_VERSION)
     expect(keys).toContain(`layout:${id}`)
     expect(keys.filter((k) => k.startsWith('corrupt:'))).toEqual([])
     await page.goto('/')

@@ -3,8 +3,8 @@ import { z } from 'zod'
 // ── 상수 ───────────────────────────────────────────────────────────────
 export type Pt = [number, number]
 
-/** 2: 텐트 폴대, 3: 물건 높이(2026-12-21), 4: 폴대 기울기, 5: 사람 모형(2026-12-22). 옛 버전 앱이 모르는 칸을 지운 채 다시 저장하지 않게 올렸습니다. */
-export const SCHEMA_VERSION = 5
+/** 2: 텐트 폴대, 3: 물건 높이(2026-12-21), 4: 폴대 기울기, 5: 사람 모형, 6: 의자 앉는 면 높이·사람 받침(2026-12-22). 옛 버전 앱이 모르는 칸을 지운 채 다시 저장하지 않게 올렸습니다. */
+export const SCHEMA_VERSION = 6
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
 export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC', 'PERSON'] as const
@@ -147,10 +147,17 @@ export const TentSchema = z.object({
 
 export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
 
-/** 사람 모형(소유자 요청 2026-12-22): 자세와 키(cm). 도형과 높이는 이 둘로 만듭니다(core/person). */
+/**
+ * 사람 모형(소유자 요청 2026-12-22): 자세와 키(cm). 도형과 높이는 여기서 만듭니다(core/person).
+ * lift·seat = 지금 무엇 위에 있는지. 사용자가 넣는 값이 아니라 배치가 바뀔 때마다 다시 정합니다(core/ops/people).
+ */
 export const PersonSchema = z.object({
   pose: z.enum(PERSON_POSES),
   stature: z.number().min(LIMITS.stature[0]).max(LIMITS.stature[1]),
+  /** 매트 위: 올라간 높이(매트 두께, cm) */
+  lift: LengthSchema.optional(),
+  /** 의자에 앉음: 앉는 면 높이(cm). pose가 'sit'일 때만 */
+  seat: LengthSchema.optional(),
 })
 
 export const ItemSchema = PlacedSchema.extend({
@@ -159,6 +166,8 @@ export const ItemSchema = PlacedSchema.extend({
   countsArea: z.boolean(),
   /** 높이(cm, 옆면 보기·소유자 요청 2026-12-21). 없으면 분류 기본값(CATEGORY_HEIGHTS) */
   height: LengthSchema.optional(),
+  /** 의자의 앉는 면 높이(cm, 2026-12-22). 없으면 seatHeightOf가 정함 */
+  seatHeight: LengthSchema.optional(),
   /** 사람 모형이면 자세와 키(2026-12-22). shape·height는 여기서 만든 값 */
   person: PersonSchema.optional(),
   groupId: IdSchema.optional(),
@@ -281,6 +290,14 @@ export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9
 /** 물건 높이(cm): 값이 있으면 그 값, 없으면 분류 기본값 */
 export function itemHeight(it: { category: ItemCategory; height?: number | undefined }): number {
   return it.height ?? CATEGORY_HEIGHTS[it.category]
+}
+
+/** 앉는 면 높이를 모르는 의자(cm, 소유자 승인 2026-12-22: Chair One과 같은 값) */
+export const DEFAULT_SEAT = 22.5
+
+/** 의자의 앉는 면 높이(cm): 값이 있으면 그 값, 없으면 22.5(의자가 그보다 낮으면 의자 높이) */
+export function seatHeightOf(it: { category: ItemCategory; height?: number | undefined; seatHeight?: number | undefined }): number {
+  return it.seatHeight ?? Math.min(DEFAULT_SEAT, itemHeight(it))
 }
 
 export const CATEGORY_LABELS: Record<ItemCategory, string> = {

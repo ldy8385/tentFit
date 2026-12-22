@@ -12,7 +12,8 @@ import { applyDim, type DimSubject } from '../../app/dimActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import type { EditResult } from '../../app/tentActions'
 import { outlineSize, type DimKey } from '../../core/dimEdit'
-import { LIMITS, type Layout, type Pt, type Shape } from '../../core/model'
+import { outlineBBox, transformRing } from '../../core/geom'
+import { LIMITS, type Item, type Layout, type Pt, type Shape } from '../../core/model'
 import { tentTargetBlocked, type UiState } from '../../store/ui'
 import { KeepRatioToggle } from '../../ui/common/KeepRatioToggle'
 import { checkNumber, INPUT_FONT_PX } from '../../ui/fields/numberInput'
@@ -52,8 +53,16 @@ export function placeDims(ui: Pick<UiState, 'mode' | 'measuring' | 'drawing' | '
   if (ui.mode !== 'place' || ui.measuring || ui.drawing !== null) return []
   const out: ReadonlyDim[] = [{ key: 'tent', who: '텐트', shape: layout.tent.outer, place: { x: 0, y: 0, rotation: 0 } }]
   const it = ui.selection.length === 1 ? layout.items.find((x) => x.id === ui.selection[0]) : undefined
-  if (it !== undefined) out.push({ key: `item:${it.id}`, who: '물건', shape: it.person === undefined ? it.shape : { kind: 'rect', ...outlineSize(it.shape) }, place: { x: it.x, y: it.y, rotation: it.rotation } })
+  if (it !== undefined) out.push({ key: `item:${it.id}`, who: '물건', shape: it.person === undefined ? it.shape : { kind: 'rect', ...outlineSize(it.shape) }, place: placeOf(it) })
   return out
+}
+
+/** 치수 상자의 가운데. 의자에 앉은 사람은 원점이 몸 가운데가 아니라 엉덩이라 옮깁니다(2026-12-22) */
+function placeOf(it: Item): DimPlacement {
+  if (it.person?.seat === undefined) return { x: it.x, y: it.y, rotation: it.rotation }
+  const b = outlineBBox(it.shape)
+  const [x, y] = transformRing([[(b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2]], it.x, it.y, it.rotation)[0]!
+  return { x, y, rotation: it.rotation }
 }
 
 /** 배치 모드 구간 치수 숫자(읽기 전용, 누름은 캔버스로). key = data-seg 값, who = 접근 이름 앞말(「텐트」·「물건」) */

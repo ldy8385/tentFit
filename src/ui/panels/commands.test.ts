@@ -22,6 +22,7 @@ describe('commands — app/actions 다시 내보내기만(보류 Minor #23)', ()
       'setHeight',
       'setProps',
       'setRotation',
+      'setSeat',
       'setStature',
     ])
   })

@@ -1279,6 +1279,9 @@ class BoardController {
     if (!first) return
     let text: string
     if (tr.getActiveAnchor() === 'rotater') {
+      // 의자에 앉은 사람은 앉은 자리에서 돕니다(원점 = 엉덩이). 상자 가운데로 돌리면 의자에서 미끄러져 내려옴(2026-12-22)
+      const seated = nodes.length === 1 ? this.stores.doc.getState().layout.items.find((it) => it.id === first.id() && it.person?.seat !== undefined) : undefined
+      if (seated !== undefined) first.position({ x: seated.x, y: seated.y })
       text = `${fmt(normAngle(nodes.length === 1 ? first.rotation() : tr.rotation()))}°`
     } else {
       const item = this.stores.doc.getState().layout.items.find((it) => it.id === first.id())

@@ -26,7 +26,7 @@ function mat(id: string, x = 0, y = 0, groupId?: string): Item {
 
 function base(): Layout {
   return {
-    schemaVersion: 5,
+    schemaVersion: 6,
     id: 'layout-1',
     name: '검사용 배치',
     createdAt: '2026-10-07T03:00:00.000Z',
