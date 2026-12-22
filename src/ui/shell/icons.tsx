@@ -158,6 +158,33 @@ export function ShapeTrapezoidIcon(p: IconProps) {
   )
 }
 
+/** 텐트 형태: 돔(가운데서 교차하는 폴대 둘) */
+export function TentDomeIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M2.5 19c0-8 4-13 9.5-13s9.5 5 9.5 13zM12 6c-3.5 2.5-5 7-5.5 13M12 6c3.5 2.5 5 7 5.5 13" />
+    </Svg>
+  )
+}
+
+/** 텐트 형태: 티피(가운데 기둥) */
+export function TentTipiIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 4l9.5 15h-19zM12 4v15" />
+    </Svg>
+  )
+}
+
+/** 텐트 형태: 터널(나란한 폴대 셋) */
+export function TentTunnelIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M2.5 19c.5-7 2.5-11 5-11h9c2.5 0 4.5 4 5 11zM7.5 8c-1 3-1.3 7-1.3 11M12 8v11M16.5 8c1 3 1.3 7 1.3 11" />
+    </Svg>
+  )
+}
+
 /** 모양: 육각형(업체 도면식 가로·세로·윗·아랫변, 윗·아랫변 수평) */
 export function ShapeHexagonIcon(p: IconProps) {
   return (

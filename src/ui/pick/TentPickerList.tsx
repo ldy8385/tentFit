@@ -15,7 +15,7 @@ import './pick.css'
 export { outerSizeText, sectionsOf, type PickSection } from './pickSections'
 
 export const MAKE_CARD_TITLE = '직접 만들기'
-export const MAKE_CARD_SUBTITLE = '사각·사다리꼴·정N각·원·자유 다각형'
+export const MAKE_CARD_SUBTITLE = '돔·티피·터널 또는 직접 그리기'
 export const CATALOG_LOADING_TEXT = '텐트 목록을 불러오는 중…'
 
 /** 카드 썸네일 SVG의 기본 크기(px). 실제 크기는 CSS가 칸에 맞춥니다(viewBox가 정사각형이라 가운데 정렬). */

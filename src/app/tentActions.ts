@@ -9,6 +9,7 @@ import {
   addInnerFromTemplate,
   deleteInner,
   deleteVertex,
+  dropFormPoles,
   edgeMoves,
   insertVertex,
   mirrorPartners,
@@ -23,6 +24,7 @@ import {
   setOuterTemplate,
   setTargetPolygon,
   setTargetShapeTemplate,
+  setTentForm,
   setVertex,
   swapTent,
   targetFlipped,
@@ -31,6 +33,7 @@ import {
   setTargetColor,
   type TentTarget,
 } from '../core/ops/tent'
+import { tentFromForm, type TentForm } from '../core/tentForm'
 import {
   canClosePolygon,
   centerPolygon,
@@ -709,6 +712,8 @@ export function finishDrawing(stores: Stores): EditResult {
     return afterDraw(
       stores,
       attempt(stores, (d) => {
+        // 만들기 화면에서 바닥을 다시 그리면 텐트 형태가 만든 폴대는 새 바닥과 맞지 않으므로 지웁니다
+        if (ui.tentLock === 'inners') dropFormPoles(d)
         setTargetPolygon(d, 'outer', pts, 'world')
       }),
       'outer',
@@ -753,7 +758,7 @@ export function defineFirstOuter(stores: Stores, outer: Shape, outerTemplate?: S
 
 /**
  * 만들기 화면 단계 ①의 예시 모양(설계 §1.1): 외곽 없음이면 그 예시로 첫 외곽, 아니면 외곽을 그 예시 기본값으로 바꿈(1칸).
- * 외곽을 고르고 맞춤 보기. 측정 중·외곽 잠금이면 아무것도 하지 않음.
+ * 외곽을 고르고 맞춤 보기. 텐트 형태가 만든 폴대는 지우고(바닥만 고른 것), 손으로 넣은 폴대는 남김. 측정 중·외곽 잠금이면 아무것도 하지 않음.
  */
 export function setMakerOuterShape(stores: Stores, kind: TemplateKind, tpl: ShapeTemplate = defaultOuterTemplate(kind)): void {
   const ui = stores.ui.getState()
@@ -764,8 +769,37 @@ export function setMakerOuterShape(stores: Stores, kind: TemplateKind, tpl: Shap
   }
   ui.endDrawing()
   attempt(stores, (d) => {
+    dropFormPoles(d)
     setOuterTemplate(d, tpl)
   })
   stores.ui.getState().selectTentTarget('outer')
   fitToLayout(stores)
+}
+
+/**
+ * 만들기 화면 단계 ①의 텐트 형태(소유자 요청 2026-12-22): 바닥 모양과 폴대를 한 번에 만들거나 바꿈(1칸).
+ * 고른 것을 풀어 형태의 숫자 칸이 보이게 하고 맞춤 보기. 측정 중·외곽 잠금이면 아무것도 하지 않음.
+ */
+export function setMakerForm(stores: Stores, form: TentForm): void {
+  const ui = stores.ui.getState()
+  if (!tentControlsEnabled(ui) || ui.tentLock === 'outer') return
+  ui.endDrawing()
+  if (ui.outerPending) {
+    const cur = stores.doc.getState().layout
+    stores.doc.getState().load(createLayout({ name: cur.tent.name, inners: [], ...tentFromForm(form) }, { name: cur.name, id: cur.id }))
+    ui.setOuterPending(false)
+  } else {
+    attempt(stores, (d) => {
+      setTentForm(d, form)
+    })
+  }
+  showMakerForm(stores)
+  fitToLayout(stores)
+}
+
+/** 고른 외곽·폴대를 풀어 텐트 형태의 숫자 칸으로 돌아갑니다. */
+export function showMakerForm(stores: Stores): void {
+  const ui = stores.ui.getState()
+  ui.selectTentTarget(null)
+  ui.selectPole(null)
 }

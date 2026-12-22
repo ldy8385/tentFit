@@ -19,6 +19,7 @@ import { cornerCount, radiiOf, withRadii } from '../radii'
 import { centerPolygon } from '../polygonEdit'
 import { reflect, symmetryCenter, symmetryPartners, type SymAxis } from '../symmetry'
 import { newInnerSide, shapeFromTemplate, shapesEqual } from '../templates'
+import { tentFormOf, tentFromForm, type TentForm } from '../tentForm'
 import { innersOverlap, validateTent, type Issue } from '../validate'
 import type { Zones } from '../zones'
 import { followOuterVertices, rotatePoles } from './poles'
@@ -159,6 +160,22 @@ export function setOuterTemplate(d: Layout, t: ShapeTemplate): void {
     d.tent.outerTemplate = tpl
     d.tent.outer = made
   })
+}
+
+/** 텐트 형태(돔·티피·터널, 소유자 요청 2026-12-22)의 숫자로 바닥과 폴대를 함께 바꿉니다. 이미 그 숫자 그대로면 아무것도 쓰지 않습니다. */
+export function setTentForm(d: Layout, f: TentForm): void {
+  const now = tentFormOf(d.tent)
+  const made = tentFromForm(f)
+  if (now !== null && JSON.stringify(tentFormOf(made)) === JSON.stringify(now)) return
+  d.tent.outer = made.outer
+  if (made.outerTemplate === undefined) delete d.tent.outerTemplate
+  else d.tent.outerTemplate = made.outerTemplate
+  d.tent.poles = made.poles
+}
+
+/** 텐트 형태가 만든 폴대 그대로면 지웁니다(바닥 모양만 새로 고를 때). 손으로 넣거나 고친 폴대는 남깁니다. */
+export function dropFormPoles(d: Layout): void {
+  if (tentFormOf(d.tent) !== null) delete d.tent.poles
 }
 
 /** 이너 템플릿을 바꿉니다(위치·회전 유지). 같은 값이면 아무것도 쓰지 않습니다. */

@@ -95,15 +95,18 @@ test('텐트 시트를 펼쳐도 캔버스가 176px 이상 남고, 편집 대상
   await expect(toolbar(page).getByRole('button', { name: '완료', exact: true })).toBeInViewport({ ratio: 1 })
 })
 
-test('만들기 화면 도구 버튼은 글자가 칸 안에 있고 일곱 개가 한 화면에 들어온다(정렬 검수 2026-12-22)', async ({ page }) => {
+test('만들기 화면 도구 버튼은 글자가 칸 안에 있고 열 개(텐트 형태 셋 + 바닥 모양 일곱)가 한 화면에 들어온다(정렬 검수 2026-12-22)', async ({ page }) => {
   await openPickScreen(page)
   await openTentMaker(page)
   const tools = makerTools(page).getByRole('button')
-  await expect(tools).toHaveCount(7)
-  for (let i = 0; i < 7; i++) {
+  await expect(tools).toHaveCount(10)
+  for (let i = 0; i < 10; i++) {
     const inset = await textInset(tools.nth(i))
     expect(Math.min(inset.left, inset.right), await tools.nth(i).innerText()).toBeGreaterThanOrEqual(3)
   }
-  const last = (await tools.nth(6).boundingBox())!
-  expect(last.x + last.width).toBeLessThanOrEqual(375)
+  // 두 줄 각각의 맨 끝 버튼
+  for (const i of [2, 9]) {
+    const last = (await tools.nth(i).boundingBox())!
+    expect(last.x + last.width).toBeLessThanOrEqual(375)
+  }
 })

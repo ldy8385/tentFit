@@ -3,6 +3,7 @@ import { ringBBox } from '../core/geom'
 import { createLayout, type Inner, type Item, type Pt, type Tent } from '../core/model'
 import { addItem } from '../core/ops/items'
 import { targetWorldRing } from '../core/ops/tent'
+import { DEFAULT_FORMS, tentFormOf } from '../core/tentForm'
 import { defaultInnerTemplate } from '../core/templates'
 import { loadGenericTents } from '../test/genericTents'
 import { createStores, type Stores } from './stores'
@@ -18,6 +19,7 @@ import {
   defineFirstOuter,
   finishDrawing,
   OVERLAP_DRAW_MESSAGE,
+  setMakerForm,
   setMakerOuterShape,
   setTargetEdgeLength,
   setTargetSize,
@@ -774,6 +776,64 @@ describe('만들기 화면 첫 외곽(Plan 4.1 판단 Q1·Q2)', () => {
     expect(tent().outer).toEqual({ kind: 'circle', d: 400 })
     stores.doc.getState().undo()
     expect(tent().outer).toEqual({ kind: 'rect', w: 400, h: 300 })
+  })
+
+  it('텐트 형태(2026-12-22): 외곽 없음에서 고르면 바닥과 폴대가 있는 새 배치(기록 빈), 아무것도 고르지 않음', () => {
+    stores = makerStores()
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    expect(tentFormOf(tent())).toEqual(DEFAULT_FORMS.dome)
+    expect(canUndo()).toBe(false)
+    expect(layout()).toMatchObject({ id: 'M1', name: '임시' })
+    expect(ui()).toMatchObject({ outerPending: false, tentTarget: null, poleId: null })
+  })
+
+  it('텐트 형태: 숫자를 바꾸거나 다른 형태를 고르면 바닥과 폴대를 함께 바꾸고 1칸씩 되돌림', () => {
+    stores = makerStores()
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    setMakerForm(stores, { ...DEFAULT_FORMS.dome, corners: 6 })
+    setMakerForm(stores, DEFAULT_FORMS.tunnel)
+    expect(tentFormOf(tent())).toEqual(DEFAULT_FORMS.tunnel)
+    stores.doc.getState().undo()
+    expect(tentFormOf(tent())).toEqual({ ...DEFAULT_FORMS.dome, corners: 6 })
+    stores.doc.getState().undo()
+    expect(tentFormOf(tent())).toEqual(DEFAULT_FORMS.dome)
+  })
+
+  it('텐트 형태: 팔각형(템플릿 없음)으로 바꾸면 전 템플릿이 남지 않고, 같은 숫자면 기록하지 않음', () => {
+    stores = makerStores()
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    expect(canUndo()).toBe(false)
+    setMakerForm(stores, DEFAULT_FORMS.tipi)
+    expect(tent().outerTemplate).toBeUndefined()
+    expect(canUndo()).toBe(true)
+  })
+
+  it('텐트 형태: 외곽이 잠긴 단계 ②에서는 아무것도 하지 않음', () => {
+    stores = makerStores()
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    ui().setTentLock('outer')
+    setMakerForm(stores, DEFAULT_FORMS.tunnel)
+    expect(tentFormOf(tent())).toEqual(DEFAULT_FORMS.dome)
+  })
+
+  it('바닥 모양만 고르거나 다시 그리면 형태가 만든 폴대는 없어지고, 손으로 고친 폴대는 그대로', () => {
+    stores = makerStores()
+    setMakerForm(stores, DEFAULT_FORMS.dome)
+    setMakerOuterShape(stores, 'circle')
+    expect(tent().poles).toBeUndefined()
+    stores.doc.getState().undo()
+    expect(tent().poles).toHaveLength(2)
+    startDrawingAction(stores, 'outer')
+    ui().setDrawPoints([[-200, -100], [200, -100], [200, 100], [-200, 100]])
+    expect(finishDrawing(stores)).toEqual({ ok: true })
+    expect(tent().poles).toBeUndefined()
+    stores.doc.getState().undo()
+    stores.doc.getState().commit((d) => {
+      d.tent.poles![0]!.h = 95
+    })
+    setMakerOuterShape(stores, 'circle')
+    expect(tent().poles).toHaveLength(2)
   })
 
   it('외곽 없음에서 그린 외곽: bbox 가운데가 원점, 기록 빈 새 배치', () => {

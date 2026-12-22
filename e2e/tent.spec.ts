@@ -1207,6 +1207,36 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
   })
 })
 
+test('텐트 형태(소유자 요청 2026-12-22): 돔 6각 → 되돌리기 → 캔버스에서 폴대를 누르면 편집 칸 → 터널로 바꿔 시작하면 폴대 셋이 그대로 편집기에', async ({ page }) => {
+  await openPickScreen(page)
+  await openTentMaker(page)
+  const tool = (name: string) => makerTools(page).getByRole('button', { name, exact: true })
+  const maker = tentMaker(page)
+  await tool('돔텐트').click()
+  await waitMakerReady(page)
+  await maker.getByRole('button', { name: '6각', exact: true }).click()
+  expect((await getDoc(page, MAKER_HOOK)).layout.tent.poles).toHaveLength(3)
+  await maker.getByRole('button', { name: '실행 취소' }).click()
+  await expect(maker.getByRole('button', { name: '4각', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await waitViewStable(page, MAKER_HOOK)
+  await page.mouse.click(...xy(await worldToClient(page, -55, -50, MAKER_HOOK)))
+  await expect(makerPanel(page)).toBeVisible()
+  await maker.getByRole('button', { name: '돔텐트 숫자로 고치기' }).click()
+  await expect(maker.getByRole('region', { name: '돔텐트' })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 640 })
+  // 맨 아래 [자세히 고치기]를 눌러도 편집 칸은 맨 위부터, 거기서 다른 형태를 골라도 숫자 칸은 맨 위부터 보임
+  await maker.getByRole('button', { name: '자세히 고치기' }).click()
+  await expect(maker.getByRole('button', { name: '돔텐트 숫자로 고치기' })).toBeInViewport({ ratio: 1 })
+  await maker.getByRole('group', { name: '폴대' }).scrollIntoViewIfNeeded()
+  await tool('터널텐트').click()
+  await expect(maker.getByRole('heading', { name: '터널텐트' })).toBeInViewport({ ratio: 1 })
+  await expect(tool('터널텐트')).toHaveAttribute('aria-pressed', 'true')
+  await makerNext(page)
+  await makerConfirm(page).click()
+  await waitReady(page)
+  expect((await getDoc(page)).layout.tent.poles).toHaveLength(3)
+})
+
 test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
   test('[직접 만들기] 카드 내용은 카드 가운데에 있다', async ({ page }) => {
     await openPickScreen(page)

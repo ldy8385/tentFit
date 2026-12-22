@@ -118,7 +118,7 @@ describe('TentPickerList', () => {
     const buttons = screen.getAllByRole('button')
     expect(buttons[0]!.getAttribute('data-testid')).toBe('make-tent-card')
     expect(buttons[0]!.textContent).toContain('직접 만들기')
-    expect(buttons[0]!.textContent).toContain('사각·사다리꼴·정N각·원·자유 다각형')
+    expect(buttons[0]!.textContent).toContain('돔·티피·터널 또는 직접 그리기')
     fireEvent.click(buttons[0]!)
     expect(onMake).toHaveBeenCalledTimes(1)
   })

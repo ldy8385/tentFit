@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Tent } from '../../core/model'
+import { DEFAULT_FORMS, tentFormOf } from '../../core/tentForm'
 import type { TentfitTestHook } from '../../app/testHook'
 import { installFakeMatchMedia, type FakeMedia } from '../shell/fakeMatchMedia'
 import { FakeResizeObserver } from '../shell/fakeResizeObserver'
@@ -56,12 +57,12 @@ function toStep2(): void {
 }
 
 describe('TentMaker — 단계 ① 외곽', () => {
-  it('처음에는 외곽 없음: 단계 ①, 이름 「내 텐트」, 도구 줄 예시 4종 + 자유 그리기, [다음]은 꺼짐과 사유', () => {
+  it('처음에는 외곽 없음: 단계 ①, 이름 「내 텐트」, 도구 줄 텐트 형태 3종·바닥 예시·자유 그리기, [다음]은 꺼짐과 사유', () => {
     renderMaker()
     expect(screen.getByRole('dialog', { name: '텐트 만들기' })).toBeTruthy()
     expect(step()).toBe('1')
     expect((within(maker()).getByLabelText('텐트 이름') as HTMLInputElement).value).toBe('내 텐트')
-    expect(tools().getAllByRole('button').map((b) => b.textContent)).toEqual(['사각형', '사다리꼴', '오각형(전실)', '육각형', '정N각형', '원', '자유 그리기'])
+    expect(tools().getAllByRole('button').map((b) => b.textContent)).toEqual(['돔텐트', '티피텐트', '터널텐트', '사각형', '사다리꼴', '오각형(전실)', '육각형', '정N각형', '원', '자유 그리기'])
     expect(button('다음').disabled).toBe(true)
     expect(reason().textContent).toBe(NEED_OUTER_REASON)
     expect(button('다음').getAttribute('aria-describedby')).toBe(reason().id)
@@ -106,6 +107,98 @@ describe('TentMaker — 단계 ① 외곽', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', key: 'z', ctrlKey: true, bubbles: true, cancelable: true }))
     })
     expect(doc().layout.tent.outer).toEqual({ kind: 'rect', w: 400, h: 300 })
+  })
+})
+
+describe('TentMaker — 텐트 형태(소유자 요청 2026-12-22)', () => {
+  const form = () => tentFormOf(doc().layout.tent)
+  const panel = (name: string) => within(maker()).getByRole('region', { name })
+  const type = (label: string, value: string) => {
+    const input = within(maker()).getByLabelText(label)
+    fireEvent.focus(input)
+    fireEvent.change(input, { target: { value } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+  }
+
+  it('돔텐트: 고르면 바닥·폴대가 생기고 버튼이 눌린 모양, 모서리 수를 바꾸면 폴대 수가 따라감', () => {
+    renderMaker()
+    fireEvent.click(tool('돔텐트'))
+    expect(form()).toEqual(DEFAULT_FORMS.dome)
+    expect(tool('돔텐트').getAttribute('aria-pressed')).toBe('true')
+    expect(tool('터널텐트').getAttribute('aria-pressed')).toBe('false')
+    expect(button('다음').disabled).toBe(false)
+    expect(panel('돔텐트').textContent).toContain('폴대 2개')
+    fireEvent.click(button('6각'))
+    expect(form()).toEqual({ ...DEFAULT_FORMS.dome, corners: 6 })
+    expect(panel('돔텐트').textContent).toContain('폴대 3개')
+    fireEvent.click(button('실행 취소'))
+    expect(button('4각').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('가로·세로·높이 칸으로 크기를 바꾸고, 티피는 폴대 수 안내가 없음', () => {
+    renderMaker()
+    fireEvent.click(tool('티피텐트'))
+    type('가로', '400')
+    type('높이', '250')
+    expect(form()).toEqual({ ...DEFAULT_FORMS.tipi, w: 400, h: 250 })
+    expect(panel('티피텐트').textContent).not.toContain('폴대 4개')
+    expect(within(maker()).queryByLabelText('앞뒤 경사')).toBeNull()
+  })
+
+  it('터널텐트: 폴대 수·길이·앞뒤 경사. 길이를 줄이면 경사도 들어가는 만큼으로 줄어듦', () => {
+    renderMaker()
+    fireEvent.click(tool('터널텐트'))
+    fireEvent.click(button('4개'))
+    type('앞뒤 경사', '100')
+    expect(form()).toEqual({ ...DEFAULT_FORMS.tunnel, poles: 4, slope: 100 })
+    type('길이', '120')
+    expect(form()).toEqual({ ...DEFAULT_FORMS.tunnel, poles: 4, d: 120, slope: 55 })
+  })
+
+  it('[자세히 고치기]는 외곽 편집 칸, [숫자로 고치기]로 돌아오고, 폴대를 고쳐 형태와 달라지면 편집 칸만', () => {
+    renderMaker()
+    fireEvent.click(tool('돔텐트'))
+    expect(within(maker()).queryByTestId('tent-editor')).toBeNull()
+    fireEvent.click(button('자세히 고치기'))
+    expect(ui().tentTarget).toBe('outer')
+    expect(within(maker()).getByTestId('tent-editor')).toBeTruthy()
+    fireEvent.click(button('돔텐트 숫자로 고치기'))
+    expect(panel('돔텐트')).toBeTruthy()
+    fireEvent.click(button('자세히 고치기'))
+    fireEvent.click(within(within(maker()).getByRole('list', { name: '폴대 목록' })).getAllByRole('button')[0]!)
+    expect(ui().poleId).not.toBeNull()
+    type('높이', '90')
+    expect(form()).toBeNull()
+    expect(within(maker()).getByTestId('tent-editor')).toBeTruthy()
+    expect(within(maker()).queryByRole('button', { name: '돔텐트 숫자로 고치기' })).toBeNull()
+  })
+
+  it('자세히 고치던 중 다른 형태를 고르면 그 형태의 숫자 칸', () => {
+    renderMaker()
+    fireEvent.click(tool('돔텐트'))
+    fireEvent.click(button('자세히 고치기'))
+    fireEvent.click(tool('터널텐트'))
+    expect(panel('터널텐트')).toBeTruthy()
+  })
+
+  it('단계 ②와 물건 그리기에는 텐트 형태가 없음', () => {
+    const r = renderMaker()
+    fireEvent.click(tool('돔텐트'))
+    fireEvent.click(button('다음'))
+    expect(tools().queryByRole('button', { name: '돔텐트' })).toBeNull()
+    expect(within(maker()).queryByRole('region', { name: '돔텐트' })).toBeNull()
+    r.unmount()
+    renderMaker('item')
+    expect(tools().queryByRole('button', { name: '돔텐트' })).toBeNull()
+  })
+
+  it('휴대폰 시트에도 같은 숫자 칸', () => {
+    media.set(DESKTOP_QUERY, false)
+    renderMaker()
+    fireEvent.click(tool('돔텐트'))
+    const sheet = within(screen.getByTestId('tent-maker-sheet'))
+    expect(sheet.getByRole('region', { name: '돔텐트' })).toBeTruthy()
+    expect(sheet.getByLabelText('텐트 이름')).toBeTruthy()
   })
 })
 

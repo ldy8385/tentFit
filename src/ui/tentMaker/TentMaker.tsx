@@ -31,6 +31,7 @@ import { BottomSheet } from '../sheets/BottomSheet'
 import { DrawTools } from '../tent/DrawTools'
 import { TentEditor } from '../tent/TentEditor'
 import { targetName } from '../tent/tentEditorModel'
+import { FormFields, FormReturn, useMakerForm } from './FormFields'
 import { ShapeTools } from './ShapeTools'
 import '../panels/panels.css'
 import '../shell/shell.css'
@@ -57,12 +58,12 @@ export const ITEM_NEED_SHAPE_REASON = '예시 모양을 고르거나 그려서 �
 export const DEFAULT_ITEM_NAME = '새 매트'
 
 /** 단계 ① [다음]이 꺼진 사유(외곽 없음) */
-export const NEED_OUTER_REASON = '예시 모양을 고르거나 그려서 외곽을 만드세요'
+export const NEED_OUTER_REASON = '텐트 형태나 바닥 모양을 고르거나 그려서 외곽을 만드세요'
 /** 그리는 중 주 버튼이 꺼진 사유(판단 Q5) */
 export const DRAWING_REASON = '그리기를 마치거나 취소하세요'
 /** 대상이 없을 때 패널·시트 안내(설계 §1.1) */
 export const STEP_GUIDES: Readonly<Record<1 | 2, string>> = {
-  1: '예시 모양을 고르거나 자유롭게 그려 외곽을 만드세요',
+  1: '돔·티피·터널 중에서 고르거나, 바닥 모양만 골라 외곽을 만드세요',
   2: '예시 모양을 고르거나 자유롭게 그려 이너를 더하세요(없어도 돼요)',
 }
 const STEP_TITLES: Readonly<Record<1 | 2, string>> = { 1: '외곽', 2: '이너' }
@@ -328,14 +329,7 @@ function MakerScreen(p: {
         {isDesktop && (
           <aside className="tf-maker__panel" aria-label={item ? '모양' : STEP_TITLES[step]}>
             {nameField}
-            <TentEditor
-              variant="panel"
-              context="maker"
-              title={item ? '모양' : STEP_TITLES[step]}
-              emptyText={item ? ITEM_GUIDE : STEP_GUIDES[step]}
-              outerLabel={item ? '모양' : undefined}
-              poles={!item}
-            />
+            <MakerEditor variant="panel" step={step} item={item} />
           </aside>
         )}
       </div>
@@ -345,6 +339,30 @@ function MakerScreen(p: {
         </nav>
       )}
     </div>
+  )
+}
+
+/**
+ * 이름 칸 아래(PC 패널·휴대폰 시트). 텐트 형태(돔·티피·터널) 그대로이고 고른 것이 없으면 형태의 숫자 칸,
+ * 외곽·폴대를 골랐거나 그리는 중이거나 형태와 달라졌으면 편집 칸입니다(형태 그대로면 위에 돌아가는 버튼).
+ */
+function MakerEditor(p: { variant: 'panel' | 'sheet'; step: 1 | 2; item: boolean }): JSX.Element {
+  const form = useMakerForm()
+  const editing = useUi((s) => s.tentTarget !== null || s.poleId !== null || s.polePlacing !== null || s.drawing !== null)
+  const shown = p.item || p.step === 2 ? null : form
+  if (shown !== null && !editing) return <FormFields variant={p.variant} form={shown} />
+  return (
+    <>
+      {shown !== null && <FormReturn variant={p.variant} kind={shown.kind} />}
+      <TentEditor
+        variant={p.variant}
+        context="maker"
+        title={p.item ? '모양' : STEP_TITLES[p.step]}
+        emptyText={p.item ? ITEM_GUIDE : STEP_GUIDES[p.step]}
+        outerLabel={p.item ? '모양' : undefined}
+        poles={!p.item}
+      />
+    </>
   )
 }
 
@@ -411,7 +429,7 @@ function MakerSheet(p: { step: 1 | 2; nameField: JSX.Element | null; item: boole
       testId="tent-maker-sheet"
     >
       {p.nameField}
-      <TentEditor variant="sheet" context="maker" emptyText={p.item ? ITEM_GUIDE : STEP_GUIDES[p.step]} outerLabel={p.item ? '모양' : undefined} poles={!p.item} />
+      <MakerEditor variant="sheet" step={p.step} item={p.item} />
     </BottomSheet>
   )
 }

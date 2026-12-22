@@ -274,3 +274,119 @@
 .tf-maker__drawtools {
   flex: none;
 }
+
+/* ── 텐트 형태(돔·티피·터널, 2026-12-22) ─────────────────── */
+.tf-maker__forms {
+  display: contents;
+}
+
+/* 세로 휴대폰은 한 줄에 다 못 들어가므로 텐트 형태를 윗줄로(도구가 화면 밖으로 밀려나지 않게) */
+@media (max-width: 599.98px) {
+  .tf-maker[data-layout='mobile'] .tf-maker__tools {
+    flex-wrap: wrap;
+  }
+
+  .tf-maker[data-layout='mobile'] .tf-maker__forms {
+    display: flex;
+    flex: 1 0 100%;
+    gap: 3px;
+  }
+
+  .tf-maker[data-layout='mobile'] .tf-maker__forms .tf-maker__tool {
+    flex: 1 1 0;
+    flex-direction: row;
+    gap: 6px;
+    font-size: 13px;
+  }
+
+  .tf-maker[data-layout='mobile'] .tf-maker__forms .tf-maker__tools-sep {
+    display: none;
+  }
+}
+
+.tf-maker__tool[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.tf-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tf-form[data-variant='panel'] {
+  padding: 16px;
+}
+
+.tf-form--return[data-variant='panel'] {
+  padding-bottom: 0;
+}
+
+.tf-form__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tf-form__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tf-form__title + .tf-form__note {
+  margin-top: -6px;
+}
+
+.tf-form__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tf-form__label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tf-form__options {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.tf-form__options button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-left: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.tf-form__options button:first-child {
+  border-left: 0;
+}
+
+.tf-form__options button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tf-form__options button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.tf-form__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
