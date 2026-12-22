@@ -510,6 +510,22 @@
           { "id": "d22637dc-d939-4291-a7d8-abe19edcbb52", "kind": "ridge", "a": [0, -20], "b": [0, 20], "h": 162 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/shelter-g-air",
+      "brand": "Minimal Works",
+      "model": "Shelter G Air",
+      "tent": {
+        "name": "Shelter G Air",
+        "outer": { "kind": "polygon", "points": [[0, -136.5], [110, -94], [130, 0], [110, 94], [0, 136.5], [-110, 94], [-130, 0], [-110, -94]] },
+        "inners": [],
+        "poles": [
+          { "id": "8f0b9b0e-5fb7-44c7-bed6-24a9d4c8a43a", "kind": "arch", "a": [-110, 94], "b": [110, 94], "h": 124, "lean": -111 },
+          { "id": "14f221dc-e0bd-4d16-8568-979d8b26b8f3", "kind": "arch", "a": [-110, -94], "b": [110, -94], "h": 124, "lean": 111 },
+          { "id": "ef9fed0b-b075-44c3-aebe-e81cf60df0cb", "kind": "arch", "a": [-130, 0], "b": [130, 0], "h": 110, "lean": 67 },
+          { "id": "3acebf36-0731-49d3-8736-e1e97614ebf1", "kind": "arch", "a": [-130, 0], "b": [130, 0], "h": 110, "lean": -67 }
+        ]
+      }
     }
   ]
 }
