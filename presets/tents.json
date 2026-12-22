@@ -2176,6 +2176,19 @@
           { "id": "d199e842-7380-4cc7-b30b-0f0d73407cc7", "kind": "ridge", "a": [0, 125], "b": [0, -125], "h": 235 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/superposition-solo",
+      "brand": "Minimal Works",
+      "model": "Superposition Solo",
+      "tent": {
+        "name": "Superposition Solo",
+        "outer": { "kind": "polygon", "points": [[0, -250], [140, -90], [140, 90], [0, 250], [-140, 90], [-140, -90]] },
+        "inners": [],
+        "poles": [
+          { "id": "b47c176d-d45b-4793-83cf-59dc3a0cf92c", "kind": "ridge", "a": [0, 90], "b": [0, -90], "h": 195 }
+        ]
+      }
     }
   ]
 }
