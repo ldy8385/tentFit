@@ -1027,6 +1027,20 @@
           { "id": "23e14397-b7fc-4b87-91e1-de3e52ea8904", "kind": "ridge", "a": [0, 75], "b": [0, -75], "h": 130 }
         ]
       }
+    },
+    {
+      "id": "snowline/shelter-dome-2p",
+      "brand": "Snowline",
+      "model": "Shelter Dome 2P",
+      "tent": {
+        "name": "Shelter Dome 2P",
+        "outerTemplate": { "kind": "rect", "w": 215, "h": 130 },
+        "inners": [],
+        "poles": [
+          { "id": "c06ba7f5-47ac-418f-9fea-cc0cb5ecf080", "kind": "arch", "a": [-107.5, 65], "b": [107.5, -65], "h": 110 },
+          { "id": "423447bc-e932-4a32-b866-63151537b0c7", "kind": "arch", "a": [107.5, 65], "b": [-107.5, -65], "h": 110 }
+        ]
+      }
     }
   ]
 }
