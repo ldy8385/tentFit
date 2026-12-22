@@ -21,8 +21,13 @@ describe('presets/tents.json 쓰기', () => {
     expect(text.startsWith('{\n  "$schema": "./tents.schema.json",\n')).toBe(true)
     const { presets, issues } = parseTentPresetFile(JSON.parse(text), { file: 'tents.json', requireBrand: true })
     expect(issues).toEqual([])
-    expect(presets[0]!.tent).toEqual(TENT)
-    expect(text).toContain('      "tent": {\n        "name": "랜드락",')
+    expect(presets[0]!.tent).toEqual({ ...TENT, name: 'Land Lock' })
+    expect(text).toContain('      "tent": {\n        "name": "Land Lock",')
+  })
+
+  it('텐트 이름은 새로 적은 모델명 — 다른 프리셋을 고쳐 만들어도 옛 이름이 남지 않음(목록은 텐트 이름을 보임, 2026-12-22)', () => {
+    const entry = entryFromTent({ ...TENT, name: 'Aricxi R3' }, { brand: 'Aricxi', model: 'R5' })
+    expect(entry.tent.name).toBe('R5')
   })
 
   it('id를 주면 그 id 그대로 — 프리셋 고치기는 제조사·모델을 바꿔도 같은 항목(2026-10-16)', () => {
@@ -42,7 +47,7 @@ describe('presets/tents.json 쓰기', () => {
     const entry = entryFromTent(colored, { brand: 'Snow Peak', model: 'Land Lock' })
     const { presets, issues } = parseTentPresetFile(JSON.parse(formatTentFile([entry])), { file: 'tents.json', requireBrand: true })
     expect(issues).toEqual([])
-    expect(presets[0]!.tent).toEqual(colored)
+    expect(presets[0]!.tent).toEqual({ ...colored, name: 'Land Lock' })
   })
 
   it('폴대(2026-12-21)도 적고 다시 읽으면 같음', () => {
@@ -57,7 +62,7 @@ describe('presets/tents.json 쓰기', () => {
     const entry = entryFromTent(poled, { brand: 'Snow Peak', model: 'Land Lock' })
     const { presets, issues } = parseTentPresetFile(JSON.parse(formatTentFile([entry])), { file: 'tents.json', requireBrand: true })
     expect(issues).toEqual([])
-    expect(presets[0]!.tent).toEqual(poled)
+    expect(presets[0]!.tent).toEqual({ ...poled, name: 'Land Lock' })
     expect(formatTentFile([entry])).toContain('"poles": [\n          { "id": "p1", "kind": "arch", "a": [-105, -65], "b": [105, 65], "h": 105 },\n')
   })
 
@@ -66,7 +71,7 @@ describe('presets/tents.json 쓰기', () => {
     const entry = entryFromTent(linked, { brand: 'Snow Peak', model: 'Land Lock' })
     const { presets, issues } = parseTentPresetFile(JSON.parse(formatTentFile([entry])), { file: 'tents.json', requireBrand: true })
     expect(issues).toEqual([])
-    expect(presets[0]!.tent).toEqual(linked)
+    expect(presets[0]!.tent).toEqual({ ...linked, name: 'Land Lock' })
   })
 
   it('같은 id는 바꾸고 새 id는 끝에', () => {

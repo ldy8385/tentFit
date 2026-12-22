@@ -35,7 +35,8 @@ export function entryFromTent(tent: Tent, opts: { brand: string; model: string; 
     brand: opts.brand,
     model: opts.model,
     tent: {
-      name: tent.name,
+      // 목록·배치 제목은 텐트 이름을 보이므로 새로 적은 모델명으로(다른 프리셋을 고쳐 만들면 옛 이름이 남던 문제, 2026-12-22)
+      name: opts.model,
       ...(outer.template !== undefined ? { outerTemplate: outer.template } : {}),
       ...(outer.shape !== undefined ? { outer: outer.shape } : {}),
       inners: tent.inners.map((inner) => {
