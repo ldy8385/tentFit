@@ -76,7 +76,23 @@ describe('사람을 매트 위에(소유자 요청 2026-12-22)', () => {
     expect(get(settled({ ...up, items: [up.items[1]!] }), 'lie').person).toEqual({ pose: 'lie', stature: 170 })
   })
 
-  it('테이블·깔개·기타 위는 바닥으로 봄', () => {
+  it('야전침대도 매트처럼 침대 높이만큼(소유자 요청 2026-12-22), 매트를 겹치면 높은 쪽 하나만', () => {
+    const cot = thing('cot', 'COT', 66.5, 191, 0, 0, { height: 38 })
+    for (const pose of ['lie', 'sit', 'stand'] as const) expect(get(settled(layoutOf(cot, person(pose))), pose).person?.lift).toBe(38)
+    // 무엇 위인지도 적어 속성 칸에 「야전침대 위」로 보임. 더 높은 매트가 받치면 매트 위, 내려오면 지움
+    const on = (...items: Item[]) => get(settled(layoutOf(...items)), 'lie').person
+    expect(on(cot, person('lie'))).toEqual({ pose: 'lie', stature: 170, lift: 38, cot: true })
+    expect(on(cot, mat('m', 9), person('lie'))).toEqual({ pose: 'lie', stature: 170, lift: 38, cot: true })
+    expect(on(cot, mat('m', 40), person('lie'))).toEqual({ pose: 'lie', stature: 170, lift: 40 })
+    const up = settled(layoutOf(cot, person('lie')))
+    expect(get(settled({ ...up, items: up.items.filter((it) => it.id !== 'cot') }), 'lie').person).toEqual({ pose: 'lie', stature: 170 })
+    // 같은 높이의 매트로 바뀌어도 「야전침대」가 남지 않음
+    expect(get(settled({ ...up, items: up.items.map((it) => (it.id === 'cot' ? { ...it, category: 'MAT' as const } : it)) }), 'lie').person).toEqual({ pose: 'lie', stature: 170, lift: 38 })
+    expect(settled(up)).toBe(up)
+    expect(get(settled(layoutOf(thing('cot', 'COT', 66.5, 191), person('lie'))), 'lie').person?.lift).toBe(16.5)
+  })
+
+  it('테이블·깔개·난로·기타 위는 바닥으로 봄', () => {
     for (const c of ['TABLE', 'RUG', 'ETC', 'FURNITURE'] as const) expect(get(settled(layoutOf(thing('t', c, 200, 200), person('sit'))), 'sit').person).toEqual({ pose: 'sit', stature: 170 })
   })
 })

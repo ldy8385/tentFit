@@ -597,8 +597,8 @@ describe('uniqueName — 배치·물건·텐트 이름 공용 번호 규칙(스�
 })
 
 describe('물건 높이(옆면 보기, 소유자 요청 2026-12-21)', () => {
-  it('분류별 기본 높이: 매트 9·의자 50·테이블 30·수납·가구 40·깔개 1·기타 30, 값이 있으면 그 값', () => {
-    expect(CATEGORY_HEIGHTS).toEqual({ MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30, PERSON: 170 })
+  it('분류별 기본 높이: 매트 9·야전침대 16.5·의자 50·테이블 30·수납·가구 40·난로 50·깔개 1·기타 30, 값이 있으면 그 값', () => {
+    expect(CATEGORY_HEIGHTS).toEqual({ MAT: 9, COT: 16.5, CHAIR: 50, TABLE: 30, FURNITURE: 40, STOVE: 50, RUG: 1, ETC: 30, PERSON: 170 })
     expect(itemHeight({ category: 'CHAIR' })).toBe(50)
     expect(itemHeight({ category: 'CHAIR', height: 72 })).toBe(72)
   })

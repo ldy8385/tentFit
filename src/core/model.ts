@@ -3,11 +3,12 @@ import { z } from 'zod'
 // ── 상수 ───────────────────────────────────────────────────────────────
 export type Pt = [number, number]
 
-/** 2: 텐트 폴대, 3: 물건 높이(2026-12-21), 4: 폴대 기울기, 5: 사람 모형, 6: 의자 앉는 면 높이·사람 받침(2026-12-22). 옛 버전 앱이 모르는 칸을 지운 채 다시 저장하지 않게 올렸습니다. */
-export const SCHEMA_VERSION = 6
+/** 2: 텐트 폴대, 3: 물건 높이(2026-12-21), 4: 폴대 기울기, 5: 사람 모형, 6: 의자 앉는 면 높이·사람 받침, 7: 물건 분류 야전침대·난로(2026-12-22). 옛 버전 앱이 모르는 칸을 지운 채 다시 저장하지 않게 올렸습니다. */
+export const SCHEMA_VERSION = 7
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
-export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC', 'PERSON'] as const
+/** 라이브러리 칩과 카테고리 목록의 순서. 야전침대·난로는 소유자 요청 2026-12-22 */
+export const ITEM_CATEGORIES = ['MAT', 'COT', 'CHAIR', 'TABLE', 'FURNITURE', 'STOVE', 'RUG', 'ETC', 'PERSON'] as const
 /** 사람 모형 자세(소유자 요청 2026-12-22): 누움·앉음(가부좌)·일어섬 */
 export const PERSON_POSES = ['lie', 'sit', 'stand'] as const
 
@@ -149,13 +150,15 @@ export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
 
 /**
  * 사람 모형(소유자 요청 2026-12-22): 자세와 키(cm). 도형과 높이는 여기서 만듭니다(core/person).
- * lift·seat = 지금 무엇 위에 있는지. 사용자가 넣는 값이 아니라 배치가 바뀔 때마다 다시 정합니다(core/ops/people).
+ * lift·cot·seat = 지금 무엇 위에 있는지. 사용자가 넣는 값이 아니라 배치가 바뀔 때마다 다시 정합니다(core/ops/people).
  */
 export const PersonSchema = z.object({
   pose: z.enum(PERSON_POSES),
   stature: z.number().min(LIMITS.stature[0]).max(LIMITS.stature[1]),
-  /** 매트 위: 올라간 높이(매트 두께, cm) */
+  /** 매트·야전침대 위: 올라간 높이(매트 두께·침대 높이, cm) */
   lift: LengthSchema.optional(),
+  /** lift가 매트가 아니라 야전침대일 때만 true(속성 칸 문구) */
+  cot: z.literal(true).optional(),
   /** 의자에 앉음: 앉는 면 높이(cm). pose가 'sit'일 때만 */
   seat: LengthSchema.optional(),
 })
@@ -284,8 +287,8 @@ export type ItemPreset = z.infer<typeof ItemPresetSchema>
 export type ExportFile = z.infer<typeof ExportFileSchema>
 export type TentFileEntry = z.infer<typeof TentFileEntrySchema>
 
-/** 높이가 없는 물건의 분류별 높이(cm, 소유자 결정 2026-12-21: 매트 9·의자 50·테이블 30·가구 40·기타 30, 깔개는 1로 둠. 사람은 모형이 높이를 늘 적음) */
-export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30, PERSON: 170 }
+/** 높이가 없는 물건의 분류별 높이(cm, 소유자 결정 2026-12-21: 매트 9·의자 50·테이블 30·가구 40·기타 30, 깔개는 1로 둠. 야전침대 16.5 = 헬리녹스 코트원, 난로 50은 Claude가 정함. 사람은 모형이 높이를 늘 적음) */
+export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9, COT: 16.5, CHAIR: 50, TABLE: 30, FURNITURE: 40, STOVE: 50, RUG: 1, ETC: 30, PERSON: 170 }
 
 /** 물건 높이(cm): 값이 있으면 그 값, 없으면 분류 기본값 */
 export function itemHeight(it: { category: ItemCategory; height?: number | undefined }): number {
@@ -302,13 +305,18 @@ export function seatHeightOf(it: { category: ItemCategory; height?: number | und
 
 export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   MAT: '매트',
+  COT: '야전침대',
   CHAIR: '의자',
   TABLE: '테이블',
   FURNITURE: '수납·가구',
+  STOVE: '난로',
   RUG: '깔개',
   ETC: '기타',
   PERSON: '사람',
 }
+
+/** 사람이 올라서거나 눕는 물건(그 높이만큼 올라감). 의자는 앉는 면 높이를 따로 봅니다. */
+export const BED_CATEGORIES: readonly ItemCategory[] = ['MAT', 'COT']
 
 /** 물건에 고를 수 있는 카테고리. 「사람」은 사람 모형에만 붙습니다(2026-12-22). */
 export const SHAPE_CATEGORIES: readonly ItemCategory[] = ITEM_CATEGORIES.filter((c) => c !== 'PERSON')

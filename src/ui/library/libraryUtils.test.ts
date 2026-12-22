@@ -34,6 +34,13 @@ describe('categoryFilters(라이브러리 칩)', () => {
     expect(rowMeta({ ...sit, id: 'my/1', person: { pose: 'sit', stature: 182.5 } })).toBe('내 도형 · 키 182.5cm')
   })
 
+  it('야전침대는 매트 다음, 난로는 깔개·기타 앞(소유자 요청 2026-12-22)', () => {
+    const list = [p('s', 'STOVE'), p('r', 'RUG'), p('c', 'COT'), p('b', 'CHAIR')]
+    expect(categoryFilters(list).map((c) => c.label)).toEqual(['전체', '매트', '야전침대', '의자', '난로', '깔개'])
+    expect(filterByCategory(list, 'COT').map((x) => x.id)).toEqual(['c'])
+    expect(emptyLibraryText('STOVE')).toBe('아직 등록된 난로가 없어요 · [새 도형]으로 직접 만들 수 있어요')
+  })
+
   it('프리셋이 하나도 없으면 전체·매트만', () => {
     expect(categoryFilters([]).map((c) => c.value)).toEqual(['ALL', 'MAT'])
   })

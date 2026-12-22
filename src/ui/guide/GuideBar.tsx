@@ -3,6 +3,7 @@
 import type { JSX } from 'react'
 import { endGuide, guideSteps, nextGuideStep } from '../../app/guide'
 import { useDoc, useStores, useUi } from '../../app/stores'
+import { BED_CATEGORIES } from '../../core/model'
 import type { GuideStep } from '../../store/ui'
 import './guide.css'
 
@@ -26,7 +27,7 @@ function useGuideText(step: GuideStep, variant: Variant): string {
   const libraryOpen = useUi((s) => s.mobileSheet === 'library')
   const sideOn = useUi((s) => s.sideView !== null)
   const hasPoles = useDoc((s) => (s.layout.tent.poles?.length ?? 0) > 0)
-  const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'MAT' || it.category === 'CHAIR'))
+  const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'CHAIR' || BED_CATEGORIES.includes(it.category)))
   const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
   const addText = () => {
     if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요'

@@ -27,9 +27,11 @@
             "type": "string",
             "enum": [
               "MAT",
+              "COT",
               "CHAIR",
               "TABLE",
               "FURNITURE",
+              "STOVE",
               "RUG",
               "ETC",
               "PERSON"
@@ -185,6 +187,10 @@
                 "type": "number",
                 "minimum": 1,
                 "maximum": 5000
+              },
+              "cot": {
+                "type": "boolean",
+                "const": true
               },
               "seat": {
                 "type": "number",

@@ -153,7 +153,7 @@ describe('ItemFields 이름·색·카테고리·점유 면적', () => {
     const stores = setup([item('a')], ['a'])
     const select = screen.getByLabelText('카테고리') as HTMLSelectElement
     expect(select.style.fontSize).toBe('16px')
-    expect([...select.options].map((o) => o.textContent)).toEqual(['매트', '의자', '테이블', '수납·가구', '깔개', '기타'])
+    expect([...select.options].map((o) => o.textContent)).toEqual(['매트', '야전침대', '의자', '테이블', '수납·가구', '난로', '깔개', '기타'])
     fireEvent.change(select, { target: { value: 'FURNITURE' } })
     expect(docItem(stores, 'a')?.category).toBe('FURNITURE')
   })
@@ -223,6 +223,8 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
     const stores = setup([mat, chair, sitting()], ['p'])
     expect(screen.getByTestId('item-rest').textContent).toBe('매트 위 +9 cm')
     expect(screen.getByTestId('item-size').textContent).toContain('높이 101.5 cm')
+    act(() => void stores.doc.getState().commit((d) => { Object.assign(d.items[0]!, { category: 'COT', height: 38 }) }))
+    expect(screen.getByTestId('item-rest').textContent).toBe('야전침대 위 +38 cm')
     act(() => void stores.doc.getState().commit((d) => moveItems(d, ['p'], 190, 0)))
     expect(screen.getByTestId('item-rest').textContent).toBe('의자에 앉음 · 앉는 면 22.5 cm')
     act(() => void stores.doc.getState().commit((d) => moveItems(d, ['p'], 0, 300)))
@@ -269,6 +271,6 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
 
   it('물건의 카테고리에는 「사람」이 없다', () => {
     setup([item('a')], ['a'])
-    expect([...(input('카테고리') as unknown as HTMLSelectElement).options].map((o) => o.text)).toEqual(['매트', '의자', '테이블', '수납·가구', '깔개', '기타'])
+    expect([...(input('카테고리') as unknown as HTMLSelectElement).options].map((o) => o.text)).toEqual(['매트', '야전침대', '의자', '테이블', '수납·가구', '난로', '깔개', '기타'])
   })
 })

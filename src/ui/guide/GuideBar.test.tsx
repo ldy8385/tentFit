@@ -70,6 +70,8 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     add(mat)
     expect(text()).toBe('왼쪽 목록의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
     expect(bar().textContent).toContain('3/5')
+    act(() => void stores.doc.getState().commit((d) => { d.items = [{ ...d.items[0]!, category: 'COT' }] })) // 야전침대에도 올릴 수 있음
+    expect(text()).toBe('왼쪽 목록의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
     add(lying)
     expect(text()).toBe('사람을 끌어 매트나 의자 위에 올려 보세요. 그 높이만큼 올라가요')
     pc.unmount()

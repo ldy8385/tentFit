@@ -14,10 +14,10 @@ describe('loadItemPresets', () => {
     expect(new Set(items.map((p) => p.id)).size).toBe(items.length)
   })
 
-  it('예전 예시 20개(테스트 고정 데이터)도 같은 파서로 읽고 카테고리 6개가 모두 있다', () => {
+  it('예전 예시 20개(테스트 고정 데이터)도 같은 파서로 읽고 그때 있던 카테고리 6개(야전침대·난로는 나중에 생김)가 모두 있다', () => {
     const items = itemPresetsFrom(legacyItems)
     expect(items).toHaveLength(20)
-    expect(new Set(items.map((p) => p.category))).toEqual(new Set(SHAPE_CATEGORIES))
+    expect(new Set(items.map((p) => p.category))).toEqual(new Set(SHAPE_CATEGORIES.filter((c) => c !== 'COT' && c !== 'STOVE')))
     expect(new Set(items.map((p) => p.id)).size).toBe(20)
   })
 

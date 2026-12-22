@@ -312,7 +312,7 @@ describe('마지막 배치 기억(전체 점검 2026-11-30)', () => {
 })
 
 describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 버전이 저장한 것 등은 지우지 않고 제자리에 두고 알림', () => {
-  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 7, tent: { future: true } })
+  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 8, tent: { future: true } })
   const myTent = (id: string, model: string) => ({ id, model, tent: { ...TENT, name: model } })
   const FUTURE_TENT = { id: 'my/future', model: '새 형식 텐트', tent: { name: '새 형식', outer: { kind: 'spline' }, inners: [] } }
   const FUTURE_ITEM = { id: 'my/future-item', name: '새 형식 도형', shape: { kind: 'spline' } }
@@ -359,7 +359,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
   })
 
   it('목록 전체가 더 새 버전이면 덮어쓰지 않고 저장 실패로 알린다. 배치만 든 파일 가져오기는 된다', async () => {
-    const future = { schemaVersion: 7, items: [FUTURE_TENT] }
+    const future = { schemaVersion: 8, items: [FUTURE_TENT] }
     const kv = memoryKv([['myTents', future]])
     await initStorage(kv)
     const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [], myItems: [] }
@@ -386,7 +386,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
       memoryKv([
         ['layout:n', v2('n')],
         ['layout:m', v2('m')],
-        ['myTents', { schemaVersion: 7, items: [FUTURE_TENT] }],
+        ['myTents', { schemaVersion: 8, items: [FUTURE_TENT] }],
         ['myItems', { schemaVersion: 1, items: [FUTURE_ITEM] }],
       ]),
     )

@@ -74,37 +74,37 @@ describe('MigrateError', () => {
 })
 
 describe('migrateLayout', () => {
-  it('버전 1은 버전 6으로 올린다(폴대·높이 없이 그대로)', () => {
+  it('버전 1은 버전 7로 올린다(폴대·높이 없이 그대로)', () => {
     const raw = layoutV1()
-    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 6 })
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
   })
 
-  it('버전 2(폴대 있음)는 6으로 올리고 그대로 둔다', () => {
+  it('버전 2(폴대 있음)는 7로 올리고 그대로 둔다', () => {
     const raw = { ...layoutV1(), schemaVersion: 2, tent: { ...layoutV1().tent, poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 120 }] } }
-    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 6 })
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
   })
 
-  it('버전 3(물건 높이 있음)은 6으로 올리고 그대로 둔다', () => {
+  it('버전 3(물건 높이 있음)은 7로 올리고 그대로 둔다', () => {
     const v1 = layoutV1()
     const raw = { ...v1, schemaVersion: 3, items: v1.items.map((it) => ({ ...it, height: 42 })) }
-    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 6 })
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
   })
 
-  it('버전 4(폴대 기울기 있음)는 6으로 올리고 그대로 둔다', () => {
+  it('버전 4(폴대 기울기 있음)는 7로 올리고 그대로 둔다', () => {
     const v1 = layoutV1()
     const raw = { ...v1, schemaVersion: 4, tent: { ...v1.tent, poles: [{ id: 'p', kind: 'arch', a: [-71, -150], b: [-71, 150], h: 150, lean: -25 }] } }
-    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 6 })
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
   })
 
-  it('버전 5(사람 모형 있음)는 6으로 올리고 그대로 둔다', () => {
+  it('버전 5(사람 모형 있음)는 7로 올리고 그대로 둔다', () => {
     const v1 = layoutV1()
     const raw = { ...v1, schemaVersion: 5, items: v1.items.map((it) => ({ ...it, category: 'PERSON', height: 92.5, person: { pose: 'sit', stature: 170 } })) }
-    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 6 })
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
     const tall = { ...raw, items: raw.items.map((it) => ({ ...it, person: { pose: 'sit', stature: 300 } })) }
     expect(catchMigrate(() => migrateLayout(tall)).path).toBe('items.0.person.stature')
   })
 
-  it('버전 6(의자 앉는 면 높이·사람 받침 있음)을 그대로 통과시킨다', () => {
+  it('버전 6(의자 앉는 면 높이·사람 받침 있음)은 7로 올리고 그대로 둔다', () => {
     const v1 = layoutV1()
     const [first] = v1.items
     const raw = {
@@ -116,6 +116,13 @@ describe('migrateLayout', () => {
         { ...first!, id: 'p2', category: 'PERSON', height: 32.8, person: { pose: 'lie', stature: 170, lift: 9 } },
       ],
     }
+    expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual({ ...raw, schemaVersion: 7 })
+  })
+
+  it('버전 7(야전침대·난로 분류 있음)을 그대로 통과시킨다', () => {
+    const v1 = layoutV1()
+    const [first] = v1.items
+    const raw = { ...v1, schemaVersion: 7, items: [{ ...first!, category: 'COT', height: 16.5 }, { ...first!, id: 's', category: 'STOVE', height: 58.3 }] }
     expect(migrateLayout(JSON.parse(JSON.stringify(raw)))).toEqual(raw)
   })
 
@@ -124,10 +131,10 @@ describe('migrateLayout', () => {
     expect('extra' in migrateLayout(raw)).toBe(false)
   })
 
-  it('schemaVersion 7은 MigrateError(path schemaVersion)', () => {
-    const e = catchMigrate(() => migrateLayout({ ...layoutV1(), schemaVersion: 7 }))
+  it('schemaVersion 8은 MigrateError(path schemaVersion)', () => {
+    const e = catchMigrate(() => migrateLayout({ ...layoutV1(), schemaVersion: 8 }))
     expect(e.path).toBe('schemaVersion')
-    expect(e.message).toContain('더 새로운 버전(7)')
+    expect(e.message).toContain('더 새로운 버전(8)')
   })
 
   it('schemaVersion이 없거나 숫자가 아니거나 0이면 MigrateError', () => {
@@ -169,9 +176,9 @@ describe('migrateExportFile', () => {
     myItems: [myItem],
   })
 
-  it('버전 1 파일은 안의 배치까지 버전 6으로 올린다', () => {
+  it('버전 1 파일은 안의 배치까지 버전 7로 올린다', () => {
     const f = file()
-    expect(migrateExportFile(JSON.parse(JSON.stringify(f)))).toEqual({ ...f, schemaVersion: 6, layouts: [{ ...layoutV1(), schemaVersion: 6 }] })
+    expect(migrateExportFile(JSON.parse(JSON.stringify(f)))).toEqual({ ...f, schemaVersion: 7, layouts: [{ ...layoutV1(), schemaVersion: 7 }] })
   })
 
   it('format이 다르면 path format', () => {
@@ -179,13 +186,13 @@ describe('migrateExportFile', () => {
     expect(catchMigrate(() => migrateExportFile({ layouts: [] })).path).toBe('format')
   })
 
-  it('파일 버전 7은 MigrateError', () => {
-    expect(catchMigrate(() => migrateExportFile({ ...file(), schemaVersion: 7 })).path).toBe('schemaVersion')
+  it('파일 버전 8은 MigrateError', () => {
+    expect(catchMigrate(() => migrateExportFile({ ...file(), schemaVersion: 8 })).path).toBe('schemaVersion')
   })
 
   it('안의 배치 버전·필드 오류는 layouts.N 경로', () => {
     const v2 = file()
-    v2.layouts = [{ ...layoutV1(), schemaVersion: 7 }]
+    v2.layouts = [{ ...layoutV1(), schemaVersion: 8 }]
     expect(catchMigrate(() => migrateExportFile(v2)).path).toBe('layouts.0.schemaVersion')
 
     const badColor = JSON.parse(JSON.stringify(file())) as { layouts: Array<{ items: Array<{ color: string }> }> }
@@ -213,8 +220,8 @@ describe('readMyTents / readMyItems', () => {
   })
 
   it('더 새 버전은 NewerVersionError, 목록이 아니면 MigrateError', () => {
-    expect(catchMigrate(() => readMyTents({ schemaVersion: 7, items: [] }))).toBeInstanceOf(NewerVersionError)
-    expect(catchMigrate(() => migrateLayout({ ...layoutV1(), schemaVersion: 7 }))).toBeInstanceOf(NewerVersionError)
+    expect(catchMigrate(() => readMyTents({ schemaVersion: 8, items: [] }))).toBeInstanceOf(NewerVersionError)
+    expect(catchMigrate(() => migrateLayout({ ...layoutV1(), schemaVersion: 8 }))).toBeInstanceOf(NewerVersionError)
     expect(catchMigrate(() => readMyItems({ schemaVersion: 1, items: 'x' })).path).toBe('items')
     const nothing = catchMigrate(() => readMyItems(null))
     expect(nothing.path).toBe('')

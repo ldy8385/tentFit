@@ -41,7 +41,7 @@ describe('사용법(소유자 요청 2026-12-22)', () => {
       '저장과 백업',
     ])
     expect(d.getByText(/\[파일\] 메뉴/)).toBeTruthy()
-    expect(d.getByText(/매트 두께만큼 올라가고.*의자에 앉은 모습/)).toBeTruthy()
+    expect(d.getByText(/매트나 야전침대 위에 놓으면 그 높이만큼 올라가고.*의자에 앉은 모습/)).toBeTruthy()
   })
 
   it('휴대폰은 메뉴 자리를 ☰로 말함', () => {
