@@ -11,7 +11,11 @@
         "inners": [
           { "id": "0d09528c-1413-4a2d-9d80-fe550a88e124", "name": "이너", "x": -32.9, "y": 0.2, "rotation": 0, "template": { "kind": "rect", "w": 90, "h": 220 } }
         ],
-        "color": "pink"
+        "color": "pink",
+        "poles": [
+          { "id": "91e9d44f-cab2-4828-a34c-e0f94c3be2cf", "kind": "arch", "a": [17.6, -115], "b": [-82.4, 115], "h": 105 },
+          { "id": "25bb6d4b-288c-4cc1-aef7-40de549abe1d", "kind": "arch", "a": [-82.4, -115], "b": [17.6, 115], "h": 105 }
+        ]
       }
     },
     {
@@ -31,7 +35,12 @@
             "template": { "kind": "trapezoid", "front": 243, "back": 123, "depth": 103, "offset": 0 }
           }
         ],
-        "color": "sky"
+        "color": "sky",
+        "poles": [
+          { "id": "e7fdb00f-5480-433f-9436-b9d0337e09bb", "kind": "arch", "a": [65, -112.5], "b": [-65, 112.5], "h": 145 },
+          { "id": "8f8a9c30-4c3e-4684-913d-cdcfadd284f4", "kind": "arch", "a": [-65, -112.5], "b": [65, 112.5], "h": 145 },
+          { "id": "e95bc1cc-4b23-4f7c-aaae-31b2d039cd69", "kind": "arch", "a": [130, 0], "b": [-130, 0], "h": 145 }
+        ]
       }
     },
     {
@@ -44,7 +53,12 @@
         "inners": [
           { "id": "328af745-0c07-45fe-b303-a8bd22001c2e", "name": "이너", "x": 0, "y": 0, "rotation": 90, "template": { "kind": "rect", "w": 220, "h": 130 } }
         ],
-        "color": "brown"
+        "color": "brown",
+        "poles": [
+          { "id": "f2270fad-f9ff-4f48-b19e-912812c5cc2c", "kind": "arch", "a": [70, -115], "b": [-70, 115], "h": 110 },
+          { "id": "ae81c671-9234-4a9c-9944-162fb301e260", "kind": "arch", "a": [-70, -115], "b": [70, 115], "h": 110 },
+          { "id": "6e545f25-1891-4c3f-9730-60190f866e2d", "kind": "ridge", "a": [-70, 0], "b": [70, 0], "h": 110 }
+        ]
       }
     },
     {
@@ -55,7 +69,11 @@
         "name": "Lito/Lito D",
         "outerTemplate": { "kind": "rect", "w": 220, "h": 100 },
         "inners": [],
-        "color": "gray"
+        "color": "gray",
+        "poles": [
+          { "id": "29a96b36-a435-4002-9c74-6768dab7cdf0", "kind": "arch", "a": [110, -50], "b": [-110, 50], "h": 100 },
+          { "id": "2cedeab5-5b0d-4428-963f-9a40681ff0d3", "kind": "arch", "a": [-110, -50], "b": [110, 50], "h": 100 }
+        ]
       }
     },
     {
@@ -68,7 +86,11 @@
         "inners": [
           { "id": "b0748cf2-92dc-4acf-8b7c-67a3c8a25014", "name": "이너", "x": -26.9, "y": 0, "rotation": 0, "template": { "kind": "rect", "w": 220, "h": 90 } }
         ],
-        "color": "sky"
+        "color": "sky",
+        "poles": [
+          { "id": "962e266d-3743-4cb1-ac09-dbca7e392305", "kind": "arch", "a": [92.5, -50], "b": [-147.5, 50], "h": 112 },
+          { "id": "5eb4adc0-f280-4473-b32d-2855531f1b53", "kind": "arch", "a": [-147.5, -50], "b": [92.5, 50], "h": 112 }
+        ]
       }
     },
     {
@@ -89,7 +111,11 @@
             "color": "brown"
           }
         ],
-        "color": "gray"
+        "color": "gray",
+        "poles": [
+          { "id": "b2a7776b-20b7-4329-b91d-87da1a2d453b", "kind": "arch", "a": [-61.6, -117.5], "b": [-61.6, 117.5], "h": 145 },
+          { "id": "9b3fcb4b-dd68-4f87-a122-277b4efcd0e5", "kind": "arch", "a": [38.4, 117.5], "b": [38.4, -117.5], "h": 145 }
+        ]
       }
     },
     {
@@ -100,7 +126,15 @@
         "name": "320 Shelter",
         "outerTemplate": { "kind": "rect", "w": 320, "h": 320 },
         "inners": [],
-        "color": "brown"
+        "color": "brown",
+        "poles": [
+          { "id": "13541a58-7eca-4828-8d78-42d8877b56a3", "kind": "arch", "a": [-160, -160], "b": [160, 160], "h": 227 },
+          { "id": "45aa46cb-70ed-40da-9d9d-c9af1ec83382", "kind": "arch", "a": [160, -160], "b": [-160, 160], "h": 227 },
+          { "id": "d7b3fe68-e10f-428e-b6d7-d9f2732bc34a", "kind": "post", "at": [-160, -160], "h": 139 },
+          { "id": "4e47c77b-1648-4d4e-ac55-79e0382b5c9d", "kind": "post", "at": [160, -160], "h": 139 },
+          { "id": "933faf20-753b-4052-b5b1-b0b71e34d97f", "kind": "post", "at": [160, 160], "h": 139 },
+          { "id": "1556d729-35d7-472f-b3f7-b73b46f5ae52", "kind": "post", "at": [-160, 160], "h": 139 }
+        ]
       }
     },
     {
@@ -111,7 +145,15 @@
         "name": "240 Shelter",
         "outerTemplate": { "kind": "rect", "w": 240, "h": 240 },
         "inners": [],
-        "color": "brown"
+        "color": "brown",
+        "poles": [
+          { "id": "377a1acb-b33a-44c4-9587-9638d05bc743", "kind": "arch", "a": [-120, -120], "b": [120, 120], "h": 175 },
+          { "id": "a06332ec-5ee1-4feb-a776-a2bd2a1718ec", "kind": "arch", "a": [120, -120], "b": [-120, 120], "h": 175 },
+          { "id": "fcb38b65-382f-4797-83d7-4de099154f6f", "kind": "post", "at": [-120, -120], "h": 110 },
+          { "id": "02ff9be7-14cd-4d07-9043-04c153c291d1", "kind": "post", "at": [120, -120], "h": 110 },
+          { "id": "0bc63af4-6f11-4f37-8606-736a1e5aee8c", "kind": "post", "at": [120, 120], "h": 110 },
+          { "id": "cc635931-c513-4500-aa96-ec8fb9004e2e", "kind": "post", "at": [-120, 120], "h": 110 }
+        ]
       }
     },
     {
@@ -131,6 +173,11 @@
             "template": { "kind": "rect", "w": 95, "h": 210 },
             "color": "brown"
           }
+        ],
+        "poles": [
+          { "id": "f8f171b2-512e-4c97-887e-af646e3be448", "kind": "arch", "a": [55, -112.5], "b": [-55, 112.5], "h": 117 },
+          { "id": "2ed49468-bc0e-4c0f-9961-22fe38b5b529", "kind": "arch", "a": [-55, -112.5], "b": [55, 112.5], "h": 117 },
+          { "id": "2293bbc8-6277-444c-8c75-613e5453eca8", "kind": "ridge", "a": [-47, 0.5], "b": [47, 0.5], "h": 117 }
         ]
       }
     },
@@ -151,6 +198,11 @@
             "template": { "kind": "rect", "w": 125, "h": 218 },
             "color": "brown"
           }
+        ],
+        "poles": [
+          { "id": "d7574b92-525d-4da8-937c-2a02e033d821", "kind": "arch", "a": [66, -119], "b": [-66, 119], "h": 118 },
+          { "id": "09fccf31-5858-4f23-b04d-a78b7a61bf80", "kind": "arch", "a": [-66, -119], "b": [66, 119], "h": 118 },
+          { "id": "a09f9c95-85ec-4165-ab91-d2122af9e12e", "kind": "ridge", "a": [-63, 1], "b": [62, 1], "h": 118 }
         ]
       }
     },
@@ -171,6 +223,11 @@
             "template": { "kind": "rect", "w": 142, "h": 225 },
             "color": "brown"
           }
+        ],
+        "poles": [
+          { "id": "9885339c-0d42-4aee-940c-e98f6a8188ef", "kind": "arch", "a": [77.5, -120], "b": [-77.5, 120], "h": 128 },
+          { "id": "f25e4452-62d5-4270-95e4-a49ccf2e51e5", "kind": "arch", "a": [-77.5, -120], "b": [77.5, 120], "h": 128 },
+          { "id": "f1066d50-605c-4e32-a69e-01a28e93f1c2", "kind": "ridge", "a": [-72.5, 0], "b": [72.5, 0], "h": 128 }
         ]
       }
     },
@@ -180,8 +237,12 @@
       "model": "Optima Dome 1.5(pro)",
       "tent": {
         "name": "Optima Dome 1.5(pro)",
-        "outerTemplate": { "kind": "rect", "w": 110, "h": 220 },
-        "inners": []
+        "outerTemplate": { "kind": "rect", "w": 220, "h": 110 },
+        "inners": [],
+        "poles": [
+          { "id": "7ce20435-f3f2-46f9-abb1-58a04ca6d436", "kind": "arch", "a": [110, -55], "b": [-110, 55], "h": 105 },
+          { "id": "ed6f8c32-0d77-43a7-9f9e-35726514a7b4", "kind": "arch", "a": [-110, -55], "b": [110, 55], "h": 105 }
+        ]
       }
     },
     {
@@ -192,7 +253,13 @@
         "name": "Bunker Dome",
         "outer": { "kind": "polygon", "points": [[-63.1, 152.2], [-142.1, 73.2], [-142.1, -68.8], [-63.1, -147.8], [78.9, -147.8], [157.9, -68.8], [157.9, 73.2], [78.9, 152.2]] },
         "inners": [],
-        "color": "gray"
+        "color": "gray",
+        "poles": [
+          { "id": "926a3232-068a-4cfe-9e02-444f9cf37073", "kind": "arch", "a": [-142.1, -68.8], "b": [157.9, -68.8], "h": 150 },
+          { "id": "ba42a45e-35f4-4bd5-b648-7bba5812e9a2", "kind": "arch", "a": [-142.1, 73.2], "b": [157.9, 73.2], "h": 150 },
+          { "id": "1ac4ed7d-cbf3-4050-be1b-d4181f523cec", "kind": "arch", "a": [-63.1, -147.8], "b": [-63.1, 152.2], "h": 150 },
+          { "id": "1e0bc238-3cb1-427f-ab16-8b71397e404c", "kind": "arch", "a": [78.9, -147.8], "b": [78.9, 152.2], "h": 150 }
+        ]
       }
     },
     {
@@ -212,7 +279,11 @@
             "rotation": 0
           }
         ],
-        "color": "teal"
+        "color": "teal",
+        "poles": [
+          { "id": "60ddd021-0f74-4f14-bb3c-d7a7b1162371", "kind": "arch", "a": [112.5, -72.5], "b": [-112.5, 72.5], "h": 115 },
+          { "id": "36a4a614-06f6-4340-ac65-5271bac39f37", "kind": "arch", "a": [-112.5, -72.5], "b": [112.5, 72.5], "h": 115 }
+        ]
       }
     },
     {
@@ -232,7 +303,11 @@
             "rotation": 0
           }
         ],
-        "color": "teal"
+        "color": "teal",
+        "poles": [
+          { "id": "f5b675df-8ace-4327-94f4-91dc4121de74", "kind": "arch", "a": [110, -100], "b": [-110, 100], "h": 117 },
+          { "id": "35e9ae81-af0c-4cd1-9910-0ee540dce6eb", "kind": "arch", "a": [-110, -100], "b": [110, 100], "h": 117 }
+        ]
       }
     },
     {
@@ -252,7 +327,11 @@
             "rotation": 0
           }
         ],
-        "color": "teal"
+        "color": "teal",
+        "poles": [
+          { "id": "31a42362-dec8-4bd4-80f6-1ad57afa39c0", "kind": "post", "at": [48, 32.5], "h": 119 },
+          { "id": "30b7932e-2222-4f70-9551-61089df10d3c", "kind": "post", "at": [-52, -32.5], "h": 119 }
+        ]
       }
     },
     {
@@ -272,7 +351,11 @@
             "rotation": 0
           }
         ],
-        "color": "teal"
+        "color": "teal",
+        "poles": [
+          { "id": "510d8654-b685-457f-be9e-66de135e8118", "kind": "post", "at": [63, 54.5], "h": 122 },
+          { "id": "d70c4057-7713-494c-a974-c3e37c1ec9bd", "kind": "post", "at": [-62, -55.5], "h": 122 }
+        ]
       }
     },
     {
@@ -291,6 +374,10 @@
             "y": -10.2,
             "rotation": 90
           }
+        ],
+        "poles": [
+          { "id": "c7016af2-ebe4-4629-b774-199537503f57", "kind": "arch", "a": [-87.5, -80], "b": [132.5, 50], "h": 116 },
+          { "id": "948ada87-e9ee-4cd1-9e48-4c5f5926ccdf", "kind": "arch", "a": [132.5, -70], "b": [-87.5, 60], "h": 116 }
         ]
       }
     },
@@ -302,7 +389,11 @@
         "name": "Mighty Dome 2",
         "outerTemplate": { "kind": "rect", "w": 210, "h": 130 },
         "inners": [],
-        "color": "#ffd500"
+        "color": "#ffd500",
+        "poles": [
+          { "id": "739e7baf-bc0f-4290-8749-cb95af2d9d74", "kind": "arch", "a": [105, -65], "b": [-105, 65], "h": 105 },
+          { "id": "8d1b2854-87de-497b-b966-14feda5fc129", "kind": "arch", "a": [-105, -65], "b": [105, 65], "h": 105 }
+        ]
       }
     },
     {
@@ -313,7 +404,11 @@
         "name": "Mighty Dome 1",
         "outerTemplate": { "kind": "rect", "w": 210, "h": 90 },
         "inners": [],
-        "color": "#ffd500"
+        "color": "#ffd500",
+        "poles": [
+          { "id": "18e776f8-20f5-419d-bc02-89f2b655f9e0", "kind": "arch", "a": [105, -45], "b": [-105, 45], "h": 105 },
+          { "id": "dd5ffaa2-1a53-4364-9817-50d181201eee", "kind": "arch", "a": [-105, -45], "b": [105, 45], "h": 105 }
+        ]
       }
     },
     {
@@ -324,7 +419,11 @@
         "name": "UL Dome 2",
         "outerTemplate": { "kind": "rect", "w": 210, "h": 130 },
         "inners": [],
-        "color": "#ffd500"
+        "color": "#ffd500",
+        "poles": [
+          { "id": "0e145b31-b71c-423c-83a9-90b21e073b01", "kind": "arch", "a": [105, -65], "b": [-105, 65], "h": 95 },
+          { "id": "d5f2ca67-75a8-45d4-99bf-48c4ba6602b1", "kind": "arch", "a": [-105, -65], "b": [105, 65], "h": 95 }
+        ]
       }
     },
     {
@@ -335,7 +434,37 @@
         "name": "UL Dome 1",
         "outerTemplate": { "kind": "rect", "w": 210, "h": 90 },
         "inners": [],
-        "color": "#ffd500"
+        "color": "#ffd500",
+        "poles": [
+          { "id": "6510d26c-40e4-4077-8583-f19296ee7f9d", "kind": "arch", "a": [105, -45], "b": [-105, 45], "h": 95 },
+          { "id": "5b4953aa-c260-49b8-ad8e-3fd8ee220156", "kind": "arch", "a": [-105, -45], "b": [105, 45], "h": 95 }
+        ]
+      }
+    },
+    {
+      "id": "aricxi/r3",
+      "brand": "Aricxi",
+      "model": "R3",
+      "tent": {
+        "name": "R3",
+        "outerTemplate": { "kind": "ngon", "n": 8, "sizeBy": "diameter", "size": 392 },
+        "inners": [],
+        "poles": [
+          { "id": "4b2ee41e-09a3-4715-8317-cfe93acc39a1", "kind": "post", "at": [-1.1, -1.1], "h": 180 }
+        ]
+      }
+    },
+    {
+      "id": "aricxi/r5",
+      "brand": "Aricxi",
+      "model": "R5",
+      "tent": {
+        "name": "R5",
+        "outerTemplate": { "kind": "ngon", "n": 8, "sizeBy": "diameter", "size": 457.3 },
+        "inners": [],
+        "poles": [
+          { "id": "4b2ee41e-09a3-4715-8317-cfe93acc39a1", "kind": "post", "at": [-1.1, -1.1], "h": 210 }
+        ]
       }
     }
   ]
