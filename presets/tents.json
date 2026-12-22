@@ -1133,6 +1133,20 @@
           { "id": "38c940e2-d4cb-4758-8632-577c8b4412de", "kind": "ridge", "a": [-25, 0], "b": [25, 0], "h": 180 }
         ]
       }
+    },
+    {
+      "id": "snowline/vista-living-shelter",
+      "brand": "Snowline",
+      "model": "Vista Living Shelter",
+      "tent": {
+        "name": "Vista Living Shelter",
+        "outer": { "kind": "polygon", "points": [[130, -155], [220, -135], [220, 135], [130, 155], [-130, 155], [-220, 135], [-220, -135], [-130, -155]] },
+        "inners": [],
+        "poles": [
+          { "id": "4e87f065-6421-4b33-8d99-b0633df08f86", "kind": "arch", "a": [-130, 155], "b": [-130, -155], "h": 210, "lean": 41 },
+          { "id": "92520511-331f-4d8f-921d-d979fec16147", "kind": "arch", "a": [130, 155], "b": [130, -155], "h": 210, "lean": -41 }
+        ]
+      }
     }
   ]
 }
