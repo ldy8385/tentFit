@@ -965,6 +965,30 @@
           { "id": "8f2ebdd3-0362-49c4-ba5f-cdf084d6132a", "kind": "ridge", "a": [-61, 0], "b": [61, 0], "h": 98 }
         ]
       }
+    },
+    {
+      "id": "kovea/core-light-1-5",
+      "brand": "Kovea",
+      "model": "Core Light 1.5",
+      "tent": {
+        "name": "Core Light 1.5",
+        "outer": { "kind": "polygon", "points": [[56, -110], [112.5, 0], [56, 110], [-56, 110], [-112.5, 0], [-56, -110]] },
+        "inners": [
+          {
+            "id": "81f9fca7-bc69-41ec-b35a-d8c7a0b982ec",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 100, "h": 210 },
+            "gap": 9
+          }
+        ],
+        "poles": [
+          { "id": "986dab53-1fd9-4e8f-af78-b4eabec1f8ef", "kind": "arch", "a": [0, 95], "b": [0, -95], "h": 110 },
+          { "id": "b156fd84-4332-4bd6-a08c-57d1ac13c4be", "kind": "ridge", "a": [-42, 0], "b": [42, 0], "h": 104 }
+        ]
+      }
     }
   ]
 }
