@@ -50,7 +50,7 @@ import { DimOverlay } from './DimOverlay'
 import { DrawLayer } from './DrawLayer'
 import { itemsInRect, rectFromCorners } from './marquee'
 import { GridShape, ItemShape, TentContent, WarningMarks } from './nodes'
-import { HeightBands, HeightProbeMark, PoleMarks, type HeightProbe } from './PoleLayer'
+import { HeightBands, HeightProbeMark, PoleMarks, PostMarks, type HeightProbe } from './PoleLayer'
 import { classifyPolePress, poleDragFor, poleDragPoint, type PoleDrag, type PolePress } from './poleGesture'
 import { InnerLinkMarks, type LinkPreview } from './InnerLinkLayer'
 import { classifyLinkPress, linkDragFor, linkDragPoint, type LinkDrag, type LinkPress } from './linkGesture'
@@ -1783,6 +1783,7 @@ export function Board(): JSX.Element {
         </Layer>
         <Layer listening={false}>
           <WarningMarks items={scene.items} inners={scene.inners} zoom={zoom} hidden={activeIds} />
+          {mode === 'place' && <PostMarks />}
           <SnapGuides overlay={overlay} />
           <MeasureMarks />
           {/* 텐트 편집 핸들·선택 테두리·끌기 미리보기(경고 표시 위). 입력은 받지 않습니다.

@@ -2,6 +2,7 @@
 // 높이 띠: 높이 보기를 켜면 40cm 이상(누울 수 있는 곳)·90cm 이상(앉을 수 있는 곳)을 옅은·진한 초록으로 바닥에 깝니다.
 // 띠와 실시간 높이는 이너 바닥이면 이너 높이로 봅니다(2026-12-21, core/innerHeight).
 // 폴대: 위에서 본 모습(가로지르는 폴대·릿지폴 = 선, 꽂는 폴대 = 점)과 높이 숫자. 텐트 모드에서 고른 폴대는 끌 수 있는 손잡이를 보입니다.
+// 배치 모드에서는 꽂는 폴대 자리(PostMarks)만 늘 보이고, 나머지 폴대는 높이 보기를 켰을 때 보입니다.
 // 가로지르는 폴대의 가운데 손잡이를 옆으로 끌면 기울고, 위에서 본 선이 휩니다(2026-12-22).
 import type { JSX } from 'react'
 import { Circle, Group, Label as KonvaLabel, Line, Tag, Text } from 'react-konva'
@@ -90,6 +91,19 @@ function withPreview(pole: Pole, preview: PoleOverlay['polePreview']): Pole {
   return { ...pole, [preview.end]: preview.at }
 }
 
+/** 꽂는 폴대 = 위에서 본 점 하나(화면 크기 고정) */
+function PostDot(props: { name: string; at: Pt; zoom: number; color: string }): JSX.Element {
+  const k = 1 / props.zoom
+  return <Circle name={props.name} x={props.at[0]} y={props.at[1]} radius={6 * k} fill={props.color} stroke={THEME['canvas-bg']} strokeWidth={2 * k} listening={false} />
+}
+
+/** 배치 화면의 꽂는 폴대 자리(소유자 요청 2026-12-22): 높이 보기와 상관없이 늘, 물건에 가리지 않게 물건 위에 그립니다 */
+export function PostMarks(): JSX.Element {
+  const poles = useDoc((s) => s.layout.tent.poles)
+  const zoom = useUi((s) => s.view.zoom)
+  return <>{(poles ?? []).map((p) => (p.kind === 'post' ? <PostDot key={p.id} name="post-mark" at={p.at} zoom={zoom} color={POLE_COLOR} /> : null))}</>
+}
+
 function OnePole(props: { pole: Pole; poles: readonly Pole[]; zoom: number; selected: boolean; handles: boolean }): JSX.Element {
   const { pole, zoom, selected } = props
   const color = selected ? THEME['select'] : POLE_COLOR
@@ -98,7 +112,7 @@ function OnePole(props: { pole: Pole; poles: readonly Pole[]; zoom: number; sele
   if (pole.kind === 'post') {
     return (
       <>
-        <Circle name="pole" x={pole.at[0]} y={pole.at[1]} radius={px(6)} fill={color} stroke={THEME['canvas-bg']} strokeWidth={px(2)} listening={false} />
+        <PostDot name="pole" at={pole.at} zoom={zoom} color={color} />
         {props.handles && <Circle name="pole-handle" x={pole.at[0]} y={pole.at[1]} radius={px(9)} stroke={THEME['select']} strokeWidth={px(2)} listening={false} />}
         <Label text={label} at={pole.at} zoom={zoom} color={color} dy={-16} />
       </>

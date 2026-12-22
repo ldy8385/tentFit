@@ -4,7 +4,7 @@
 import { outlineSize } from '../core/dimEdit'
 import { levelRegionTent, type TentHeights } from '../core/innerHeight'
 import { area, intersect, outerRing, region, regionRings, ringBBox, subtract, unionAll, worldRing, type Region } from '../core/geom'
-import { EPS_AREA, itemHeight, round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
+import { EPS_AREA, itemHeight, round1, type Item, type Layout, type Pole, type Pt, type Shape } from '../core/model'
 import { personDetail, worldParts, type PersonFace } from '../core/person'
 import { drawGridOrigin } from '../core/polygonEdit'
 import { GRID_STEP, validGridStep } from '../core/snap'
@@ -181,6 +181,18 @@ function labelFits(text: string, at: Pt, box: BBox, zoom: number): boolean {
   return at[0] - halfW >= box.minX && at[0] + halfW <= box.maxX && at[1] - halfH >= box.minY && at[1] + halfH <= box.maxY
 }
 
+/** 꽂는 폴대 점(PoleLayer, 반지름 6px + 테두리)이 차지하는 반지름(화면 px) */
+const POST_DOT_PX = 8
+
+/** 바닥·이너 이름표 자리: 꽂는 폴대 점과 겹치면 그 점 바로 아래로 비켜납니다(소유자 요청 2026-12-22) */
+function clearOfPosts(text: string, at: Pt, poles: readonly Pole[], zoom: number): Pt {
+  if (zoom <= 0) return at
+  const halfW = ([...text].length * LABEL_CHAR_PX) / 2 + POST_DOT_PX
+  const halfH = LABEL_BOX_H_PX / 2 + POST_DOT_PX
+  const hit = poles.find((p) => p.kind === 'post' && Math.abs(p.at[0] - at[0]) * zoom < halfW && Math.abs(p.at[1] - at[1]) * zoom < halfH)
+  return hit?.kind === 'post' ? [at[0], hit.at[1] + (halfH + 2) / zoom] : at
+}
+
 function ringsBBox(rings: Pt[][]): BBox {
   return ringBBox(rings.flat())
 }
@@ -280,6 +292,7 @@ export function buildScene(input: SceneInput): Scene {
   }
 
   const escapes = new Set(stats.innerEscapes)
+  const poles = layout.tent.poles ?? []
   const inners: InnerNode[] = layout.tent.inners.map((inner) => {
     const zone = zones.inners.find((z) => z.innerId === inner.id)
     let at: Pt
@@ -292,6 +305,7 @@ export function buildScene(input: SceneInput): Scene {
       box = ringBBox(worldRing(inner))
       at = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]
     }
+    at = clearOfPosts(inner.name, at, poles, zoom)
     return {
       id: inner.id,
       name: inner.name,
@@ -308,10 +322,11 @@ export function buildScene(input: SceneInput): Scene {
   const pieces: PieceNode[] = zones.pieces.map((p) => {
     const rings = regionRings(p.region)
     const text = pieceLabel(p.name, p.area)
+    const at = clearOfPosts(text, p.label, poles, zoom)
     return {
       key: p.key,
       rings,
-      label: { text, x: p.label[0], y: p.label[1], visible: labelFits(text, p.label, ringsBBox(rings), zoom) },
+      label: { text, x: at[0], y: at[1], visible: labelFits(text, at, ringsBBox(rings), zoom) },
     }
   })
 

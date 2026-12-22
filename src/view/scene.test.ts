@@ -272,6 +272,23 @@ describe('buildScene — 물건', () => {
     expect(totalArea(parts.get('box')!)).toBeGreaterThan(50)
   })
 
+  it('꽂는 폴대 점과 겹치는 바닥·이너 이름표는 점 아래로 비켜남(소유자 요청 2026-12-22): 안 겹치면 제자리', () => {
+    const at = (post: Pt | null, zoom: number, inners: Tent['inners'] = []) => {
+      const tent: Tent = { name: 't', outer: { kind: 'rect', w: 320, h: 320 }, inners, ...(post === null ? {} : { poles: [{ id: 'p', kind: 'post' as const, at: post, h: 200 }] }) }
+      const scene = buildScene(input(layoutWith(tent, []), { view: { zoom, panX: 0, panY: 0 } }))
+      return (inners.length > 0 ? scene.inners[0]! : scene.pieces[0]!).label
+    }
+    const plain = at(null, 2)
+    expect([plain.x, plain.y]).toEqual([0, 0])
+    expect(at([0, 0], 2)).toMatchObject({ x: 0, y: 9, visible: true }) // 화면 18px 아래
+    expect(at([20, 3], 2)).toMatchObject({ x: 0, y: 12 }) // 글자 옆쪽과 겹쳐도
+    expect(at([0, 0], 1)).toMatchObject({ x: 0, y: 18 })
+    expect(at([0, 60], 2)).toMatchObject({ x: 0, y: 0 })
+    expect(at([-160, -160], 2)).toMatchObject({ x: 0, y: 0 })
+    const inner = { id: 'in', name: '이너', shape: { kind: 'rect' as const, w: 200, h: 200 }, x: 0, y: 0, rotation: 0 }
+    expect(at([0, 0], 2, [inner])).toMatchObject({ x: 0, y: 9 })
+  })
+
   it('사람 모형(소유자 요청 2026-12-22): 이름표는 키, 안쪽은 위에서 보이는 면, 벽 뚫음은 부위마다', () => {
     // 400×400, 가운데 기둥 150: 높이 = 150 × (1 − max(|x|,|y|)/200). 앉은키 92.5 이상 = max ≤ 76.7
     const tent: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }

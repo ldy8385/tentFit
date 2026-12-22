@@ -1067,6 +1067,34 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     expect((await getUi(page)).heightLie).toBe(true)
   })
 
+  test('배치 화면에 꽂는 폴대 자리를 점으로(소유자 요청 2026-12-22): 높이 보기를 켜지 않아도 보이고, 물건에 가리지 않으며, 누르면 물건이 잡힌다', async ({ page }) => {
+    const poles = tentEditor(page).getByRole('group', { name: '폴대' })
+    const posts = () =>
+      page.evaluate(() => {
+        type N = { x(): number; y(): number; isVisible(): boolean; getLayer(): { index: number } }
+        const stage = (window as unknown as { Konva: { stages: { find(s: string): N[]; getLayers(): N[] }[] } }).Konva.stages[0]!
+        return stage.find('.post-mark').map((n) => ({ at: [n.x(), n.y()], layer: n.getLayer().index }))
+      })
+    await poles.getByRole('button', { name: '+ 가로지르는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, -308, -158)))
+    await page.mouse.click(...xy(await worldToClient(page, 308, 158)))
+    await exitTentModeByUi(page)
+    expect(await posts()).toEqual([]) // 가로지르는 폴대는 표시하지 않음
+    await enterTentModeByUi(page)
+    await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(async () => (await getTent(page)).poles?.length).toBe(2)
+    await exitTentModeByUi(page)
+    expect((await getUi(page)).heightLie).toBe(false)
+    const [mark] = await posts()
+    expect(mark!.at).toEqual([0, 0])
+    const item = await createItem(page)
+    expect(mark!.layer).toBeGreaterThan(await page.evaluate((id) => (window as unknown as { Konva: { stages: { findOne(s: string): { getLayer(): { index: number } } }[] } }).Konva.stages[0]!.findOne(`#${id}`).getLayer().index, item.id))
+    await page.keyboard.press('Escape')
+    await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
+    await expect.poll(async () => (await getUi(page)).selection).toEqual([item.id])
+  })
+
   test('실시간 높이 보기: 마우스를 올린 자리 높이·텐트 밖, 캔버스를 누르면 꺼지고 고르기로 이어지지 않으며, 바깥 누름·Esc로도 꺼진다', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
     await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
