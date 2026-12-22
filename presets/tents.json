@@ -2087,6 +2087,23 @@
           { "id": "a58d3b5b-716b-4a53-af3c-c0636cf7ed84", "kind": "arch", "a": [0, 135], "b": [0, -135], "h": 103, "lean": 80 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/jack-shelter-mini",
+      "brand": "Minimal Works",
+      "model": "Jack Shelter Mini",
+      "tent": {
+        "name": "Jack Shelter Mini",
+        "outer": { "kind": "polygon", "points": [[0, -110], [110, -95], [110, 95], [0, 110], [-110, 95], [-110, -95]] },
+        "inners": [],
+        "poles": [
+          { "id": "29d62059-574d-4c1f-bd44-b6d7a0f2fadd", "kind": "post", "at": [-110, 95], "h": 105 },
+          { "id": "5438f6a1-f9f9-419a-8ece-8b21d47b98b0", "kind": "post", "at": [-110, -95], "h": 105 },
+          { "id": "b86d1e9c-4fa4-415d-9a12-dccdd64c04bc", "kind": "post", "at": [110, 95], "h": 105 },
+          { "id": "bb44efea-eaa8-4c12-9371-7c7a669454f1", "kind": "post", "at": [110, -95], "h": 105 },
+          { "id": "c57dd044-831f-4b2c-82c5-23a1725737dd", "kind": "arch", "a": [0, 110], "b": [0, -110], "h": 165 }
+        ]
+      }
     }
   ]
 }
