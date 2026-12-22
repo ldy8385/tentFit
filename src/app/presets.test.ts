@@ -112,4 +112,37 @@ describe('조사한 높이(소유자 요청 2026-12-22)', () => {
       'High Cot One Home': [68, 190, 38],
     })
   })
+
+  it('난로·팬히터는 분류 「난로」, 크기·높이 = 제조사 표기(둥근 것은 받침 지름, 소유자 요청 2026-12-22)', () => {
+    const heaters = real().filter((p) => p.category === 'STOVE')
+    expect(new Set(heaters.map((p) => p.brand))).toEqual(new Set(['Toyotomi', 'Paseco', 'Shinil']))
+    expect(Object.fromEntries(heaters.map((p) => [p.name, [...size(p), p.height]]))).toEqual({
+      'Rainbow RL-25': [38.8, 48.6],
+      'Rainbow RB-25': [38.8, 47.5],
+      'Moon Lighter ML-N25': [38.8, 47.5],
+      'Classic CL-N25': [38.8, 48],
+      'Gear Mission RR-GER25': [38.8, 48],
+      'Gear Mission KS-GE67': [48.2, 58.3],
+      'KS-67H': [48.2, 58.3],
+      'KSR-57': [48.2, 58.2],
+      'KR-47A': [47.4, 56.1],
+      'Gear Mission RS-GE23': [42.2, 33, 44.6],
+      'RS-H29': [31.2, 35.6, 46],
+      'RS-S2924': [42.8, 31.5, 45.3],
+      'RS-NW30': [56.2, 27.9, 45.5],
+      'CAMP-10 PRO': [32.5, 48],
+      'CAMP-10 SUNSET': [32.5, 48],
+      'CAMP-25S': [44.5, 62.2],
+      'CAMP-27': [44.5, 62.2],
+      'CAMP-28': [44.5, 62.2],
+      'CAMP-29G': [44.5, 62.2],
+      'CAMP-30': [44.5, 62.2],
+      'CAMP-8000': [44.5, 53],
+      'PKH-2900': [44.5, 29.5, 49.5],
+      'Fan Heater CAMP-5000N': [47.4, 32.2, 44],
+      'Fan Heater 300 SFH-C304DMA': [37.1, 29.9, 42.9],
+      'Fan Heater 900 SFH-C904DMA': [46.6, 34.9, 44.5],
+      'Fan Heater 1200 SFH-1200IR': [52.7, 35.7, 45.5],
+    })
+  })
 })

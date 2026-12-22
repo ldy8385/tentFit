@@ -680,6 +680,36 @@
       "color": "teal",
       "countsArea": true,
       "height": 44
+    },
+    {
+      "id": "items/shinil-fan-heater-300-sfh-c304dma",
+      "name": "Fan Heater 300 SFH-C304DMA",
+      "brand": "Shinil",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 37.1, "h": 29.9 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 42.9
+    },
+    {
+      "id": "items/shinil-fan-heater-900-sfh-c904dma",
+      "name": "Fan Heater 900 SFH-C904DMA",
+      "brand": "Shinil",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 46.6, "h": 34.9 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 44.5
+    },
+    {
+      "id": "items/shinil-fan-heater-1200-sfh-1200ir",
+      "name": "Fan Heater 1200 SFH-1200IR",
+      "brand": "Shinil",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 52.7, "h": 35.7 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 45.5
     }
   ]
 }

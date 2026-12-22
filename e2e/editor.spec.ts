@@ -356,6 +356,28 @@ test.describe('도형 도구(2026-10-14)', () => {
     await expect.poll(async () => (await saved())?.person).toEqual({ pose: 'sit', stature: 185 })
   })
 
+  test('라이브러리 구분 「야전침대」·「난로」(소유자 요청 2026-12-22): 그 물건만 보이고, 야전침대 위 사람은 침대 높이만큼 올라감', async ({ page }) => {
+    await setSnap(page, false)
+    const chips = library(page).getByRole('group', { name: '카테고리' })
+    const rows = library(page).getByRole('list').getByRole('button')
+    await chips.getByRole('button', { name: '난로', exact: true }).click()
+    await expect(rows.first()).toHaveText(/(Toyotomi|Paseco|Shinil) · /)
+    for (const text of await rows.allTextContents()) expect(text).toMatch(/(Toyotomi|Paseco|Shinil) · /)
+    await rows.filter({ hasText: 'KS-67H' }).click()
+    await expect(properties(page).getByLabel('카테고리')).toHaveValue('STOVE')
+
+    await chips.getByRole('button', { name: '야전침대', exact: true }).click()
+    await expect(rows.first()).toHaveText(/Cot .*Helinox · /s)
+    await rows.filter({ hasText: 'High Cot One Home' }).click()
+    const cot = (await getDoc(page)).layout.items.at(-1)!
+    await dragBetween(page, await worldToClient(page, cot.x, cot.y), await worldToClient(page, -150, 0))
+    await chips.getByRole('button', { name: '사람', exact: true }).click()
+    await rows.filter({ hasText: '누운 사람' }).click()
+    const lying = (await getDoc(page)).layout.items.at(-1)!
+    await dragBetween(page, await worldToClient(page, lying.x, lying.y), await worldToClient(page, -150, 5))
+    await expect(properties(page).getByTestId('item-rest')).toHaveText('야전침대 위 +38 cm')
+  })
+
   test('사람을 매트·의자 위에(소유자 요청 2026-12-22): 끌어 놓으면 매트 두께만큼 올라가고 의자에는 앉으며, 돌려도 앉은 자리 그대로, 실행 취소로 돌아옴', async ({ page }) => {
     await setSnap(page, false)
     const add = async (category: string, name: string): Promise<Item> => {
