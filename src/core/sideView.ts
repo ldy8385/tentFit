@@ -5,7 +5,7 @@
 // 앞 = 화면 아래(y+) 쪽(사다리꼴 「아랫변(앞)」과 같은 약속). u = 보는 사람 오른쪽으로 +, n = 보는 사람 쪽으로 +.
 import { silhouette, type P3 } from './canopy'
 import { intersect, outerRing, pointInRing, region, regionOf, regionRings, shapeRing, subtract, transformRing, unionAll, worldRing, type Region } from './geom'
-import { heightAtTent, type TentHeights } from './innerHeight'
+import { heightAtTent, INNER_WALL, type TentHeights } from './innerHeight'
 import { itemHeight, type Color, type Item, type Layout, type Pt } from './model'
 import { worldParts, type PersonPart } from './person'
 
@@ -228,6 +228,23 @@ function personSide(it: Item, person: NonNullable<Item['person']>, heights: Tent
   }
 }
 
+/** 이너 윤곽(왼쪽 땅 → 오른쪽 땅)의 양 끝을 높이 10cm까지 수직 벽으로. heightAtTent와 같은 규칙: 10cm보다 낮은 자리만 10cm */
+function withInnerWall(skin: readonly Pt[]): Pt[] {
+  const first = skin[0]
+  const last = skin.at(-1)
+  if (first === undefined || last === undefined) return []
+  const out: Pt[] = [first, [first[0], INNER_WALL]]
+  skin.forEach((b, i) => {
+    const a = skin[i - 1]
+    if (a !== undefined && (a[1] - INNER_WALL) * (b[1] - INNER_WALL) < 0) {
+      out.push([a[0] + ((b[0] - a[0]) * (INNER_WALL - a[1])) / (b[1] - a[1]), INNER_WALL])
+    }
+    if (b[1] >= INNER_WALL) out.push(b)
+  })
+  out.push([last[0], INNER_WALL], last)
+  return out.filter((p, i) => i === 0 || p[0] !== out[i - 1]![0] || p[1] !== out[i - 1]![1])
+}
+
 export function sideView(layout: Layout, heights: TentHeights | null, face: SideFace): SideViewModel {
   const { u, n } = faceAxes(face)
   const outline = outerRing(layout.tent)
@@ -237,7 +254,7 @@ export function sideView(layout: Layout, heights: TentHeights | null, face: Side
 
   const flat = (points: readonly P3[]) => silhouette(points.map(([x, y, z]): P3 => [dot([x, y], u), 0, z]), 'x')
   const skin = heights === null ? null : flat(heights.fly.points)
-  const inners = heights === null ? [] : heights.inners.map((it) => ({ id: it.innerId, skin: flat(it.points) }))
+  const inners = heights === null ? [] : heights.inners.map((it) => ({ id: it.innerId, skin: withInnerWall(flat(it.points)) }))
 
   const zones = heights !== null && layout.items.some((it) => it.person !== undefined) ? floorZones(layout) : []
   const items = layout.items

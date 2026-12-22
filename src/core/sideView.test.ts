@@ -126,6 +126,30 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     expect(Math.max(...skin.map(([, z]) => z))).toBeCloseTo(100 - 10 * Math.SQRT2, 0)
   })
 
+  it('이너 끝까지 붙인 매트는 닿지 않음: 이너 둘레 10cm는 수직 벽(소유자 요청 2026-12-22)', () => {
+    // 이너 끝의 플라이 높이는 10cm. 10.2 = 프리셋 매트 중 가장 두꺼운 것
+    const tent: Tent = {
+      name: '뿔',
+      outer: { kind: 'rect', w: 200, h: 200 },
+      inners: [{ id: 'in', name: '이너', shape: { kind: 'rect', w: 180, h: 180 }, x: 0, y: 0, rotation: 0 }],
+      poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 100 }],
+    }
+    const l = layoutOf(tent, [thing('mat', 70, 70, { height: 10.2 }), thing('box', 70, 70, { height: 20 })])
+    const v = sideView(l, hts(l), 'front')
+    const clash = new Map(v.items.map((it) => [it.id, it.clash]))
+    expect(clash.get('mat')).toBe(false)
+    expect(clash.get('box')).toBe(true)
+    // 옆면의 이너 윤곽도 끝에서 10cm까지 곧게 섬
+    expect(v.inners[0]!.skin.slice(0, 2)).toEqual([
+      [-90, 0],
+      [-90, 10],
+    ])
+    expect(v.inners[0]!.skin.slice(-2)).toEqual([
+      [90, 10],
+      [90, 0],
+    ])
+  })
+
   describe('사람 모형(소유자 요청 2026-12-22)', () => {
     /** 400×400 바닥, 가운데 기둥 150cm. 높이 = 150 × (1 − max(|x|,|y|)/200) */
     const WIDE: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }

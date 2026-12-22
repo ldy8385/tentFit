@@ -3,6 +3,8 @@
 //   앞 칸 쪽처럼 이너 바닥 끝이 텐트 가운데에 있으면 그 끝에서 수직 벽이 됩니다.
 // - 이너텐트 연결점이 있으면: 이너 바닥 둘레(높이 0)와 연결점(그 자리 플라이 높이 − 간격)을 팽팽하게 감싼 면(폴대 계산과 같은 방식).
 //   플라이가 볼록한 모양이라 연결점이 플라이 안이면 이너도 늘 플라이 안입니다.
+// - 이너 둘레는 높이 10cm까지 수직 벽으로 봅니다(소유자 요청 2026-12-22): 이너는 둘레 바닥 천이 10cm쯤 서 있어 끝까지 붙인 매트가 걸리지 않습니다.
+//   감싼 면은 그대로 두고(누울·앉을 바닥이 커지지 않게) 10cm보다 낮은 자리만 10cm로 읽습니다. 플라이가 더 낮은 자리도 같습니다(나갔다고 보는 여유).
 // 텐트 높이(tentHeightsOf)는 이너 바닥은 이너 높이, 나머지 바닥은 플라이 높이로 봅니다.
 import { BAND_LIE, BAND_SIT, canopyOf, heightAt, levelRing, type Canopy, type P3 } from './canopy'
 import { area, intersect, pointInRing, region, ringArea, ringBBox, unionAll, worldRing, type Region } from './geom'
@@ -10,6 +12,8 @@ import type { Inner, Pt, Tent } from './model'
 import type { Zones } from './zones'
 
 export const INNER_GAP_DEFAULT = 10
+/** 이너 둘레 수직 벽의 높이(cm, 바닥 천이 서 있는 부분). 이너 바닥 안은 이보다 낮게 보지 않습니다. */
+export const INNER_WALL = 10
 
 export function innerGap(inner: Pick<Inner, 'gap'>): number {
   return inner.gap ?? INNER_GAP_DEFAULT
@@ -266,7 +270,7 @@ export function levelRegionTent(t: TentHeights, z: number): Region {
     const ring = levelRing(points, z)
     return ring.length === 0 ? region([]) : intersect(region(ring), floor)
   }
-  const parts = [level(t.fly.points, t.flyFloor), ...t.inners.map((it, k) => level(it.points, t.innerRegions[k]!))]
+  const parts = [level(t.fly.points, t.flyFloor), ...t.inners.map((it, k) => (z <= INNER_WALL ? t.innerRegions[k]! : level(it.points, t.innerRegions[k]!)))]
   const out = t.inners.length === 0 ? parts[0]! : unionAll(parts)
   byZ.set(z, out)
   return out
@@ -304,9 +308,9 @@ export function tentHeightsOf(tent: Tent, zones: Zones, fly: Canopy | null = can
   return t
 }
 
-/** 바닥 한 점의 높이: 이너 바닥이면 그 이너(앞 이너 먼저), 아니면 플라이. 텐트 밖이면 null */
+/** 바닥 한 점의 높이: 이너 바닥이면 그 이너(앞 이너 먼저, 둘레 벽 10cm보다 낮지 않음), 아니면 플라이. 텐트 밖이면 null */
 export function heightAtTent(t: TentHeights, p: Pt): number | null {
   if (!pointInRing(p, t.fly.outline)) return null
-  for (const it of t.inners) if (pointInRing(p, it.outline)) return heightAt(it, p)
+  for (const it of t.inners) if (pointInRing(p, it.outline)) return Math.max(INNER_WALL, heightAt(it, p) ?? 0)
   return heightAt(t.fly, p)
 }

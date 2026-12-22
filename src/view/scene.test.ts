@@ -256,6 +256,22 @@ describe('buildScene — 물건', () => {
     expect(parts.get('chair')).toEqual([]) // 50cm: 이너로도 max ≤ 36.4 안
   })
 
+  it('나간 부분: 이너 끝까지 붙인 매트는 칠하지 않고, 10cm 벽보다 높은 물건만 칠함(소유자 요청 2026-12-22)', () => {
+    const tent: Tent = {
+      name: '뿔',
+      outer: { kind: 'rect', w: 200, h: 200 },
+      inners: [{ id: 'in', name: '이너', shape: { kind: 'rect', w: 180, h: 180 }, x: 0, y: 0, rotation: 0 }],
+      poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 100 }],
+    }
+    const l = layoutWith(tent, [
+      item('mat', { kind: 'rect', w: 60, h: 180 }, 60, 0, { height: 10.2 }),
+      item('box', { kind: 'rect', w: 40, h: 40 }, 70, 70, { height: 20 }),
+    ])
+    const parts = new Map(buildScene(input(l, { heights: tentHeightsOf(tent, buildZones(tent)) })).items.map((n) => [n.id, n.outParts]))
+    expect(parts.get('mat')).toEqual([])
+    expect(totalArea(parts.get('box')!)).toBeGreaterThan(50)
+  })
+
   it('사람 모형(소유자 요청 2026-12-22): 이름표는 키, 안쪽은 위에서 보이는 면, 벽 뚫음은 부위마다', () => {
     // 400×400, 가운데 기둥 150: 높이 = 150 × (1 − max(|x|,|y|)/200). 앉은키 92.5 이상 = max ≤ 76.7
     const tent: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }

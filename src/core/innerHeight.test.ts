@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { heightAt } from './canopy'
 import { area } from './geom'
-import { heightAtTent, INNER_GAP_DEFAULT, innerGap, levelRegionTent, linkToLocal, linkToWorld, tentHeightsOf } from './innerHeight'
+import { heightAtTent, INNER_GAP_DEFAULT, INNER_WALL, innerGap, levelRegionTent, linkToLocal, linkToWorld, tentHeightsOf } from './innerHeight'
 import type { Inner, Pt, Tent } from './model'
 import { buildZones } from './zones'
 
@@ -97,6 +97,24 @@ describe('이너 높이(소유자 요청 2026-12-21)', () => {
     const bare = heightsOf(pyramid([]))
     expect(bare.lieArea).toBeCloseTo(bare.fly.lieArea, 6)
     expect(bare.inners).toEqual([])
+  })
+
+  it('이너 둘레는 높이 10cm까지 수직 벽(바닥 천이 서 있음, 소유자 요청 2026-12-22): 10cm보다 낮던 끝부분만 10cm로 봄', () => {
+    expect(INNER_WALL).toBe(10)
+    // 이너 끝(x=90)의 플라이는 10cm라 안쪽으로 밀면 0
+    const floor = { shape: { kind: 'rect', w: 180, h: 180 } } as const
+    for (const links of [[], [[0, 0]]] as Pt[][]) {
+      const h = heightsOf(pyramid([inner({ ...floor, links })]))
+      for (const p of [[89.9, 0], [89.9, 89.9], [-89.9, 40]] as Pt[]) expect(heightAtTent(h, p)).toBe(10)
+      // 10cm보다 높은 자리와 누울·앉을 바닥은 그대로
+      expect(heightAtTent(h, [40, 0])).toBe(heightAt(h.inners[0]!, [40, 0]))
+      expect(area(levelRegionTent(h, 40))).toBeCloseTo(h.inners[0]!.lieArea, 6)
+      // 높이 10cm까지는 이너 바닥 전체, 그 위는 벽 없이 계산한 모양
+      expect(area(levelRegionTent(h, 10))).toBeGreaterThan(180 * 180 - 1)
+      expect(area(levelRegionTent(h, 11))).toBeLessThan(175 * 175)
+    }
+    // 전실은 벽이 없음
+    expect(heightAtTent(heightsOf(pyramid([inner()])), [97, 0])!).toBeCloseTo(3, 0)
   })
 
   it('계산이 빠름: 큰 이너(180×130) 자동 모양 100ms 안(끝없이 내려가는 다듬기 막음)', () => {
