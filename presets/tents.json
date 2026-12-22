@@ -2044,6 +2044,23 @@
           { "id": "9fa2c03a-d68c-4759-a522-2c22ed3e4572", "kind": "arch", "a": [-112.5, -67], "b": [112.5, -67], "h": 117, "lean": 112 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/gold-kiwi",
+      "brand": "Minimal Works",
+      "model": "Gold Kiwi",
+      "tent": {
+        "name": "Gold Kiwi",
+        "outer": { "kind": "polygon", "points": [[51.5, -190], [120, -94], [120, 34], [51.5, 190], [-51.5, 190], [-120, 34], [-120, -94], [-51.5, -190]] },
+        "inners": [
+          { "id": "84833df8-07ce-4307-9131-04a3a98cdc4c", "name": "이너", "x": 0, "y": -30, "rotation": 0, "template": { "kind": "rect", "w": 215, "h": 127 } }
+        ],
+        "poles": [
+          { "id": "a2f4f7c2-06b6-4ef6-a5ff-5526138fef05", "kind": "arch", "a": [-120, -94], "b": [120, -94], "h": 130, "lean": -28 },
+          { "id": "1619988b-4e0e-48d3-a774-d22e0427112e", "kind": "arch", "a": [-120, -94], "b": [120, -94], "h": 130, "lean": 158 },
+          { "id": "da55552c-ff83-45c2-8cbe-dda942659a49", "kind": "arch", "a": [-120, 34], "b": [120, 34], "h": 130, "lean": -60 }
+        ]
+      }
     }
   ]
 }
