@@ -1417,6 +1417,32 @@
           { "id": "fa339510-a61f-459a-9b02-5c104b27d104", "kind": "arch", "a": [-119, 169], "b": [119, 169], "h": 134 }
         ]
       }
+    },
+    {
+      "id": "snow-peak/amenity-dome-l",
+      "brand": "Snow Peak",
+      "model": "Amenity Dome L",
+      "tent": {
+        "name": "Amenity Dome L",
+        "outer": { "kind": "polygon", "points": [[-18, 270], [-155, 220], [-155, -220], [0, -270], [155, -220], [155, 75], [137, 160]] },
+        "inners": [
+          {
+            "id": "c92dcc28-3cc6-4b48-bc16-15fc9beac9f9",
+            "name": "이너",
+            "x": 0,
+            "y": -72.5,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 295, "h": 285 },
+            "gap": 5
+          }
+        ],
+        "poles": [
+          { "id": "62c18e81-84c4-405d-8112-425b91f47c31", "kind": "arch", "a": [-155, 75], "b": [155, -220], "h": 171 },
+          { "id": "c09fef94-c5f0-4b25-a9d2-3cf2ecabb741", "kind": "arch", "a": [155, 75], "b": [-155, -220], "h": 171 },
+          { "id": "b21cf44b-5209-4ae2-be63-5b013ddebe9d", "kind": "arch", "a": [-155, -67], "b": [155, -67], "h": 140, "lean": 115 },
+          { "id": "5399d3e9-fc0a-41fb-9a58-1242359c95f5", "kind": "arch", "a": [-155, 75], "b": [137, 160], "h": 140, "lean": -10 }
+        ]
+      }
     }
   ]
 }
