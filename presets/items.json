@@ -580,6 +580,106 @@
       "color": "teal",
       "countsArea": true,
       "height": 45.5
+    },
+    {
+      "id": "items/paseco-camp-10-pro",
+      "name": "CAMP-10 PRO",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 32.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 48
+    },
+    {
+      "id": "items/paseco-camp-10-sunset",
+      "name": "CAMP-10 SUNSET",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 32.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 48
+    },
+    {
+      "id": "items/paseco-camp-25s",
+      "name": "CAMP-25S",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 62.2
+    },
+    {
+      "id": "items/paseco-camp-27",
+      "name": "CAMP-27",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 62.2
+    },
+    {
+      "id": "items/paseco-camp-28",
+      "name": "CAMP-28",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 62.2
+    },
+    {
+      "id": "items/paseco-camp-29g",
+      "name": "CAMP-29G",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 62.2
+    },
+    {
+      "id": "items/paseco-camp-30",
+      "name": "CAMP-30",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 62.2
+    },
+    {
+      "id": "items/paseco-camp-8000",
+      "name": "CAMP-8000",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "circle", "d": 44.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 53
+    },
+    {
+      "id": "items/paseco-pkh-2900",
+      "name": "PKH-2900",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 44.5, "h": 29.5 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 49.5
+    },
+    {
+      "id": "items/paseco-fan-heater-camp-5000n",
+      "name": "Fan Heater CAMP-5000N",
+      "brand": "Paseco",
+      "category": "STOVE",
+      "shape": { "kind": "rect", "w": 47.4, "h": 32.2 },
+      "color": "teal",
+      "countsArea": true,
+      "height": 44
     }
   ]
 }
