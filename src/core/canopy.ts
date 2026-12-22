@@ -92,26 +92,45 @@ export function archProfile(d: number, h: number, segments = ARCH_SEGMENTS): Pt[
 
 // ── 지지점 ─────────────────────────────────────────────────────────
 
-/** 팩 지점(외곽 윤곽 점, 높이 0) + 폴대 점들. 가로지르는 폴대는 휜 곡선의 점들, 릿지폴은 두 끝(공중), 꽂는 폴대는 꼭대기. */
-export function supportPoints(outline: readonly Pt[], poles: readonly Pole[]): P3[] {
-  const out: P3[] = outline.map(([x, y]): P3 => [x, y, 0])
-  for (const pole of poles) {
-    if (pole.kind === 'post') {
-      out.push([pole.at[0], pole.at[1], pole.h])
-    } else if (pole.kind === 'ridge') {
-      out.push([pole.a[0], pole.a[1], pole.h], [pole.b[0], pole.b[1], pole.h])
-    } else {
-      const [ax, ay] = pole.a
-      const [bx, by] = pole.b
-      const d = Math.hypot(bx - ax, by - ay)
-      if (d < MIN_SPAN) {
-        out.push([(ax + bx) / 2, (ay + by) / 2, pole.h])
-        continue
-      }
-      for (const [u, z] of archProfile(d, pole.h)) out.push([ax + ((bx - ax) * u) / d, ay + ((by - ay) * u) / d, z])
-    }
+/** 폴대 끝이 기둥과 같은 자리라고 볼 거리(cm) */
+const ON_POST_CM = 1
+
+/** 가로지르는 폴대의 끝이 시작하는 높이: 같은 자리에 꽂는 폴대가 있으면 그 꼭대기(그 폴대보다 높은 기둥은 뺌), 없으면 바닥 0 */
+function footHeight(foot: Pt, top: number, poles: readonly Pole[]): number {
+  let z = 0
+  for (const p of poles) {
+    if (p.kind === 'post' && p.h <= top && p.h > z && Math.hypot(p.at[0] - foot[0], p.at[1] - foot[1]) <= ON_POST_CM) z = p.h
   }
-  return out
+  return z
+}
+
+/**
+ * 폴대 하나의 점들. 가로지르는 폴대는 휜 곡선(가장 높은 곳 = h), 릿지폴은 두 끝(공중), 꽂는 폴대는 꼭대기.
+ * 가로지르는 폴대의 끝이 꽂는 폴대와 같은 자리면 그 기둥 꼭대기에서 시작합니다(벽이 선 셸터, 소유자 요청 2026-12-22). poles는 같은 텐트의 폴대 전부.
+ */
+export function poleCurve(pole: Pole, poles: readonly Pole[]): P3[] {
+  if (pole.kind === 'post') return [[pole.at[0], pole.at[1], pole.h]]
+  const [ax, ay] = pole.a
+  const [bx, by] = pole.b
+  if (pole.kind === 'ridge') return [[ax, ay, pole.h], [bx, by, pole.h]]
+  const d = Math.hypot(bx - ax, by - ay)
+  if (d < MIN_SPAN) return [[(ax + bx) / 2, (ay + by) / 2, pole.h]]
+  const za = footHeight(pole.a, pole.h, poles)
+  const zb = footHeight(pole.b, pole.h, poles)
+  const base = (u: number) => za + ((zb - za) * u) / d
+  const arc = archProfile(d, pole.h - (za + zb) / 2)
+  // 두 끝 높이가 다르면 가장 높은 곳이 가운데에서 비켜나므로, 그곳이 딱 h가 되게 세로로 맞춥니다(같으면 1배).
+  let k = 1
+  if (za !== zb) {
+    k = Infinity
+    for (const [u, z] of arc) if (z > 0) k = Math.min(k, (pole.h - base(u)) / z)
+  }
+  return arc.map(([u, z]): P3 => [ax + ((bx - ax) * u) / d, ay + ((by - ay) * u) / d, base(u) + z * k])
+}
+
+/** 팩 지점(외곽 윤곽 점, 높이 0) + 폴대 점들(poleCurve) */
+export function supportPoints(outline: readonly Pt[], poles: readonly Pole[]): P3[] {
+  return [...outline.map(([x, y]): P3 => [x, y, 0]), ...poles.flatMap((pole) => poleCurve(pole, poles))]
 }
 
 // ── 볼록 껍질 ──────────────────────────────────────────────────────

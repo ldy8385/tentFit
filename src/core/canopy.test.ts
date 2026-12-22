@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { archProfile, BAND_LIE, BAND_SIT, canopyOf, heightAt, levelRing, silhouette, supportPoints, type P3 } from './canopy'
+import { archProfile, BAND_LIE, BAND_SIT, canopyOf, heightAt, levelRing, poleCurve, silhouette, supportPoints, type P3 } from './canopy'
 import { area, intersect, region, ringArea } from './geom'
 import type { Pole, Pt, Tent } from './model'
 
@@ -89,6 +89,63 @@ describe('supportPoints — 팩 지점(외곽 윤곽, 높이 0)과 폴대', () =
   it('두 발이 거의 같은 자리인 가로지르는 폴대는 그 자리의 기둥처럼', () => {
     const pts = supportPoints(ring, [{ id: 'c', kind: 'arch', a: [10, 10], b: [10.2, 10], h: 80 }])
     expect(pts).toContainEqual([10.1, 10, 80])
+  })
+})
+
+describe('기둥 위에서 시작하는 가로지르는 폴대(셸터, 소유자 요청 2026-12-22)', () => {
+  // 320 셸터: 네 모서리 기둥(벽) 139cm, X자 폴대 꼭대기 227cm
+  const corners: Pt[] = [
+    [-160, -160],
+    [160, -160],
+    [160, 160],
+    [-160, 160],
+  ]
+  const span = Math.hypot(320, 320)
+  const cross: Pole[] = [
+    { id: 'x1', kind: 'arch', a: [-160, -160], b: [160, 160], h: 227 },
+    { id: 'x2', kind: 'arch', a: [160, -160], b: [-160, 160], h: 227 },
+  ]
+  const posts = (h: number): Pole[] => corners.map((at, i) => ({ id: `p${String(i)}`, kind: 'post', at, h }))
+  const shelter: Tent = { name: '셸터', outer: { kind: 'rect', w: 320, h: 320 }, inners: [], poles: [...cross, ...posts(139)] }
+  const heights = (pole: Pole, all: Pole[]) => poleCurve(pole, all).map(([, , z]) => z)
+
+  it('두 끝이 기둥 자리면 기둥 꼭대기에서 시작해 가운데가 폴대 높이', () => {
+    const curve = poleCurve(cross[0]!, shelter.poles!)
+    expect(curve[0]).toEqual([-160, -160, 139])
+    expect(curve.at(-1)).toEqual([160, 160, 139])
+    const want = archProfile(span, 227 - 139)
+    curve.forEach(([, , z], i) => expect(z).toBeCloseTo(139 + want[i]![1], 6))
+    expect(Math.max(...curve.map(([, , z]) => z))).toBeCloseTo(227, 6)
+  })
+
+  it('한쪽 끝만 기둥 위면 그쪽만 올라가고, 가장 높은 곳은 그대로 폴대 높이', () => {
+    const z = heights(cross[0]!, [...cross, { id: 'p', kind: 'post', at: [160, 160], h: 139 }])
+    expect(z[0]).toBe(0)
+    expect(z.at(-1)).toBe(139)
+    expect(Math.max(...z)).toBeCloseTo(227, 6)
+  })
+
+  it('같은 자리는 1cm까지, 더 떨어진 기둥은 상관없음', () => {
+    const near = heights(cross[0]!, [{ id: 'p', kind: 'post', at: [-159.4, -159.4], h: 139 }])
+    expect(near[0]).toBe(139)
+    const far = heights(cross[0]!, [{ id: 'p', kind: 'post', at: [-155, -160], h: 139 }])
+    expect(far[0]).toBe(0)
+  })
+
+  it('폴대보다 높은 기둥 위에는 걸치지 않고 전처럼 바닥에서 시작', () => {
+    expect(heights(cross[0]!, posts(240))).toEqual(heights(cross[0]!, []))
+  })
+
+  it('기둥과 높이가 같으면 두 기둥을 잇는 곧은 폴대', () => {
+    for (const z of heights(cross[0]!, posts(227))) expect(z).toBeCloseTo(227, 6)
+  })
+
+  it('셸터 높이: 벽은 수직, 지붕은 벽 위에서 둥글게(벽에서 80cm 안 약 203cm)', () => {
+    const c = canopyOf(shelter)!
+    expect(c.peak).toBeCloseTo(227, 6)
+    expect(heightAt(c, [159, 0])!).toBeGreaterThan(138)
+    expect(Math.abs(heightAt(c, [80, 0])! - 203)).toBeLessThan(1)
+    expect(c.sitArea).toBeCloseTo(320 * 320, 0)
   })
 })
 

@@ -86,6 +86,15 @@ describe('앞·옆 모습', () => {
     setup(DOME)
     expect(screen.queryByRole('img', { name: /앞에서 본 모습/ })).toBeNull()
   })
+
+  it('기둥 자리에 놓인 가로지르는 폴대는 기둥 꼭대기에서 시작해 그림(소유자 요청 2026-12-22)', () => {
+    const corners: Array<[number, number]> = [[-105, -65], [105, -65], [105, 65], [-105, 65]]
+    setup({ ...DOME, poles: [POLES[0]!, ...corners.map((at, i): Pole => ({ id: `c${String(i)}`, kind: 'post', at, h: 70 }))] })
+    const front = screen.getByRole('img', { name: /앞에서 본 모습 · 가로 210cm · 가장 높은 곳 105cm/ })
+    const line = front.querySelector('[data-part="pole"]')!.getAttribute('points')!.split(' ')
+    expect(line[0]).toBe('-105,-70')
+    expect(line.at(-1)).toBe('105,-70')
+  })
 })
 
 describe('칸 보이기(휴대폰 시트)', () => {

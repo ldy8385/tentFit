@@ -2,16 +2,16 @@
 // 폴대(가로지르는 폴대의 휜 곡선·릿지폴·기둥)를 그 위에 겹쳐 그리고, 누울(40cm)·앉을(90cm) 높이 기준선을 점선으로 둡니다.
 import type { JSX } from 'react'
 import { useCanopy } from '../../app/derived'
-import { BAND_LIE, BAND_SIT, silhouette, supportPoints, type Canopy } from '../../core/canopy'
+import { BAND_LIE, BAND_SIT, poleCurve, silhouette, type Canopy } from '../../core/canopy'
 import type { Pole, Pt } from '../../core/model'
 import { useDoc } from '../../app/stores'
 
 const POLE_COLOR = '#5B4A2F'
 
-function poleLine(pole: Pole, axis: 'x' | 'y'): Pt[] {
+function poleLine(pole: Pole, poles: readonly Pole[], axis: 'x' | 'y'): Pt[] {
   const u = (p: Pt) => (axis === 'x' ? p[0] : p[1])
   if (pole.kind === 'post') return [[u(pole.at), 0], [u(pole.at), pole.h]]
-  return supportPoints([], [pole]).map(([x, y, z]): Pt => [axis === 'x' ? x : y, z])
+  return poleCurve(pole, poles).map(([x, y, z]): Pt => [axis === 'x' ? x : y, z])
 }
 
 function OneView(p: { canopy: Canopy; poles: readonly Pole[]; axis: 'x' | 'y'; title: string }): JSX.Element {
@@ -44,7 +44,7 @@ function OneView(p: { canopy: Canopy; poles: readonly Pole[]; axis: 'x' | 'y'; t
           </g>
         ))}
         {p.poles.map((pole) => (
-          <polyline key={pole.id} data-part="pole" points={pts(poleLine(pole, p.axis))} fill="none" stroke={POLE_COLOR} strokeWidth={fs / 5} strokeDasharray={pole.kind === 'ridge' ? `${String(fs / 2)} ${String(fs / 4)}` : undefined} />
+          <polyline key={pole.id} data-part="pole" points={pts(poleLine(pole, p.poles, p.axis))} fill="none" stroke={POLE_COLOR} strokeWidth={fs / 5} strokeDasharray={pole.kind === 'ridge' ? `${String(fs / 2)} ${String(fs / 4)}` : undefined} />
         ))}
         <line x1={minU - pad} x2={maxU + pad} y1={0} y2={0} stroke="#23261F" strokeWidth={fs / 6} />
         <text x={(minU + maxU) / 2} y={-peak - pad * 0.5} fontSize={fs} fill="#1B1E1A" textAnchor="middle">
