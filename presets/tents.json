@@ -2287,6 +2287,21 @@
           { "id": "75bfa02a-63d9-4baf-9df4-b06ee7b9c0a5", "kind": "arch", "a": [-152.5, -155], "b": [152.5, -155], "h": 182 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/v-house-l",
+      "brand": "Minimal Works",
+      "model": "V House L",
+      "tent": {
+        "name": "V House L",
+        "outer": { "kind": "polygon", "points": [[0, -350], [152.5, -190], [152.5, 190], [0, 350], [-152.5, 190], [-152.5, -190]] },
+        "inners": [],
+        "poles": [
+          { "id": "8dcd76c8-7147-4af7-a0ba-3f4d0cfd59b3", "kind": "arch", "a": [-152.5, 190], "b": [152.5, 190], "h": 193 },
+          { "id": "042ee854-5eed-4494-b4c1-3c5098e7cd68", "kind": "arch", "a": [-152.5, 0], "b": [152.5, 0], "h": 205 },
+          { "id": "566ceaa2-e3d4-4623-9bb7-f465c011b2f6", "kind": "arch", "a": [-152.5, -190], "b": [152.5, -190], "h": 193 }
+        ]
+      }
     }
   ]
 }
