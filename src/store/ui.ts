@@ -24,7 +24,7 @@ export type DesktopPanel = 'auto' | 'newShape' | 'warnings' // auto = 선택 있
 /** 편집기 위 대화상자(텐트 바꾸기). 고르기 화면의 내 배치 대화상자는 PickRoute 컴포넌트 상태입니다. */
 export type EditorDialog = 'swapTent' | 'png' | 'help' | null
 /** 처음 쓰는 사람용 따라 하기 단계(소유자 요청 2026-12-22, app/guide): 놓기 → 옮기기·돌리기 → 빨간 빗금 → 옆면 보기 → 끝 인사 */
-export type GuideStep = 'add' | 'move' | 'check' | 'side' | 'end'
+export type GuideStep = 'add' | 'move' | 'person' | 'check' | 'side' | 'end'
 export type Toast = { id: number; text: string }
 /** 자유 그리기 목표(설계 2026-10-12 §2.2): 외곽 새로·다시, 새 이너, 그 이너 다시 그리기 */
 export type DrawGoal = 'outer' | 'newInner' | { innerId: string }

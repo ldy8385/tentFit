@@ -561,19 +561,20 @@ test('처음 온 사람 안내(소유자 요청 2026-12-22): 휴대폰은 [물�
   await pickCard(page, TUNNEL).tap()
   await waitReady(page)
   const bar = guideBar(page)
-  await expect(bar).toContainText('1/3') // 이 텐트는 폴대가 없어 옆면 단계를 뺌
+  await expect(bar).toContainText('1/4') // 이 텐트는 폴대가 없어 옆면 단계를 뺌
   await toolbar(page).getByRole('button', { name: '+물건' }).tap()
   await expect(bar).toContainText('목록에서')
   await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
-  await expect(bar).toContainText('2/3')
+  await expect(bar).toContainText('2/4')
   await page.waitForTimeout(1300) // 1초 뒤 저장
   await page.reload()
   await waitReady(page)
-  await expect(bar).toContainText('2/3')
+  await expect(bar).toContainText('2/4')
   const item = (await getDoc(page)).layout.items[0]!
   await tapCanvas(page, await worldToClient(page, item.x, item.y))
   await touchDrag(page, await worldToClient(page, item.x, item.y), await worldToClient(page, item.x + 60, item.y))
-  await expect(bar).toContainText('3/3')
+  await expect(bar).toContainText('3/4')
+  await expect(bar).toContainText('매트나 의자를') // 올릴 곳부터
   await guideButton(page, '그만 보기').tap()
   await expect(bar).toHaveCount(0)
   await page.reload()

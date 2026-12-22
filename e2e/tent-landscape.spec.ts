@@ -95,7 +95,7 @@ test('처음 온 사람 안내 줄은 가로 휴대폰(844×390)에서도 넘치
   await toolbar(page).getByRole('button', { name: '+물건' }).tap()
   await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
   const bar = guideBar(page)
-  await expect(bar).toContainText('2/3')
+  await expect(bar).toContainText('2/4')
   expect(await horizontalOverflowPx(bar)).toBeLessThanOrEqual(0)
   for (const name of ['그만 보기', '건너뛰기']) {
     const box = (await guideButton(page, name).boundingBox())!

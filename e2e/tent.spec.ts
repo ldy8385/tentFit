@@ -1269,7 +1269,7 @@ test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
   })
 })
 
-test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 만들기 → 놓기·옮기기·빗금·옆면을 해내면 넘어가고, 끝내면 다시 안 뜨며 「사용법」에서 다시 시작', async ({ page }) => {
+test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 만들기 → 놓기·옮기기·사람 올리기·빗금·옆면을 해내면 넘어가고, 끝내면 다시 안 뜨며 「사용법」에서 다시 시작', async ({ page }) => {
   await openPickScreen(page, { newcomer: true })
   await expect(heroPicture(page)).toBeInViewport({ ratio: 1 })
   // PC는 그림이 제목 옆이라 [직접 만들기]가 아래로 밀리지 않음
@@ -1281,18 +1281,24 @@ test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 �
   await waitReady(page)
 
   const bar = guideBar(page)
-  await expect(bar).toContainText('1/4')
+  await expect(bar).toContainText('1/5')
   // 캔버스를 가리지 않음: 안내 줄 아래에서 캔버스가 시작
   const barBox = (await bar.boundingBox())!
   expect((await page.getByTestId('canvas-host').boundingBox())!.y).toBeGreaterThanOrEqual(barBox.y + barBox.height)
 
-  await page.getByRole('button', { name: '누운 사람 추가' }).click()
-  await expect(bar).toContainText('2/4')
+  await page.getByRole('button', { name: 'Eclipse All-Season Regular 추가', exact: true }).click()
+  await expect(bar).toContainText('2/5')
   const item = (await getDoc(page)).layout.items[0]!
-  await dragBetween(page, await worldToClient(page, item.x, item.y), await worldToClient(page, item.x + 40, item.y))
-  await expect(bar).toContainText('3/4')
+  await dragBetween(page, await worldToClient(page, item.x, item.y), await worldToClient(page, item.x + 60, item.y))
+  await expect(bar).toContainText('3/5')
+  await expect(bar).toContainText('[사람]')
+  await page.getByRole('button', { name: '누운 사람 추가' }).click()
+  await expect(bar).toContainText('사람을 끌어')
+  const person = (await getDoc(page)).layout.items[1]!
+  await dragBetween(page, await worldToClient(page, person.x, person.y), await worldToClient(page, item.x + 60, item.y))
+  await expect(bar).toContainText('4/5')
   await guideButton(page, '다음').click()
-  await expect(bar).toContainText('4/4')
+  await expect(bar).toContainText('5/5')
   await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
   await page.getByRole('button', { name: '왼쪽에서 보기' }).click()
   await expect(bar).toContainText('자동으로 저장돼요')
@@ -1306,5 +1312,5 @@ test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 �
   await page.getByRole('button', { name: '파일', exact: true }).click()
   await page.getByRole('menuitem', { name: '사용법' }).click()
   await page.getByRole('dialog', { name: '사용법' }).getByRole('button', { name: '따라 하기 시작' }).click()
-  await expect(bar).toContainText('1/4')
+  await expect(bar).toContainText('1/5')
 })

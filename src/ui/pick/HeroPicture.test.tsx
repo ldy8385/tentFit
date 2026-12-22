@@ -9,8 +9,15 @@ describe('처음 화면 예시 그림(소유자 요청 2026-12-22)', () => {
     expect(screen.getByRole('img', { name: '위에서 본 모습' })).toBeTruthy()
     expect(screen.getByRole('img', { name: /^오른쪽에서 본 모습/ })).toBeTruthy()
     const items = [...container.querySelectorAll('[data-part="item"]')]
-    expect(items).toHaveLength(4)
-    expect(items.map((el) => el.getAttribute('data-clash'))).toEqual(['false', 'false', 'false', 'false'])
+    expect(items).toHaveLength(5)
+    expect(items.map((el) => el.getAttribute('data-clash'))).toEqual(['false', 'false', 'false', 'false', 'false'])
+  })
+
+  it('누운 사람은 매트 위에, 앉은 사람은 의자에 앉은 모습으로(소유자 요청 2026-12-22)', () => {
+    const { container } = render(<HeroPicture />)
+    const titles = [...container.querySelectorAll('[data-part="item"] title')].map((el) => el.textContent)
+    expect(titles).toContain('누운 사람 · 키 170cm · 높이 33cm')
+    expect(titles).toContain('앉은 사람 · 키 170cm · 높이 115cm')
   })
 
   it('처음 보는 사람이 뜻을 모르는 40·90 기준선과 천장선은 뺌', () => {

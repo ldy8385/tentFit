@@ -34,12 +34,14 @@ describe('사용법(소유자 요청 2026-12-22)', () => {
     expect(d.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       '물건 놓기',
       '들어가는지 보기',
+      '사람 놓아 보기',
       '옆면과 높이',
       '이너와 전실',
       '텐트 직접 만들기',
       '저장과 백업',
     ])
     expect(d.getByText(/\[파일\] 메뉴/)).toBeTruthy()
+    expect(d.getByText(/매트 두께만큼 올라가고.*의자에 앉은 모습/)).toBeTruthy()
   })
 
   it('휴대폰은 메뉴 자리를 ☰로 말함', () => {

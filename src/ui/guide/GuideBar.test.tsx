@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { loadGuide } from '../../app/guide'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
-import { createLayout, type Tent } from '../../core/model'
+import { createLayout, type Item, type Tent } from '../../core/model'
+import { addItem, itemFromPreset, makeItem } from '../../core/ops/items'
+import { PERSON_PRESETS } from '../../core/person'
 import { DEFAULT_FORMS, tentFromForm } from '../../core/tentForm'
 import type { GuideStep } from '../../store/ui'
 import { GuideBar } from './GuideBar'
@@ -36,7 +38,7 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
   it('PC와 휴대폰은 누를 곳을 각자 자리로 말함', () => {
     const pc = show('add')
     expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요')
-    expect(bar().textContent).toContain('1/4')
+    expect(bar().textContent).toContain('1/5')
     pc.unmount()
     show('add', 'mobile')
     expect(text()).toBe('아래 [물건]을 눌러 매트나 의자를 놓아 보세요')
@@ -49,12 +51,33 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(stores.ui.getState().guide).toBe('move')
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
+    expect(stores.ui.getState().guide).toBe('person')
+    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(text()).toBe('텐트 밖으로 나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요')
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
     expect(stores.ui.getState().guide).toBe('side')
     fireEvent.click(screen.getByRole('button', { name: '그만 보기' }))
     expect(screen.queryByRole('region', { name: '따라 하기' })).toBeNull()
     expect(loadGuide()).toBeNull()
+  })
+
+  it('사람 단계(소유자 요청 2026-12-22): 목록에서 고르기 → 매트·의자 위로 끌기, 올릴 곳이 없으면 매트·의자부터', () => {
+    const add = (it: Item) => act(() => void stores.doc.getState().commit((d) => addItem(d, it)))
+    const lying = { ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!, [100, 0]), id: 'p' }
+    const mat = makeItem({ name: '매트', category: 'MAT', shape: { kind: 'rect', w: 60, h: 180 }, color: 'green', countsArea: true }, [0, 0])
+    const pc = show('person')
+    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요')
+    add(mat)
+    expect(text()).toBe('왼쪽 목록의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
+    expect(bar().textContent).toContain('3/5')
+    add(lying)
+    expect(text()).toBe('사람을 끌어 매트나 의자 위에 올려 보세요. 그 높이만큼 올라가요')
+    pc.unmount()
+    show('person', 'mobile')
+    add(mat)
+    expect(text()).toBe('아래 [물건]의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
+    patch({ mobileSheet: 'library' })
+    expect(text()).toBe('목록의 [사람]에서 하나 눌러 보세요')
   })
 
   it('옆면 단계: 켜기 전에는 켜는 곳, 켠 뒤에는 화살표를 누르라고 함', () => {
@@ -64,9 +87,9 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     expect(text()).toBe('텐트 둘레의 화살표를 하나 눌러 보세요')
   })
 
-  it('폴대가 없는 텐트: 세 단계뿐이고 천장 이야기는 하지 않음', () => {
+  it('폴대가 없는 텐트: 네 단계뿐이고 천장 이야기는 하지 않음', () => {
     show('check', 'desktop', FLAT)
-    expect(bar().textContent).toContain('3/3')
+    expect(bar().textContent).toContain('4/4')
     expect(text()).toBe('텐트 밖으로 나가는 부분은 빨간 빗금으로 보여요')
   })
 

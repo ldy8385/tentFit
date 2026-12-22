@@ -8,7 +8,7 @@ import type { Stores } from './stores'
 const KEY = 'tentfit.guide'
 /** 끝까지 봤거나 [그만 보기]를 누름 */
 const SEEN = 'seen'
-const STEPS: readonly GuideStep[] = ['add', 'move', 'check', 'side', 'end']
+const STEPS: readonly GuideStep[] = ['add', 'move', 'person', 'check', 'side', 'end']
 
 function read(): string | null {
   try {
@@ -62,13 +62,20 @@ export function guideSteps(layout: Layout): GuideStep[] {
   return STEPS.filter((s) => s !== 'end' && (s !== 'side' || hasPoles))
 }
 
+/** 매트나 의자 위에 올라간 사람이 있음(core/ops/people) */
+function someoneUp(layout: Layout): boolean {
+  return layout.items.some((it) => it.person?.lift !== undefined || it.person?.seat !== undefined)
+}
+
 export function nextGuideStep(stores: Stores): void {
   const now = stores.ui.getState().guide
   if (now === null) return
-  const steps = guideSteps(stores.doc.getState().layout)
-  const next = steps[steps.indexOf(now) + 1]
+  const { layout } = stores.doc.getState()
+  const steps = guideSteps(layout)
   const lookingAtSide = (stores.ui.getState().sideView?.face ?? null) !== null
-  setGuide(stores, now === 'end' || next === undefined || (next === 'side' && lookingAtSide) ? 'end' : next)
+  // 이미 해낸 단계는 건너뜀
+  const left = now === 'end' ? [] : steps.slice(steps.indexOf(now) + 1)
+  setGuide(stores, left.find((s) => !(s === 'side' && lookingAtSide) && !(s === 'person' && someoneUp(layout))) ?? 'end')
 }
 
 function placesOf(layout: Layout): Map<string, string> {
@@ -85,6 +92,7 @@ export function watchGuide(stores: Stores): () => void {
   const offDoc = stores.doc.subscribe((s, prev) => {
     const step = stores.ui.getState().guide
     if (step === 'add' && s.layout.items.length > prev.layout.items.length) nextGuideStep(stores)
+    if (step === 'person' && someoneUp(s.layout)) nextGuideStep(stores)
     if (step !== 'move' || s.inGesture) return
     const now = placesOf(s.layout)
     if (now.size === 0 && prev.layout.items.length > 0) startGuide(stores)

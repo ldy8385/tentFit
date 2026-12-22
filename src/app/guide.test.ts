@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createLayout, type Item, type Tent } from '../core/model'
-import { addItem } from '../core/ops/items'
+import { addItem, itemFromPreset } from '../core/ops/items'
+import { PERSON_PRESETS } from '../core/person'
 import { DEFAULT_FORMS, tentFromForm } from '../core/tentForm'
 import { armGuide, endGuide, guideSteps, guideUnseen, loadGuide, nextGuideStep, startGuide, watchGuide } from './guide'
 import { createStores, type Stores } from './stores'
@@ -9,6 +10,7 @@ import { createStores, type Stores } from './stores'
 const DOME: Tent = { name: '돔', inners: [], ...tentFromForm(DEFAULT_FORMS.dome) }
 const FLAT: Tent = { name: '폴대 없음', outer: { kind: 'rect', w: 300, h: 200 }, inners: [] }
 const MAT: Item = { id: 'm1', name: '매트', category: 'MAT', shape: { kind: 'rect', w: 51, h: 183 }, color: 'green', countsArea: true, x: 0, y: 0, rotation: 0 }
+const LYING = PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!
 
 let stores: Stores
 const guide = () => stores.ui.getState().guide
@@ -56,22 +58,22 @@ describe('처음 온 사람 안내(소유자 요청 2026-12-22): 시작과 기�
 
 describe('안내 단계 넘어가기', () => {
   it('[다음]은 순서대로, 폴대가 없는 텐트는 옆면 단계를 뺌', () => {
-    expect(guideSteps(stores.doc.getState().layout)).toEqual(['add', 'move', 'check', 'side'])
+    expect(guideSteps(stores.doc.getState().layout)).toEqual(['add', 'move', 'person', 'check', 'side'])
     startGuide(stores)
     const seen = [guide()]
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       nextGuideStep(stores)
       seen.push(guide())
     }
-    expect(seen).toEqual(['add', 'move', 'check', 'side', 'end'])
+    expect(seen).toEqual(['add', 'move', 'person', 'check', 'side', 'end'])
     stores = createStores(createLayout(FLAT, { name: '시험' }))
-    expect(guideSteps(stores.doc.getState().layout)).toEqual(['add', 'move', 'check'])
+    expect(guideSteps(stores.doc.getState().layout)).toEqual(['add', 'move', 'person', 'check'])
     stores.ui.getState().patch({ guide: 'check' })
     nextGuideStep(stores)
     expect(guide()).toBe('end')
   })
 
-  it('물건을 놓으면 「옮기기」, 옮기거나 돌리면 「들어가는지 보기」로 저절로 넘어감', () => {
+  it('물건을 놓으면 「옮기기」, 옮기거나 돌리면 「사람 올리기」로 저절로 넘어감', () => {
     const off = watchGuide(stores)
     startGuide(stores)
     commit((d) => addItem(d, MAT))
@@ -83,7 +85,7 @@ describe('안내 단계 넘어가기', () => {
     commit((d) => {
       d.items[0]!.rotation = 90
     })
-    expect(guide()).toBe('check')
+    expect(guide()).toBe('person')
     off()
   })
 
@@ -97,7 +99,7 @@ describe('안내 단계 넘어가기', () => {
     })
     expect(guide()).toBe('move')
     stores.doc.getState().endGesture()
-    expect(guide()).toBe('check')
+    expect(guide()).toBe('person')
     off()
   })
 
@@ -118,6 +120,31 @@ describe('안내 단계 넘어가기', () => {
     expect(guide()).toBe('move')
     commit((d) => {
       d.items[0]!.x = 30
+    })
+    expect(guide()).toBe('person')
+    off()
+  })
+
+  it('사람을 매트나 의자 위에 올리면(소유자 요청 2026-12-22) 「들어가는지 보기」로, 바닥에 놓기만 하면 그대로', () => {
+    const off = watchGuide(stores)
+    commit((d) => addItem(d, MAT))
+    stores.ui.getState().patch({ guide: 'person' })
+    commit((d) => addItem(d, { ...itemFromPreset(LYING, [80, 0]), id: 'p' }))
+    expect(guide()).toBe('person')
+    commit((d) => {
+      d.items[1]!.x = 0
+    })
+    expect(guide()).toBe('check')
+    off()
+  })
+
+  it('옮기다가 이미 사람을 올렸으면 「사람 올리기」는 건너뜀', () => {
+    const off = watchGuide(stores)
+    startGuide(stores)
+    commit((d) => addItem(d, { ...itemFromPreset(LYING, [80, 0]), id: 'p' }))
+    commit((d) => addItem(d, MAT))
+    commit((d) => {
+      d.items[0]!.x = 0
     })
     expect(guide()).toBe('check')
     off()

@@ -106,9 +106,9 @@
   }
 }
 
-.shell-desktop[data-guide='add'] .shell-desktop__left,
+.shell-desktop:is([data-guide='add'], [data-guide='person']) .shell-desktop__left,
 .shell-desktop[data-guide='side'] [data-guide-target='side'],
-.shell-mobile[data-guide='add'] .shell-tool[aria-label='+물건'][aria-expanded='false'],
+.shell-mobile:is([data-guide='add'], [data-guide='person']) .shell-tool[aria-label='+물건'][aria-expanded='false'],
 .shell-mobile[data-guide='side'] .shell-mtopbar .shell-menu > button {
   outline: 2px solid var(--accent);
   outline-offset: -2px;

@@ -13,11 +13,12 @@ export function useGuideStep(): GuideStep | null {
   return useUi((s) => (s.mode === 'place' && !s.measuring ? s.guide : null))
 }
 
-/** 셸이 누를 곳을 강조할 단계(data-guide, guide.css). 옆면 보기를 켠 뒤에는 화살표가 보이므로 강조하지 않습니다. */
+/** 셸이 누를 곳을 강조할 단계(data-guide, guide.css). 옆면 보기를 켠 뒤에는 화살표가 보이고, 사람을 놓은 뒤에는 끌면 되므로 강조하지 않습니다. */
 export function useGuideTarget(): GuideStep | undefined {
   const step = useGuideStep()
   const sideOn = useUi((s) => s.sideView !== null)
-  return step === null || (step === 'side' && sideOn) ? undefined : step
+  const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
+  return step === null || (step === 'side' && sideOn) || (step === 'person' && hasPerson) ? undefined : step
 }
 
 function useGuideText(step: GuideStep, variant: Variant): string {
@@ -25,10 +26,20 @@ function useGuideText(step: GuideStep, variant: Variant): string {
   const libraryOpen = useUi((s) => s.mobileSheet === 'library')
   const sideOn = useUi((s) => s.sideView !== null)
   const hasPoles = useDoc((s) => (s.layout.tent.poles?.length ?? 0) > 0)
+  const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'MAT' || it.category === 'CHAIR'))
+  const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
+  const addText = () => {
+    if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요'
+    return libraryOpen ? '목록에서 매트나 의자를 하나 눌러 보세요' : '아래 [물건]을 눌러 매트나 의자를 놓아 보세요'
+  }
   switch (step) {
     case 'add':
-      if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요'
-      return libraryOpen ? '목록에서 매트나 의자를 하나 눌러 보세요' : '아래 [물건]을 눌러 매트나 의자를 놓아 보세요'
+      return addText()
+    case 'person':
+      if (!hasPlace) return addText()
+      if (hasPerson) return '사람을 끌어 매트나 의자 위에 올려 보세요. 그 높이만큼 올라가요'
+      if (mobile && libraryOpen) return '목록의 [사람]에서 하나 눌러 보세요'
+      return `${mobile ? '아래 [물건]' : '왼쪽 목록'}의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요`
     case 'move':
       return '끌어서 옮기고, 둥근 손잡이로 돌려 보세요'
     case 'check':

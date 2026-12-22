@@ -3,8 +3,9 @@
 import { useId, type JSX } from 'react'
 import { getTentHeights } from '../../app/derived'
 import { outerRing, ringBBox, transformRing, worldRing } from '../../core/geom'
-import { createLayout, type Item, type Layout, type Pt } from '../../core/model'
+import { createLayout, type Item, type Layout, type PersonPose, type Pt } from '../../core/model'
 import { itemFromPreset, makeItem } from '../../core/ops/items'
+import { settlePeople } from '../../core/ops/people'
 import { PERSON_PRESETS, personDetail } from '../../core/person'
 import { sideView } from '../../core/sideView'
 import { tentFromForm } from '../../core/tentForm'
@@ -13,14 +14,15 @@ import { colorCss, THEME } from '../theme'
 
 export const HERO_TEXT = '내 매트와 의자가 텐트에 들어가는지 미리 확인하세요'
 
-/** 그림에 쓰는 배치: 돔텐트에 매트 둘과 의자, 누운 사람 */
+/** 그림에 쓰는 배치: 돔텐트에 매트 둘과 의자, 매트에 누운 사람과 의자에 앉은 사람 */
 function sampleLayout(): Layout {
   const tent = { name: '예시', inners: [], ...tentFromForm({ kind: 'dome', corners: 4, w: 280, d: 210, h: 140 }) }
   const layout = createLayout(tent, { name: '예시' })
   const mat = (x: number, color: 'green' | 'blue') => makeItem({ name: '매트', category: 'MAT', shape: { kind: 'rect', w: 60, h: 183, radii: [6, 6, 6, 6] }, color, countsArea: true, height: 9 }, [x, 0])
-  const chair = makeItem({ name: '의자', category: 'CHAIR', shape: { kind: 'rect', w: 52, h: 50, radii: [8, 8, 8, 8] }, color: 'brown', countsArea: true, height: 65 }, [72, 0])
-  const lying = itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!, [-75, 0])
-  layout.items = [mat(-75, 'green'), mat(-5, 'blue'), chair, lying]
+  const chair = makeItem({ name: '의자', category: 'CHAIR', shape: { kind: 'rect', w: 52, h: 50, radii: [8, 8, 8, 8] }, color: 'brown', countsArea: true, height: 65 }, [0, -20])
+  const person = (pose: PersonPose, at: Pt) => itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === pose)!, at)
+  layout.items = [mat(-75, 'green'), mat(75, 'blue'), chair, person('lie', [-75, 0]), person('sit', [0, -6])]
+  settlePeople(layout)
   return layout
 }
 
