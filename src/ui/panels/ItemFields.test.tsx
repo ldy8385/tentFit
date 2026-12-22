@@ -209,7 +209,7 @@ describe('사람 모형(소유자 요청 2026-12-22)', () => {
   it('키를 넣으면 모양·높이가 바뀌고 크기 줄에 보인다(한 번에 되돌리기)', () => {
     const stores = setup([sitting()], ['p'])
     expect(input('키').value).toBe('170')
-    expect(screen.getByTestId('item-size').textContent).toBe('82.2×53.8 cm · 높이 92.5 cm')
+    expect(screen.getByTestId('item-size').textContent).toBe('82.2×53.7 cm · 높이 92.5 cm')
     typeAndEnter('키', '185')
     expect(docItem(stores, 'p')).toMatchObject({ person: { pose: 'sit', stature: 185 }, shape: personShape({ pose: 'sit', stature: 185 }), x: 10, y: 20 })
     expect(screen.getByTestId('item-size').textContent).toContain('높이 100.6 cm')

@@ -330,7 +330,7 @@ test.describe('도형 도구(2026-10-14)', () => {
     expect(made).toMatchObject({ name: '앉은 사람', category: 'PERSON', person: { pose: 'sit', stature: 170 }, countsArea: false })
 
     const props = properties(page)
-    await expect(props.getByTestId('item-size')).toHaveText('82.2×53.8 cm · 높이 92.5 cm')
+    await expect(props.getByTestId('item-size')).toHaveText('82.2×53.7 cm · 높이 92.5 cm')
     await expect(props.getByRole('button', { name: '모양 편집' })).toHaveCount(0)
     const stature = props.getByLabel('키', { exact: true })
     await stature.fill('185')

@@ -256,7 +256,7 @@ describe('buildScene — 물건', () => {
     expect(parts.get('chair')).toEqual([]) // 50cm: 이너로도 max ≤ 36.4 안
   })
 
-  it('사람 모형(소유자 요청 2026-12-22): 이름표는 키, 안쪽 선은 몸통·머리, 벽 뚫음은 부위마다', () => {
+  it('사람 모형(소유자 요청 2026-12-22): 이름표는 키, 안쪽은 위에서 보이는 면, 벽 뚫음은 부위마다', () => {
     // 400×400, 가운데 기둥 150: 높이 = 150 × (1 − max(|x|,|y|)/200). 앉은키 92.5 이상 = max ≤ 76.7
     const tent: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }
     const sit = PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!

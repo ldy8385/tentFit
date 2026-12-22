@@ -5,7 +5,7 @@ import { outlineSize } from '../core/dimEdit'
 import { levelRegionTent, type TentHeights } from '../core/innerHeight'
 import { area, intersect, outerRing, region, regionRings, ringBBox, subtract, unionAll, worldRing, type Region } from '../core/geom'
 import { EPS_AREA, itemHeight, round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
-import { personDetail, worldParts } from '../core/person'
+import { personDetail, worldParts, type PersonFace } from '../core/person'
 import { drawGridOrigin } from '../core/polygonEdit'
 import { GRID_STEP, validGridStep } from '../core/snap'
 import { CLASH_TOLERANCE } from '../core/sideView'
@@ -117,8 +117,8 @@ export type ItemNode = {
    * 폴대 텐트에서는 그 자리 텐트가 물건 높이보다 낮은 바닥 부분(벽을 뚫음). 이 부분만 빨간 빗금으로 칠합니다.
    */
   outParts: Pt[][]
-  /** 사람 모형의 윤곽 안쪽 선(몸통·머리, 물건 좌표, 2026-12-22). 물건은 null */
-  detail: readonly Pt[][] | null
+  /** 사람 모형에서 위에서 보이는 면들(물건 좌표, 2026-12-22). 물건은 null */
+  detail: readonly PersonFace[] | null
   dimmed: boolean
 }
 

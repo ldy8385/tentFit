@@ -91,7 +91,7 @@ export async function renderLayoutPng(layout: Layout, stats: Stats, opts?: { mea
       }
       world.add(ring === null ? new Konva.Circle({ x: it.x, y: it.y, radius: (it.shape as { d: number }).d / 2, ...attrs }) : poly(ring, attrs))
       if (it.person !== undefined) {
-        for (const r of personDetail(it.person)) world.add(poly(transformRing(r, it.x, it.y, it.rotation), { fill: attrs.fill, stroke: attrs.stroke, strokeWidth: u * k }))
+        for (const f of personDetail(it.person)) world.add(poly(transformRing(f.ring, it.x, it.y, it.rotation), { ...(f.filled ? { fill: attrs.fill } : {}), stroke: attrs.stroke, strokeWidth: u * k }))
       }
       world.add(label(it.name, [it.x, it.y], color('text-primary', '#1D1B17'), 11 * u))
     }

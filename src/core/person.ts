@@ -6,14 +6,19 @@
 // - 가부좌 무릎 너비 0.484(775/1600)·깊이 0.316(505/1600): Luthra, Indian Anthropometric Dimension(IJRESM 1-10, 2018), 120명 평균.
 // - 머리(너비 0.094·길이 0.109·높이 0.135)와 발(길이 0.147)은 표준 체형 어림값. 어른 비율이라 어린이는 실제보다 머리가 작게 나옵니다.
 // 방향: 누우면 머리가 위(y−), 앉거나 서면 앞이 아래(y+).
-import { regionOf, regionRings, ringArea, ringBBox, transformRing } from './geom'
+import { EMPTY_REGION, labelPoint, pieces, pointInRing, region, regionOf, regionRings, ringArea, ringBBox, subtract, transformRing, unionAll } from './geom'
 import { round1, type Item, type ItemPreset, type Person, type PersonPose, type Pt, type Shape } from './model'
 
 export type PersonPartKind = 'foot' | 'leg' | 'arm' | 'torso' | 'neck' | 'head'
-/** ring = 바닥 모양(물건 좌표, cm), z0~z1 = 높이 범위(cm) */
-export type PersonPart = { kind: PersonPartKind; ring: Pt[]; z0: number; z1: number }
+/** ring = 바닥 모양(물건 좌표, cm), z0~z1 = 높이 범위(cm). crossed = 가부좌로 엇갈린 다리(위로 온 쪽·아래로 간 쪽) */
+export type PersonPart = { kind: PersonPartKind; ring: Pt[]; z0: number; z1: number; crossed?: 'over' | 'under' }
+
+/** 위에서 보이는 면 하나. filled가 아니면 다른 면이 이미 칠한 자리 안(몸통 위에 온 머리)이라 선만 그립니다 */
+export type PersonFace = { ring: Pt[]; filled: boolean }
 
 const OVAL_POINTS = 24
+/** 이보다 작은 면(키² 대비)은 부스러기라 그리지 않습니다(키 170이면 3cm²) */
+const MIN_FACE = 0.0001
 
 function oval(cx: number, cy: number, rx: number, ry: number): Pt[] {
   return Array.from({ length: OVAL_POINTS }, (_, i): Pt => {
@@ -52,51 +57,88 @@ function pair(kind: PersonPartKind, ring: Pt[], z0: number, z1: number): PersonP
   ]
 }
 
-/** 키가 1일 때의 부위 */
+/** 두 원을 감싼 모양(허벅지·정강이·발) */
+function limb([x0, y0]: Pt, r0: number, [x1, y1]: Pt, r1: number): Pt[] {
+  const half = OVAL_POINTS / 2
+  const dir = Math.atan2(y1 - y0, x1 - x0)
+  const open = Math.acos((r0 - r1) / Math.hypot(x1 - x0, y1 - y0))
+  const arc = (cx: number, cy: number, r: number, from: number, to: number) =>
+    Array.from({ length: half + 1 }, (_, i): Pt => {
+      const t = from + ((to - from) * i) / half
+      return [cx + r * Math.cos(t), cy + r * Math.sin(t)]
+    })
+  return [...arc(x1, y1, r1, dir - open, dir + open), ...arc(x0, y0, r0, dir + open, dir + 2 * Math.PI - open)]
+}
+
+/** 가부좌한 다리 하나(무릎이 x+): 허벅지는 비스듬히 앞으로, 정강이는 앞에서 가운데를 지나 반대쪽으로, 발은 반대쪽 무릎 앞에 */
+const CROSSED_LEG: readonly PersonPart[] = [
+  { kind: 'leg', ring: limb([0.058, 0], 0.06, [0.194, 0.118], 0.048), z0: 0, z1: 0.12 },
+  { kind: 'leg', ring: limb([0.194, 0.124], 0.046, [-0.036, 0.196], 0.021), z0: 0, z1: 0.12 },
+  { kind: 'foot', ring: limb([-0.036, 0.2], 0.023, [-0.127, 0.209], 0.032), z0: 0, z1: 0.07 },
+]
+
+/** 키가 1일 때의 부위. 위에서 볼 때 위에 있는 것부터(personDetail이 이 차례로 가림) */
 const UNIT_PARTS: Readonly<Record<PersonPose, PersonPart[]>> = {
   lie: [
-    ...pair('leg', smooth([[0.002, -0.03], [0.1, -0.03], [0.1, 0.06], [0.085, 0.24], [0.066, 0.44], [0.066, 0.475], [0.014, 0.475], [0.014, 0.44], [0.004, 0.06]]), 0, 0.093),
-    { kind: 'neck', ring: smooth(mirrored([[0.036, -0.4], [0.036, -0.27]])), z0: 0, z1: 0.08 },
     { kind: 'head', ring: oval(0, -0.4325, 0.047, 0.0675), z0: 0, z1: 0.109 },
-    // 몸 옆에 붙인 팔: 어깨(0.811)에서 주먹(0.449)까지, 두 팔 바깥이 위팔사이너비
-    ...pair('arm', smooth([[0.08, -0.312], [0.118, -0.306], [0.135, -0.26], [0.135, -0.1], [0.13, 0.02], [0.126, 0.051], [0.106, 0.051], [0.102, -0.02], [0.098, -0.2]]), 0, 0.09),
     { kind: 'torso', ring: smooth(mirrored([[0.05, -0.325], [0.098, -0.311], [0.106, -0.25], [0.09, -0.13], [0.1, -0.02], [0.092, 0.03]])), z0: 0, z1: 0.14 },
     // 발끝이 위로(발 길이 0.147, 조금 벌어져 낮아짐)
     ...pair('foot', smooth([[0.012, 0.435], [0.07, 0.435], [0.085, 0.47], [0.085, 0.5], [0.02, 0.5], [0.012, 0.48]]), 0, 0.14),
+    ...pair('leg', smooth([[0.002, -0.03], [0.1, -0.03], [0.1, 0.06], [0.085, 0.24], [0.066, 0.44], [0.066, 0.475], [0.014, 0.475], [0.014, 0.44], [0.004, 0.06]]), 0, 0.093),
+    // 몸 옆에 붙인 팔: 어깨(0.811)에서 주먹(0.449)까지, 두 팔 바깥이 위팔사이너비
+    ...pair('arm', smooth([[0.08, -0.312], [0.118, -0.306], [0.135, -0.26], [0.135, -0.1], [0.13, 0.02], [0.126, 0.051], [0.106, 0.051], [0.102, -0.02], [0.098, -0.2]]), 0, 0.09),
+    { kind: 'neck', ring: smooth(mirrored([[0.036, -0.4], [0.036, -0.27]])), z0: 0, z1: 0.08 },
   ],
   sit: [
-    {
-      kind: 'leg',
-      ring: smooth(mirrored([[0.06, -0.077], [0.12, -0.07], [0.2, 0.02], [0.242, 0.09], [0.242, 0.17], [0.19, 0.225], [0.08, 0.239]])),
-      z0: 0,
-      z1: 0.12,
-    },
-    { kind: 'torso', ring: oval(0, 0, 0.135, 0.075), z0: 0, z1: 0.353 },
-    { kind: 'neck', ring: oval(0, 0, 0.036, 0.036), z0: 0.34, z1: 0.43 },
     { kind: 'head', ring: oval(0, 0.012, 0.047, 0.0545), z0: 0.409, z1: 0.544 },
+    { kind: 'torso', ring: oval(0, 0, 0.135, 0.075), z0: 0, z1: 0.353 },
+    ...CROSSED_LEG.map((p): PersonPart => ({ ...p, crossed: 'over' })),
+    ...CROSSED_LEG.map((p): PersonPart => ({ ...p, ring: flipX(p.ring), crossed: 'under' })),
+    { kind: 'neck', ring: oval(0, 0, 0.036, 0.036), z0: 0.34, z1: 0.43 },
   ],
   stand: [
-    ...pair('foot', smooth([[0.02, -0.05], [0.07, -0.05], [0.085, 0.04], [0.085, 0.097], [0.03, 0.097], [0.02, 0.03]]), 0, 0.04),
-    ...pair('leg', oval(0.05, 0, 0.048, 0.05), 0, 0.5),
-    { kind: 'torso', ring: oval(0, 0, 0.135, 0.072), z0: 0.449, z1: 0.811 },
-    { kind: 'neck', ring: oval(0, 0, 0.036, 0.036), z0: 0.79, z1: 0.89 },
     { kind: 'head', ring: oval(0, 0.012, 0.047, 0.0545), z0: 0.865, z1: 1 },
+    { kind: 'torso', ring: oval(0, 0, 0.135, 0.072), z0: 0.449, z1: 0.811 },
+    ...pair('leg', oval(0.05, 0, 0.048, 0.05), 0, 0.5),
+    ...pair('foot', smooth([[0.02, -0.05], [0.07, -0.05], [0.085, 0.04], [0.085, 0.097], [0.03, 0.097], [0.02, 0.03]]), 0, 0.04),
+    { kind: 'neck', ring: oval(0, 0, 0.036, 0.036), z0: 0.79, z1: 0.89 },
   ],
 }
 
-type Built = { parts: PersonPart[]; detail: Pt[][]; shape: Shape; height: number }
+/** 한 덩어리로 보이는 부위끼리 같은 이름: 허벅지와 정강이, 아래로 간 다리와 그 발(발목이 위 다리에 가림) */
+const layerOf = (p: PersonPart): string => (p.crossed === 'under' ? 'under' : p.kind)
+
+/** 위에서 볼 때 실제로 보이는 면들(소유자 요청 2026-12-22): 위에 있는 부위가 아래를 가려, 겹쳐 칠하거나 가려진 선이 비치지 않습니다 */
+function visibleFaces(parts: readonly PersonPart[], stature: number): PersonFace[] {
+  const rings: Pt[][] = []
+  let covered = EMPTY_REGION
+  for (const name of new Set(parts.map(layerOf))) {
+    const layer = regionOf(parts.filter((p) => layerOf(p) === name).map((p) => p.ring))
+    for (const piece of pieces(subtract(layer, covered))) {
+      if (piece.area >= MIN_FACE * stature * stature) rings.push(regionRings(piece.region)[0]!)
+    }
+    covered = unionAll([covered, layer])
+  }
+  // 고리는 구멍을 메운 바깥 윤곽이라, 구멍 자리에 온 면(몸통 안 머리)은 이미 칠해져 있음
+  return rings.map((ring): PersonFace => {
+    const at = labelPoint(region(ring))
+    return { ring, filled: !rings.some((o) => o !== ring && ringArea(o) > ringArea(ring) && pointInRing(at, o)) }
+  })
+}
+
+type Built = { parts: PersonPart[]; detail: PersonFace[]; shape: Shape; height: number }
 
 function build(person: Person): Built {
   const k = person.stature
-  const scaled = UNIT_PARTS[person.pose].map((p): PersonPart => ({ kind: p.kind, ring: p.ring.map(([x, y]): Pt => [x * k, y * k]), z0: p.z0 * k, z1: p.z1 * k }))
+  const scaled = UNIT_PARTS[person.pose].map((p): PersonPart => ({ ...p, ring: p.ring.map(([x, y]): Pt => [x * k, y * k]), z0: p.z0 * k, z1: p.z1 * k }))
   const box = ringBBox(scaled.flatMap((p) => p.ring))
   const [cx, cy] = [(box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2]
   const parts = scaled.map((p): PersonPart => ({ ...p, ring: p.ring.map(([x, y]): Pt => [x - cx, y - cy]) }))
-  // 부위가 모두 겹쳐 이어지므로 합친 윤곽은 고리 하나(두 다리·발 사이에 갇힌 틈은 버림)
+  // 부위가 모두 겹쳐 이어지므로 합친 윤곽은 고리 하나(두 다리·발 사이, 가부좌한 허벅지와 정강이 사이에 갇힌 틈은 버림)
   const outline = regionRings(regionOf(parts.map((p) => p.ring))).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a))
   return {
     parts,
-    detail: (['torso', 'head'] as const).flatMap((kind) => parts.filter((p) => p.kind === kind).map((p) => p.ring)),
+    detail: visibleFaces(parts, k),
     shape: { kind: 'polygon', points: outline.map(([x, y]): Pt => [round1(x), round1(y)]) },
     height: round1(Math.max(...parts.map((p) => p.z1))),
   }
@@ -121,8 +163,8 @@ export function personParts(person: Person): PersonPart[] {
   return built(person).parts
 }
 
-/** 위에서 볼 때 윤곽 안쪽에 그릴 고리(몸통, 머리 순서) */
-export function personDetail(person: Person): Pt[][] {
+/** 위에서 볼 때 윤곽 안쪽에 그릴 면들. 같은 자세·키면 같은 배열 */
+export function personDetail(person: Person): PersonFace[] {
   return built(person).detail
 }
 

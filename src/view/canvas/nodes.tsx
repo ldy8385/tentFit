@@ -343,13 +343,13 @@ export const ItemShape = memo(function ItemShape(props: ItemShapeProps): JSX.Ele
         perfectDrawEnabled={false}
         shadowForStrokeEnabled={false}
       />
-      {/* 사람 모형의 몸통·머리(소유자 요청 2026-12-22). 누름은 윤곽이 받습니다 */}
-      {node.detail?.map((ring, i) => (
+      {/* 사람 모형에서 위에서 보이는 면(소유자 요청 2026-12-22). 누름은 윤곽이 받습니다 */}
+      {node.detail?.map(({ ring, filled }, i) => (
         <Line
           key={i}
           points={ring.flat()}
           closed
-          fill={node.fill}
+          fill={filled ? node.fill : undefined}
           stroke={node.stroke}
           strokeWidth={DETAIL_STROKE_PX}
           strokeScaleEnabled={false}
