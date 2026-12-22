@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StoresProvider, createStores, type Stores } from '../../app/stores'
 import { createLayout, type Item, type Tent } from '../../core/model'
+import { itemFromPreset } from '../../core/ops/items'
+import { PERSON_PRESETS } from '../../core/person'
 import { SelectionSheet } from './SelectionSheet'
 
 afterEach(cleanup)
@@ -95,6 +97,22 @@ describe('SelectionSheet 1개', () => {
     expect(screen.getAllByRole('button', { name: '모양 편집' })).toHaveLength(1)
   })
 
+})
+
+describe('SelectionSheet 사람 모형(소유자 요청 2026-12-22)', () => {
+  it('요약 줄은 키, 펼치면 키 입력', () => {
+    setup([{ ...itemFromPreset(PERSON_PRESETS[0]!, [0, 0]), id: 'p' }], ['p'])
+    expect(screen.getByText('키 170cm · 회전 0°')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /펼치기/ }))
+    expect((screen.getByLabelText('키') as HTMLInputElement).value).toBe('170')
+  })
+
+  it('여러 개를 고르면 목록에도 키', () => {
+    setup([{ ...itemFromPreset(PERSON_PRESETS[0]!, [0, 0]), id: 'p' }, item('a')], ['p', 'a'])
+    fireEvent.click(screen.getByRole('button', { name: /펼치기/ }))
+    expect(screen.getByText('키 170cm')).toBeTruthy()
+    expect(screen.getByText('90×60')).toBeTruthy()
+  })
 })
 
 describe('SelectionSheet 여러 개', () => {

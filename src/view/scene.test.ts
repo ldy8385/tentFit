@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { itemFromPreset } from '../core/ops/items'
+import { PERSON_PRESETS, personDetail } from '../core/person'
 import { tentHeightsOf, type TentHeights } from '../core/innerHeight'
 import { createLayout, type Inner, type Item, type Layout, type Pt, type Shape, type Tent } from '../core/model'
 import { computeStats } from '../core/stats'
@@ -252,6 +254,29 @@ describe('buildScene — 물건', () => {
     expect(totalArea(parts.get('tall')!)).toBeGreaterThan(40 * 40 - (2 * inner) ** 2 - 60)
     expect(totalArea(parts.get('tall')!)).toBeLessThan(40 * 40 - (2 * inner) ** 2 + 60)
     expect(parts.get('chair')).toEqual([]) // 50cm: 이너로도 max ≤ 36.4 안
+  })
+
+  it('사람 모형(소유자 요청 2026-12-22): 이름표는 키, 안쪽 선은 몸통·머리, 벽 뚫음은 부위마다', () => {
+    // 400×400, 가운데 기둥 150: 높이 = 150 × (1 − max(|x|,|y|)/200). 앉은키 92.5 이상 = max ≤ 76.7
+    const tent: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }
+    const sit = PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!
+    const l = layoutWith(tent, [
+      { ...itemFromPreset(sit, [50, 0]), id: 'ok' },
+      { ...itemFromPreset(sit, [80, 0]), id: 'head' },
+      item('box', { kind: 'rect', w: 82, h: 54 }, 50, 0, { height: 92.5 }),
+    ])
+    const nodes = new Map(buildScene(input(l, { heights: tentHeightsOf(tent, buildZones(tent)) })).items.map((n) => [n.id, n]))
+    expect(nodes.get('ok')!.outParts).toEqual([])
+    expect(nodes.get('box')!.outParts.length).toBeGreaterThan(0)
+    const head = nodes.get('head')!.outParts
+    expect(totalArea(head)).toBeGreaterThan(50)
+    expect(totalArea(head)).toBeLessThan(16 * 19) // 머리 자리보다 넓지 않음
+    expect(nodes.get('ok')!.label).toBe('앉은 사람 170cm')
+    expect(nodes.get('ok')!.detail).toBe(personDetail({ pose: 'sit', stature: 170 }))
+    expect(nodes.get('box')!.detail).toBeNull()
+    // 점유 면적에서 뺀 물건은 긴 대시지만(6-4) 사람 윤곽은 늘 실선(점선이면 사람으로 알아보기 어려움)
+    expect(l.items[0]!.countsArea).toBe(false)
+    expect(nodes.get('ok')!.dash).toBeNull()
   })
 
   it('텐트 편집 모드면 모든 물건이 흐려진다', () => {

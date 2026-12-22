@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { CATEGORY_LABELS, ITEM_CATEGORIES, LIMITS, round1, type Color, type ItemCategory, type Shape } from '../../core/model'
+import { CATEGORY_LABELS, LIMITS, round1, SHAPE_CATEGORIES, type Color, type ItemCategory, type Shape } from '../../core/model'
 import { nextColor } from '../../core/ops/items'
 import { addCustomItem } from '../../app/actions'
 import { useStores } from '../../app/stores'
@@ -64,7 +64,7 @@ export function NewShapeForm(p: { onDone(): void; onCancel(): void; inSheet?: bo
   }
 
   const chooseCategory = (value: string) => {
-    const next = ITEM_CATEGORIES.find((c) => c === value)
+    const next = SHAPE_CATEGORIES.find((c) => c === value)
     if (next === undefined) return
     setCategory(next)
     if (next === 'RUG') setCountsArea(false)
@@ -138,7 +138,7 @@ export function NewShapeForm(p: { onDone(): void; onCancel(): void; inSheet?: bo
             value={category}
             onChange={(e) => chooseCategory(e.target.value)}
           >
-            {ITEM_CATEGORIES.map((c) => (
+            {SHAPE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
               </option>

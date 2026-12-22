@@ -1,21 +1,23 @@
 import type { ReactNode } from 'react'
 import { ringBBox, shapeRing } from '../../core/geom'
-import type { Color, Shape } from '../../core/model'
+import type { Color, Person, Shape } from '../../core/model'
+import { personDetail } from '../../core/person'
 import { colorCss } from '../theme'
 
 const SVG_STYLE = { display: 'block', overflow: 'visible' } as const
 
 /**
+ * 사람 모형은 윤곽 안에 몸통·머리도 그립니다(2026-12-22).
  * 라이브러리 견본·새 도형 미리보기용 작은 SVG(시안 검토 "라이브러리 견본도 실제 모양으로").
  * 상자(size×size px) 안에 비율을 지켜 맞춥니다. 점유 면적 제외 물건은 캔버스와 같은 긴 대시(6-4).
  */
-export function ShapeSwatch(p: { shape: Shape; color: Color; countsArea?: boolean; size: number }) {
+export function ShapeSwatch(p: { shape: Shape; color: Color; countsArea?: boolean; person?: Person | undefined; size: number }) {
   const css = colorCss(p.color)
   const style = {
     fill: css.fill,
     stroke: css.stroke,
     strokeWidth: 1.5,
-    strokeDasharray: p.countsArea === false ? '6 4' : undefined,
+    strokeDasharray: p.countsArea === false && p.person === undefined ? '6 4' : undefined,
     vectorEffect: 'non-scaling-stroke',
   } as const
   const s = p.shape
@@ -38,6 +40,10 @@ export function ShapeSwatch(p: { shape: Shape; color: Color; countsArea?: boolea
   return (
     <svg style={SVG_STYLE} width={p.size} height={p.size} viewBox={viewBox} aria-hidden="true" focusable="false">
       {body}
+      {p.person !== undefined &&
+        personDetail(p.person).map((ring, i) => (
+          <polygon key={i} data-shape="person-detail" points={ring.map(([x, y]) => `${x},${y}`).join(' ')} style={{ ...style, strokeWidth: 1 }} />
+        ))}
     </svg>
   )
 }

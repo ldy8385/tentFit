@@ -6,7 +6,7 @@ import { useDoc, useStores, useUi } from '../../app/stores'
 import { expandSelection } from '../../core/ops/groups'
 import { NumberField } from '../fields/NumberField'
 import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setRotation } from './commands'
-import { dimsText } from './itemDims'
+import { sizeText } from './itemDims'
 import './panels.css'
 
 /** 입력칸 대상 id에 선택 id 목록을 담는 구분자(uuid에는 쉼표가 없음) */
@@ -69,7 +69,7 @@ export function MultiFields(p: { compact?: boolean } = {}): JSX.Element {
                 style={{ background: `var(--obj-${it.color}-fill)`, borderColor: `var(--obj-${it.color})` }}
               />
               <span className="tf-multi__name">{it.name}</span>
-              <span className="tf-multi__dims tf-num">{dimsText(it.shape)}</span>
+              <span className="tf-multi__dims tf-num">{sizeText(it)}</span>
               <span className="tf-multi__check" aria-hidden="true">
                 ✓
               </span>

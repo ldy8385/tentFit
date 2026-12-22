@@ -6,6 +6,7 @@ import type { MeasurementRow } from '../app/measureActions'
 import { formatPercent, type Stats } from '../core/stats'
 import { outlineBBox, ringBBox, shapeRing, transformRing, worldRing } from '../core/geom'
 import type { Layout, Pt } from '../core/model'
+import { personDetail } from '../core/person'
 import { innerColor, THEME, vestColor } from '../ui/theme'
 
 export const PNG_LONG_EDGE = 2048
@@ -86,9 +87,12 @@ export async function renderLayoutPng(layout: Layout, stats: Stats, opts?: { mea
         fill: color(`obj-${it.color}-fill`, '#DDE7F5'),
         stroke: color(`obj-${it.color}`, '#4A7FD0'),
         strokeWidth: 1.5 * u * k,
-        dash: it.countsArea ? undefined : [6 * u * k, 4 * u * k],
+        dash: it.countsArea || it.person !== undefined ? undefined : [6 * u * k, 4 * u * k],
       }
       world.add(ring === null ? new Konva.Circle({ x: it.x, y: it.y, radius: (it.shape as { d: number }).d / 2, ...attrs }) : poly(ring, attrs))
+      if (it.person !== undefined) {
+        for (const r of personDetail(it.person)) world.add(poly(transformRing(r, it.x, it.y, it.rotation), { fill: attrs.fill, stroke: attrs.stroke, strokeWidth: u * k }))
+      }
       world.add(label(it.name, [it.x, it.y], color('text-primary', '#1D1B17'), 11 * u))
     }
     // 측정선

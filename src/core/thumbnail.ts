@@ -161,7 +161,7 @@ function itemPaint(item: Item, pal: Record<ColorKey, string>): Paint {
     fillOpacity: item.countsArea ? 0.7 : 0.3,
     stroke: c,
     strokeWidth: 1,
-    dashed: !item.countsArea,
+    dashed: !item.countsArea && item.person === undefined,
   }
 }
 

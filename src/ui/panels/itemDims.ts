@@ -1,6 +1,6 @@
 // 물건 치수 표시(스펙 §4.1 선택 속성: 사각형 가로·세로, 원 지름, 다각형 바운딩 박스 가로·세로).
 import { outlineSize } from '../../core/dimEdit'
-import { round1, type Shape } from '../../core/model'
+import { round1, type Person, type Shape } from '../../core/model'
 
 export type ItemDims = { kind: 'rect' | 'polygon'; w: number; h: number } | { kind: 'circle'; d: number }
 
@@ -22,4 +22,9 @@ export function itemDims(shape: Shape): ItemDims {
 export function dimsText(shape: Shape): string {
   const d = itemDims(shape)
   return d.kind === 'circle' ? `⌀${d.d}` : `${d.w}×${d.h}`
+}
+
+/** 물건은 치수('200×60'), 사람 모형은 키('키 170cm', 2026-12-22) */
+export function sizeText(it: { shape: Shape; person?: Person | undefined }): string {
+  return it.person === undefined ? dimsText(it.shape) : `키 ${it.person.stature}cm`
 }

@@ -36,7 +36,7 @@ import { expandSelection } from '../../core/ops/groups'
 import { targetWorldRing, type TentTarget } from '../../core/ops/tent'
 import { applyTransform, moveItems } from '../../core/ops/items'
 import { worldRing } from '../../core/geom'
-import { buildSnapContext, snapMove, SNAP_PX, type Seg, type SnapContext, type SnapLock } from '../../core/snap'
+import { buildSnapContext, hasSnapEdges, snapMove, SNAP_PX, type Seg, type SnapContext, type SnapLock } from '../../core/snap'
 import { toPointerKind, type PointerKind } from '../../store/ui'
 import { blurActiveInput } from '../../ui/fields/blurActive'
 import { THEME } from '../../ui/theme'
@@ -123,7 +123,7 @@ export function snapOn(enabled: boolean, alt: boolean): boolean {
   return enabled !== alt
 }
 
-/** 끌기 시작 때 자석 맞춤 준비: 붙을 대상(끄는 물건 빼고), 끄는 물건 고리(원은 격자용 상자만), 모두 0·90·180·270°인지 */
+/** 끌기 시작 때 자석 맞춤 준비: 붙을 대상(끄는 물건 빼고), 끄는 물건 고리(원·사람 모형은 격자용만), 모두 0·90·180·270°인지 */
 function snapPrepFor(layout: Layout, ids: string[], gridStep: number): { ctx: SnapContext; rings: Pt[][]; gridRings: Pt[][]; axisAligned: boolean; lock: SnapLock } {
   const set = new Set(ids)
   const moving = layout.items.filter((it) => set.has(it.id))
@@ -140,7 +140,7 @@ function snapPrepFor(layout: Layout, ids: string[], gridStep: number): { ctx: Sn
       ])
     } else {
       const ring = worldRing(it)
-      rings.push(ring)
+      if (hasSnapEdges(it)) rings.push(ring)
       gridRings.push(ring)
     }
   }
@@ -859,8 +859,11 @@ class BoardController {
       this.lastTap = { id, at: now }
       if (last !== null && last.id === id && now - last.at <= DOUBLE_TAP_MS) {
         this.lastTap = null
-        ui.patch({ itemMaker: { editId: id } })
-        return
+        // 사람 모형은 키로만 바꾸므로 모양 편집이 없습니다(2026-12-22)
+        if (layout.items.find((it) => it.id === id)?.person === undefined) {
+          ui.patch({ itemMaker: { editId: id } })
+          return
+        }
       }
       this.select(expanded)
       return

@@ -231,6 +231,9 @@ export function TentContent(props: { scene: Scene; zoom: number; dim?: TentDim }
   )
 }
 
+/** 사람 모형 안쪽 선 굵기(화면 px) */
+const DETAIL_STROKE_PX = 1
+
 export type ItemShapeProps = {
   node: ItemNode
   zoom: number
@@ -264,6 +267,7 @@ function sameItemProps(a: ItemShapeProps, b: ItemShapeProps): boolean {
     p.strokeWidth === q.strokeWidth &&
     p.label === q.label &&
     p.labelVisible === q.labelVisible &&
+    p.detail === q.detail &&
     p.dimmed === q.dimmed &&
     (!p.labelVisible || a.zoom === b.zoom) &&
     a.selected === b.selected &&
@@ -339,6 +343,20 @@ export const ItemShape = memo(function ItemShape(props: ItemShapeProps): JSX.Ele
         perfectDrawEnabled={false}
         shadowForStrokeEnabled={false}
       />
+      {/* 사람 모형의 몸통·머리(소유자 요청 2026-12-22). 누름은 윤곽이 받습니다 */}
+      {node.detail?.map((ring, i) => (
+        <Line
+          key={i}
+          points={ring.flat()}
+          closed
+          fill={node.fill}
+          stroke={node.stroke}
+          strokeWidth={DETAIL_STROKE_PX}
+          strokeScaleEnabled={false}
+          listening={false}
+          perfectDrawEnabled={false}
+        />
+      ))}
       {node.labelVisible && zoom > 0 && (
         <Text
           x={(box.minX + box.maxX) / 2}

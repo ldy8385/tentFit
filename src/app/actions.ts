@@ -16,6 +16,7 @@ import {
   nextColor,
   setItemHeight,
   setItemShape,
+  setPersonStature,
   resizeItem,
   rotateItems,
   selectionPivot,
@@ -107,6 +108,11 @@ export function setHeight(stores: Stores, id: string, h: number): void {
     if (it === undefined || h === itemHeight(it)) return
     setItemHeight(d, id, h)
   })
+}
+
+/** 사람 모형의 키(cm, 소유자 요청 2026-12-22): 모양과 높이가 함께 바뀝니다. */
+export function setStature(stores: Stores, id: string, cm: number): void {
+  stores.doc.getState().commit((d) => setPersonStature(d, id, cm))
 }
 
 /** 숫자 입력으로 치수 바꾸기(사각형 w·h, 원 d, 다각형 바운딩 박스 가로·세로) */

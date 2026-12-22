@@ -10,6 +10,7 @@ describe('commands — app/actions 다시 내보내기만(보류 Minor #23)', ()
     expect(commands.rotateBy90).toBe(actions.rotateBy90)
     expect(commands.setProps).toBe(actions.setProps)
     expect(commands.setRotation).toBe(actions.setRotation)
+    expect(commands.setStature).toBe(actions.setStature)
   })
 
   it('다른 것은 내보내지 않는다', () => {
@@ -21,6 +22,7 @@ describe('commands — app/actions 다시 내보내기만(보류 Minor #23)', ()
       'setHeight',
       'setProps',
       'setRotation',
+      'setStature',
     ])
   })
 })

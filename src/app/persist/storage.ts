@@ -406,6 +406,7 @@ export async function saveMyItem(item: Item): Promise<Saved<ItemPreset>> {
   )
   const preset: ItemPreset = { id: `my/${newId()}`, name, category: item.category, shape: centered(item.shape), color: item.color, countsArea: item.countsArea }
   if (item.height !== undefined) preset.height = item.height
+  if (item.person !== undefined) preset.person = item.person
   const ok = await commitLists({ items: addIfAbsent([preset]) })
   return { preset, writeFailed: !ok }
 }

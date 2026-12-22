@@ -10,7 +10,10 @@ import {
   snapPointToGrid,
   snapRotate,
   type SnapContext,
+  hasSnapEdges,
 } from './snap'
+import { itemFromPreset } from './ops/items'
+import { PERSON_PRESETS } from './person'
 import { itemWarnings } from './stats'
 import { buildZones } from './zones'
 
@@ -103,6 +106,15 @@ describe('buildSnapContext', () => {
     expect(ctx.walls.every((w) => w.kind !== 'item')).toBe(true)
     expect(ctx.gridOrigin).toEqual([-300, -150])
     expect(ctx.gridStep).toBe(10)
+  })
+
+  it('사람 모형은 윤곽이 짧은 선이라 원처럼 뺀다(소유자 요청 2026-12-22)', () => {
+    const person = { ...itemFromPreset(PERSON_PRESETS[0]!, [0, 0]), id: 'p' }
+    const ctx = buildSnapContext(layoutOf(rectTent(600, 300, []), [person]), { exclude: new Set(), mode: 'items' })
+    expect(ctx.edges.filter((e) => e.kind === 'item')).toEqual([])
+    expect(hasSnapEdges(person)).toBe(false)
+    expect(hasSnapEdges(item('a', { kind: 'rect', w: 100, h: 50 }, 0, 0))).toBe(true)
+    expect(hasSnapEdges(item('b', { kind: 'circle', d: 40 }, 0, 0))).toBe(false)
   })
 
   it('외곽 변의 법선은 텐트 바깥을 향한다', () => {

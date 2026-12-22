@@ -4,12 +4,12 @@ import { savedToast, saveMyItem } from '../../app/persist/storage'
 import type { JSX } from 'react'
 import { useId } from 'react'
 import { useStores } from '../../app/stores'
-import { CATEGORY_LABELS, ITEM_CATEGORIES, itemHeight, LIMITS, type Item } from '../../core/model'
+import { CATEGORY_LABELS, itemHeight, LIMITS, SHAPE_CATEGORIES, type Item } from '../../core/model'
 import { NumberField } from '../fields/NumberField'
 import { TextField } from '../fields/TextField'
 import { INPUT_FONT_PX } from '../fields/numberInput'
 import { ColorSwatches } from './ColorSwatches'
-import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setHeight, setProps, setRotation } from './commands'
+import { deleteAndDeselect, duplicateAndSelect, rotateBy90, setHeight, setProps, setRotation, setStature } from './commands'
 import { SavePresetForm } from './SavePresetForm'
 import { dimsText } from './itemDims'
 import './panels.css'
@@ -28,22 +28,37 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
       <div className="tf-item-size">
         <span className="tf-field__label">크기</span>
         <span className="tf-item-size__value" data-testid="item-size">
-          {dimsText(item.shape)} cm
+          {dimsText(item.shape)} cm{item.person !== undefined && ` · 높이 ${itemHeight(item)} cm`}
         </span>
-        <button type="button" className="tf-btn" onClick={() => stores.ui.getState().patch({ itemMaker: { editId: item.id } })}>
-          모양 편집
-        </button>
+        {item.person === undefined && (
+          <button type="button" className="tf-btn" onClick={() => stores.ui.getState().patch({ itemMaker: { editId: item.id } })}>
+            모양 편집
+          </button>
+        )}
       </div>
       {/* 높이(옆면 보기, 2026-12-21): 값이 없으면 분류 기본값을 보임. 배치 화면에서도 고침(소유자 요청 2026-12-21), [모양 편집] 화면에도 같은 칸 */}
-      <NumberField
-        label="높이"
-        unit="cm"
-        value={itemHeight(item)}
-        targetId={item.id}
-        min={LIMITS.length[0]}
-        max={LIMITS.length[1]}
-        onCommit={(id, h) => setHeight(stores, id, h)}
-      />
+      {item.person === undefined ? (
+        <NumberField
+          label="높이"
+          unit="cm"
+          value={itemHeight(item)}
+          targetId={item.id}
+          min={LIMITS.length[0]}
+          max={LIMITS.length[1]}
+          onCommit={(id, h) => setHeight(stores, id, h)}
+        />
+      ) : (
+        // 사람 모형(소유자 요청 2026-12-22): 키만 넣으면 모양과 높이가 정해집니다
+        <NumberField
+          label="키"
+          unit="cm"
+          value={item.person.stature}
+          targetId={item.id}
+          min={LIMITS.stature[0]}
+          max={LIMITS.stature[1]}
+          onCommit={(id, cm) => setStature(stores, id, cm)}
+        />
+      )}
       <button
         type="button"
         className="tf-btn"
@@ -55,7 +70,7 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
       >
         내 도형으로 저장
       </button>
-      {import.meta.env.DEV && !compact && <SavePresetForm key={item.id} item={item} />}
+      {import.meta.env.DEV && !compact && item.person === undefined && <SavePresetForm key={item.id} item={item} />}
 
       <div className="tf-rotate-row" data-compact={compact}>
         {/* 회전은 아무 실수나 받고 [0,360)으로 정규화합니다(§5.1). 400 → 40 */}
@@ -80,27 +95,29 @@ export function ItemFields(p: { item: Item; compact?: boolean }): JSX.Element {
         <ColorSwatches value={item.color} onChange={(color) => setProps(stores, item.id, { color })} />
       </div>
 
-      <div className="tf-field">
-        <label className="tf-field__label" htmlFor={categoryId}>
-          카테고리
-        </label>
-        <select
-          id={categoryId}
-          className="tf-select"
-          style={{ fontSize: INPUT_FONT_PX }}
-          value={item.category}
-          onChange={(e) => {
-            const category = ITEM_CATEGORIES.find((c) => c === e.target.value)
-            if (category !== undefined) setProps(stores, item.id, { category })
-          }}
-        >
-          {ITEM_CATEGORIES.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
-            </option>
-          ))}
-        </select>
-      </div>
+      {item.person === undefined && (
+        <div className="tf-field">
+          <label className="tf-field__label" htmlFor={categoryId}>
+            카테고리
+          </label>
+          <select
+            id={categoryId}
+            className="tf-select"
+            style={{ fontSize: INPUT_FONT_PX }}
+            value={item.category}
+            onChange={(e) => {
+              const category = SHAPE_CATEGORIES.find((c) => c === e.target.value)
+              if (category !== undefined) setProps(stores, item.id, { category })
+            }}
+          >
+            {SHAPE_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <label className="tf-toggle">
         <input

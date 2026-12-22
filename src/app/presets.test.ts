@@ -1,19 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { ITEM_CATEGORIES } from '../core/model'
+import { SHAPE_CATEGORIES } from '../core/model'
+import { PERSON_PRESETS } from '../core/person'
 import legacyItems from '../test/fixtures/legacy-items.json'
 import itemsJson from '../../presets/items.json'
 import { DEFAULT_TENT_PRESET_ID, defaultTentPreset, loadGenericTents } from '../test/genericTents'
 import { genericTentsFrom, itemPresetsFrom, loadItemPresets } from './presets'
 
 describe('loadItemPresets', () => {
-  it('저장소 presets/items.json을 그대로 읽는다(예시 물건은 2026-10-14에 뺐고, 실제 매트가 들어올 자리)', () => {
-    expect(loadItemPresets()).toHaveLength(itemsJson.items.length)
+  it('저장소 presets/items.json 뒤에 사람 모형 셋을 더해 읽는다(소유자 요청 2026-12-22)', () => {
+    const items = loadItemPresets()
+    expect(items).toHaveLength(itemsJson.items.length + 3)
+    expect(items.slice(-3)).toEqual(PERSON_PRESETS)
+    expect(new Set(items.map((p) => p.id)).size).toBe(items.length)
   })
 
   it('예전 예시 20개(테스트 고정 데이터)도 같은 파서로 읽고 카테고리 6개가 모두 있다', () => {
     const items = itemPresetsFrom(legacyItems)
     expect(items).toHaveLength(20)
-    expect(new Set(items.map((p) => p.category))).toEqual(new Set(ITEM_CATEGORIES))
+    expect(new Set(items.map((p) => p.category))).toEqual(new Set(SHAPE_CATEGORIES))
     expect(new Set(items.map((p) => p.id)).size).toBe(20)
   })
 

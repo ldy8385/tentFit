@@ -1,6 +1,6 @@
 import { CATEGORY_LABELS, ITEM_CATEGORIES, type ItemCategory, type ItemPreset } from '../../core/model'
 import { withSubject } from '../area/warningRows'
-import { dimsText } from '../panels/itemDims'
+import { sizeText } from '../panels/itemDims'
 
 /** 'MINE' = 내 도형(이 브라우저에 저장한 물건, id가 my/로 시작, 2026-10-15) */
 export type CategoryFilter = ItemCategory | 'ALL' | 'MINE'
@@ -40,9 +40,9 @@ export function emptyLibraryText(filter: CategoryFilter): string {
   return `아직 등록된 ${withSubject(what)} 없어요 · [새 도형]으로 직접 만들 수 있어요`
 }
 
-/** 목록 행 아래 줄: 「내 도형 · 190×60」, 「NEMO · 183×51」, 「200×60」 */
+/** 목록 행 아래 줄: 「내 도형 · 190×60」, 「NEMO · 183×51」, 「200×60」, 사람 모형은 「키 170cm」 */
 export function rowMeta(p: ItemPreset): string {
-  const dims = dimsText(p.shape)
+  const dims = sizeText(p)
   if (isMine(p)) return `내 도형 · ${dims}`
   return p.brand === undefined ? dims : `${p.brand} · ${dims}`
 }

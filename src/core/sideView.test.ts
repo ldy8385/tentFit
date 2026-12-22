@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { tentHeightsOf } from './innerHeight'
+import { itemFromPreset } from './ops/items'
+import { PERSON_PRESETS } from './person'
 import { createLayout, type Item, type Layout, type Tent } from './model'
 import { faceAxes, sideView, SIDE_FACE_LABELS, SIDE_FACES } from './sideView'
 import { buildZones } from './zones'
@@ -122,5 +124,86 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     expect(skin[0]).toEqual([-50, 0])
     expect(skin.at(-1)).toEqual([50, 0])
     expect(Math.max(...skin.map(([, z]) => z))).toBeCloseTo(100 - 10 * Math.SQRT2, 0)
+  })
+
+  describe('사람 모형(소유자 요청 2026-12-22)', () => {
+    /** 400×400 바닥, 가운데 기둥 150cm. 높이 = 150 × (1 − max(|x|,|y|)/200) */
+    const WIDE: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }
+    const person = (pose: 'lie' | 'sit' | 'stand', x: number, y = 0): Item => ({ ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === pose)!, [x, y]), id: pose })
+    const viewOf = (it: Item, face: 'front' | 'left' = 'front', tent: Tent = WIDE) => {
+      const l = layoutOf(tent, [it])
+      return sideView(l, hts(l), face).items[0]!
+    }
+
+    it('앉은 사람: 부위별 높이로 재서, 낮은 무릎이 벽 가까이 가도 닿지 않음', () => {
+      const it = viewOf(person('sit', 50)) // 무릎 끝 x=91(높이 81), 어깨 끝 73(95), 머리 끝 58(106)
+      expect(it.h).toBeCloseTo(92.5, 1)
+      expect(it.u1).toBeCloseTo(91, 0)
+      expect(it.clash).toBe(false)
+      expect(it.overs).toEqual([])
+      // 같은 크기 상자였다면 닿음
+      expect(viewOf({ ...thing('box', 50, 0, { height: 92.5 }), shape: { kind: 'rect', w: 82, h: 54 } }).clash).toBe(true)
+    })
+
+    it('머리가 벽에 닿으면 머리 폭만', () => {
+      const it = viewOf(person('sit', 80)) // 머리 끝 x=88(높이 84 < 92.5), 어깨 끝 103(73 > 60)
+      expect(it.clash).toBe(true)
+      expect(it.overs).toHaveLength(1)
+      const us = it.overs[0]!.line.map(([u]) => u)
+      expect(Math.min(...us)).toBeGreaterThan(71) // 머리 폭 72..88 안
+      expect(Math.round(Math.max(...us))).toBe(88)
+      for (const [u, z] of it.overs[0]!.line) expect(z).toBeCloseTo(150 * (1 - u / 200), 0)
+    })
+
+    it('머리와 무릎이 같은 자리에서 닿으면 머리 쪽을 보임(부위가 바뀌면 선을 나눔)', () => {
+      // 높이 90 기둥: 앉은키 92.5는 어디서나 닿고, 무릎(20cm)은 max ≥ 156에서만
+      const low: Tent = { ...WIDE, poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 90 }] }
+      const it = viewOf(person('sit', 0, 140), 'front', low) // 무릎 앞 y=167(높이 15)
+      const zAt = (u: number) => it.overs.flatMap((o) => o.line).reduce((a, b) => (Math.abs(b[0] - u) < Math.abs(a[0] - u) ? b : a))[1]
+      expect(it.overs.length).toBeGreaterThanOrEqual(3) // 왼쪽 몸 · 머리 · 오른쪽 몸
+      expect(zAt(0)).toBeGreaterThan(25) // 머리 자리 천(y 120 안팎이면 30대), 무릎 쪽 15가 아님
+      expect(zAt(35)).toBeLessThan(20)
+    })
+
+    it('몸이 텐트 밖으로 걸치면 텐트 안에 든 부분만 재고, 선이 들쭉날쭉하지 않음', () => {
+      const lie = viewOf(person('lie', 0, 150)) // y 65..235, 텐트 끝 200
+      expect(lie.clash).toBe(true)
+      // 종아리 폭(두 다리 사이 틈 빼고)은 텐트 끝을 지나므로 모두 바닥 높이. 허벅지 바깥은 텐트 안에서 끝나 더 높음
+      const zs = lie.overs.flatMap((o) => o.line.filter(([u]) => Math.abs(u) > 2 && Math.abs(u) < 10).map(([, z]) => z))
+      expect(zs.length).toBeGreaterThan(8)
+      expect(Math.max(...zs)).toBeLessThan(1)
+      expect(Math.max(...lie.ceiling.map(([, z]) => z))).toBeLessThan(70) // 어깨 끝(팔)까지 이어짐
+      const stand = viewOf(person('stand', 0, 260)) // 통째로 밖
+      expect(stand).toMatchObject({ clash: false, overs: [], ceiling: [] })
+    })
+
+    it('몸 윤곽: 고리로 그리고 폭·높이가 모형과 같음, 물건은 null', () => {
+      const it = viewOf(person('sit', 0))
+      const us = it.body!.flat().map(([u]) => u)
+      const zs = it.body!.flat().map(([, z]) => z)
+      expect([Math.min(...us), Math.max(...us)].map(Math.round)).toEqual([-41, 41])
+      expect(Math.min(...zs)).toBeCloseTo(0, 1)
+      expect(Math.max(...zs)).toBeCloseTo(92.5, 1)
+      expect(it.stature).toBe(170)
+      const box = viewOf(thing('box', 0, 0))
+      expect(box.body).toBeNull()
+      expect(box.stature).toBeNull()
+    })
+
+    it('누운 사람을 옆에서 보면 키만큼 길고 낮음, 폴대가 없어도 몸은 그림', () => {
+      const it = viewOf(person('lie', 0), 'left', { ...WIDE, poles: [] })
+      expect(it.u1 - it.u0).toBeCloseTo(170, 0)
+      expect(it.h).toBeLessThan(25)
+      expect(it.body!.length).toBeGreaterThan(0)
+      expect(it.ceiling).toEqual([])
+    })
+
+    it('천장선: 앉거나 서면 머리 위만, 누우면 몸 전체 위', () => {
+      const sit = viewOf(person('sit', 0)).ceiling
+      expect([sit[0]![0], sit.at(-1)![0]].map(Math.round)).toEqual([-8, 8]) // 머리 폭
+      expect(Math.min(...sit.map(([, z]) => z))).toBeGreaterThan(131) // 머리(y −21..−2) 위 가장 낮은 곳 134
+      const lie = viewOf(person('lie', 0), 'left').ceiling
+      expect([lie[0]![0], lie.at(-1)![0]].map(Math.round)).toEqual([-85, 85])
+    })
   })
 })

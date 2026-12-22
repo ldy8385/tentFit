@@ -3,6 +3,7 @@ import { produce } from 'immer'
 import { CATEGORY_HEIGHTS, COLOR_KEYS, createLayout, itemHeight, type Item, type ItemPreset, type Layout, type Pt, type Tent } from '../model'
 import { outerRing, pointInRing, ringBBox, transformRing, worldRing } from '../geom'
 import { buildZones } from '../zones'
+import { personHeight, personShape, PERSON_PRESETS } from '../person'
 import {
   addItem,
   applyTransform,
@@ -18,6 +19,7 @@ import {
   selectionPivot,
   setItemHeight,
   setItemProps,
+  setPersonStature,
   uniqueItemName,
   uniqueName,
 } from './items'
@@ -470,6 +472,44 @@ describe('duplicateItems', () => {
   })
 })
 
+describe('사람 모형(소유자 요청 2026-12-22)', () => {
+  const sit = PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!
+
+  it('라이브러리에서 놓으면 자세·키·높이를 가진 물건', () => {
+    const it = itemFromPreset(sit, [10, 20])
+    expect(it).toMatchObject({ name: '앉은 사람', category: 'PERSON', person: { pose: 'sit', stature: 170 }, height: 92.5, x: 10, y: 20 })
+    expect(it.shape).toEqual(personShape({ pose: 'sit', stature: 170 }))
+  })
+
+  it('키를 바꾸면 모양과 높이가 함께 바뀌고 자리·회전·이름은 그대로', () => {
+    const l = layoutOf([{ ...itemFromPreset(sit, [10, 20]), id: 'p', rotation: 30 }])
+    const next = get(run(l, (d) => setPersonStature(d, 'p', 185)), 'p')
+    expect(next.person).toEqual({ pose: 'sit', stature: 185 })
+    expect(next.shape).toEqual(personShape({ pose: 'sit', stature: 185 }))
+    expect(next.height).toBe(personHeight({ pose: 'sit', stature: 185 }))
+    expect(next).toMatchObject({ x: 10, y: 20, rotation: 30, name: '앉은 사람' })
+  })
+
+  it('키는 50~250cm·0.1cm로, 같은 값·사람이 아닌 물건·숫자 아님은 그대로(같은 참조)', () => {
+    const l = layoutOf([{ ...itemFromPreset(sit, [0, 0]), id: 'p' }, mat('m', 100, 0)])
+    expect(get(run(l, (d) => setPersonStature(d, 'p', 400)), 'p').person?.stature).toBe(250)
+    expect(get(run(l, (d) => setPersonStature(d, 'p', 10)), 'p').person?.stature).toBe(50)
+    expect(get(run(l, (d) => setPersonStature(d, 'p', 165.04)), 'p').person?.stature).toBe(165)
+    expect(run(l, (d) => setPersonStature(d, 'p', 170))).toBe(l)
+    expect(run(l, (d) => setPersonStature(d, 'm', 180))).toBe(l)
+    expect(run(l, (d) => setPersonStature(d, 'p', Number.NaN))).toBe(l)
+  })
+
+  it('복제해도 사람(이름은 다음 번호)', () => {
+    const l = layoutOf([{ ...itemFromPreset(sit, [0, 0]), id: 'p' }])
+    let made: string[] = []
+    const next = run(l, (d) => {
+      made = duplicateItems(d, ['p'])
+    })
+    expect(get(next, at(made, 0))).toMatchObject({ name: '앉은 사람 2', person: { pose: 'sit', stature: 170 }, height: 92.5 })
+  })
+})
+
 describe('selectionPivot', () => {
   it('1개면 그 물건의 원점(회전해 있어도)', () => {
     const l = layoutOf([mat('a', 12.5, -7, { rotation: 33 })])
@@ -526,7 +566,7 @@ describe('uniqueName — 배치·물건·텐트 이름 공용 번호 규칙(스�
 
 describe('물건 높이(옆면 보기, 소유자 요청 2026-12-21)', () => {
   it('분류별 기본 높이: 매트 9·의자 50·테이블 30·수납·가구 40·깔개 1·기타 30, 값이 있으면 그 값', () => {
-    expect(CATEGORY_HEIGHTS).toEqual({ MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30 })
+    expect(CATEGORY_HEIGHTS).toEqual({ MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30, PERSON: 170 })
     expect(itemHeight({ category: 'CHAIR' })).toBe(50)
     expect(itemHeight({ category: 'CHAIR', height: 72 })).toBe(72)
   })

@@ -6,7 +6,9 @@ import { segmentStops } from '../../core/dimEdit'
 import { createLayout, type Item, type Shape, type Tent } from '../../core/model'
 import { installFakeMatchMedia, type FakeMedia } from '../../ui/shell/fakeMatchMedia'
 import { DESKTOP_QUERY } from '../../ui/shell/useIsDesktop'
-import { activeDimSubject, cornerPopoverPos, DimOverlay } from './DimOverlay'
+import { itemFromPreset } from '../../core/ops/items'
+import { PERSON_PRESETS } from '../../core/person'
+import { activeDimSubject, cornerPopoverPos, DimOverlay, placeDims } from './DimOverlay'
 
 // 외곽 600×300(사각형 템플릿). 치수 층은 텐트 편집 모드(편집기·만들기·모양 편집 화면)만입니다(2026-10-15).
 const TENT: Tent = { name: 't', outer: { kind: 'rect', w: 600, h: 300 }, outerTemplate: { kind: 'rect', w: 600, h: 300 }, inners: [] }
@@ -118,6 +120,15 @@ describe('DimOverlay', () => {
     act(() => s.ui.getState().patch({ segmentDims: true, symmetryAxis: 'x', symmetryMode: 'mirror' }))
     editTo('가로 구간 3', '130')
     expect(segValues(s, 'w')).toEqual([130, 100, 130])
+  })
+
+  it('사람 모형의 치수는 전체 가로·세로 상자로(윤곽 점마다 구간이 나뉘지 않게, 소유자 요청 2026-12-22)', () => {
+    const layout = createLayout(TENT, { name: 'l', id: 'L', now: '2026-12-22T00:00:00.000Z' })
+    layout.items = [{ ...itemFromPreset(PERSON_PRESETS[0]!, [10, 20]), id: 'p', rotation: 30 }]
+    const dim = placeDims({ mode: 'place', measuring: false, drawing: null, selection: ['p'] }, layout)[1]!
+    expect(dim.shape.kind).toBe('rect')
+    expect(dim.shape.kind === 'rect' && Math.round(dim.shape.h)).toBe(170)
+    expect(dim.place).toEqual({ x: 10, y: 20, rotation: 30 })
   })
 
   it('구간 치수: 배치 모드 읽기 전용 치수에도', () => {

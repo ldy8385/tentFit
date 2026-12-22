@@ -1,4 +1,4 @@
-import { normAngle, type Layout, type Pt, type Tent } from './model'
+import { type Item, normAngle, type Layout, type Pt, type Tent } from './model'
 import { outerRing, ringBBox, worldRing } from './geom'
 
 // ── 타입(계약) ─────────────────────────────────────────────────────────
@@ -121,9 +121,14 @@ export function gridOriginOf(tent: Pick<Tent, 'outer'>): Pt {
   return [bb.minX, bb.minY]
 }
 
+/** 변으로 붙는 물건인지. 원과 사람 모형(윤곽이 짧은 선 수십 개, 2026-12-22)은 붙을 변이 없습니다. */
+export function hasSnapEdges(item: Item): boolean {
+  return item.shape.kind !== 'circle' && item.person === undefined
+}
+
 /**
  * 끄는 동안 붙을 대상.
- * - mode 'items': 대상 = 외곽 + 이너 + exclude 에 없는 물건. 원은 모두 뺍니다.
+ * - mode 'items': 대상 = 외곽 + 이너 + exclude 에 없는 물건. 원과 사람 모형은 뺍니다.
  * - mode 'inner': 대상 = 외곽 + exclude 에 없는 이너(이너를 끄거나 꼭짓점을 끌 때).
  * walls(회전 스냅의 벽) = 외곽 + exclude 에 없는 이너. gridOrigin = 외곽 바운딩 박스 왼쪽 위.
  */
@@ -141,7 +146,7 @@ export function buildSnapContext(
   const edges: TargetEdge[] = [...walls]
   if (opts.mode === 'items') {
     for (const item of layout.items) {
-      if (opts.exclude.has(item.id) || item.shape.kind === 'circle') continue
+      if (opts.exclude.has(item.id) || !hasSnapEdges(item)) continue
       edges.push(...edgesOfRing(worldRing(item), 'item', `item:${item.id}`))
     }
   }

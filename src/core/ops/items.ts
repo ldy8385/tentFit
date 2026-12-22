@@ -6,15 +6,18 @@ import {
   LIMITS,
   newId,
   normAngle,
+  round1,
   type Color,
   type ColorKey,
   type Item,
   type ItemCategory,
   type ItemPreset,
   type Layout,
+  type Person,
   type Pt,
   type Shape,
 } from '../model'
+import { personHeight, personShape } from '../person'
 import { labelPoint, outerRing, pointInRing, ringBBox, worldRing } from '../geom'
 import { withRadii } from '../radii'
 import { shapesEqual } from '../templates'
@@ -36,6 +39,8 @@ export type NewItemInput = {
   countsArea: boolean
   /** 높이(cm). 없으면 분류 기본값 */
   height?: number
+  /** 사람 모형의 자세와 키(2026-12-22) */
+  person?: Person
   presetId?: string
 }
 
@@ -52,13 +57,14 @@ export function makeItem(input: NewItemInput, at: Pt): Item {
     countsArea: input.countsArea,
   }
   if (input.height !== undefined) item.height = clampLen(input.height)
+  if (input.person !== undefined) item.person = { ...input.person }
   if (input.presetId !== undefined) item.presetId = input.presetId
   return item
 }
 
 export function itemFromPreset(p: ItemPreset, at: Pt): Item {
   return makeItem(
-    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, ...(p.height !== undefined ? { height: p.height } : {}), presetId: p.id },
+    { name: p.name, shape: p.shape, color: p.color, category: p.category, countsArea: p.countsArea, ...(p.height !== undefined ? { height: p.height } : {}), ...(p.person !== undefined ? { person: p.person } : {}), presetId: p.id },
     at,
   )
 }
@@ -198,6 +204,19 @@ export function setItemHeight(d: Layout, id: string, h: number): void {
   it.height = clampLen(h)
 }
 
+/** 사람 모형의 키(cm, 50~250·0.1cm, 소유자 요청 2026-12-22). 바닥 모양과 높이를 새로 만들고 자리·회전은 그대로 둡니다. */
+export function setPersonStature(d: Layout, id: string, cm: number): void {
+  const it = findItem(d, id)
+  if (it?.person === undefined || !Number.isFinite(cm)) return
+  const [min, max] = LIMITS.stature
+  const stature = round1(Math.min(max, Math.max(min, cm)))
+  if (stature === it.person.stature) return
+  const person: Person = { pose: it.person.pose, stature }
+  it.person = person
+  it.shape = normalizeShape(personShape(person))
+  it.height = personHeight(person)
+}
+
 function scalePolygon(points: Pt[], sx: number, sy: number): Pt[] {
   return points.map((p) => [clampCoord(p[0] * sx), clampCoord(p[1] * sy)])
 }
@@ -287,6 +306,7 @@ function copyOf(src: Item, groupId: string | undefined, name: string): Item {
     countsArea: src.countsArea,
   }
   if (src.height !== undefined) c.height = src.height
+  if (src.person !== undefined) c.person = { ...src.person }
   if (src.presetId !== undefined) c.presetId = src.presetId
   if (groupId !== undefined) c.groupId = groupId
   return c

@@ -1,8 +1,9 @@
 // 옆면 보기(소유자 요청 2026-12-21, 배치 모드): 텐트 둘레 화살표로 면을 고르면 그쪽에 서서 본 모습을 그립니다.
 // PC는 오른쪽 패널 맨 위, 휴대폰은 「옆면」 시트. 텐트 윤곽(폴대로 계산)·땅·물건 상자(가까울수록 진하게)·40/90cm 점선,
 // 물건마다 바로 위 텐트 높이 선(천장선), 물건이 벽 밖으로 나간 자리는 그 선만 빨갛게(상자 테두리는 원래 색, 2026-12-21). 폴대가 없으면 바닥 폭만 그리고 안내합니다.
+// 사람 모형(2026-12-22)은 상자 대신 몸 윤곽, 빨간 선은 벽에 닿은 부위에만.
 // 이너 윤곽은 파란 점선(이너 바닥 위 물건의 천장선·벽 판단은 이너 높이, 2026-12-21).
-import { useId, useMemo, type CSSProperties, type JSX } from 'react'
+import { Fragment, useId, useMemo, type CSSProperties, type JSX } from 'react'
 import { useTentHeights } from '../../app/derived'
 import { closeSideView, pickSideFace } from '../../app/sideViewActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
@@ -72,36 +73,43 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
       {v.items.map((it, i) => {
         const c = colorCss(it.color)
         const w = Math.max(0.1, it.u1 - it.u0)
-        const clipId = `${uid}-clip-${String(i)}`
+        const paint = {
+          'data-part': 'item',
+          'data-id': it.id,
+          'data-clash': it.clash ? 'true' : 'false',
+          fill: c.fill,
+          stroke: c.stroke,
+          strokeWidth: fs / 10,
+          strokeDasharray: it.countsArea || it.body !== null ? undefined : `${String(fs / 2)} ${String(fs / 3)}`,
+        }
         return (
           <g key={it.id} opacity={it.clash ? 1 : 0.45 + 0.55 * it.near}>
-            <rect
-              data-part="item"
-              data-id={it.id}
-              data-clash={it.clash ? 'true' : 'false'}
-              x={it.u0}
-              y={-it.h}
-              width={w}
-              height={it.h}
-              fill={c.fill}
-              stroke={c.stroke}
-              strokeWidth={fs / 10}
-              strokeDasharray={it.countsArea ? undefined : `${String(fs / 2)} ${String(fs / 3)}`}
-            >
-              <title>{`${it.name} · 높이 ${round(it.h)}cm`}</title>
-            </rect>
+            {it.body === null ? (
+              <rect {...paint} x={it.u0} y={-it.h} width={w} height={it.h}>
+                <title>{`${it.name} · 높이 ${round(it.h)}cm`}</title>
+              </rect>
+            ) : (
+              <path {...paint} d={it.body.map((r) => `M${pts(r)}Z`).join('')} fillRule="evenodd" strokeLinejoin="round">
+                <title>{`${it.name} · 키 ${String(it.stature)}cm · 높이 ${round(it.h)}cm`}</title>
+              </path>
+            )}
             {/* 천장선(2026-12-21): 이 물건 바로 위 텐트 높이. 윤곽은 깊이 전체 최댓값이라 대각 벽 옆 물건은 이 선으로 닿는 걸 보입니다 */}
             {it.ceiling.length >= 2 && (
               <polyline data-part="ceiling" data-id={it.id} points={pts(it.ceiling)} fill="none" stroke={CEILING_STROKE} strokeWidth={fs / 8} />
             )}
-            {it.clash && it.ceiling.length >= 2 && (
-              <>
-                <clipPath id={clipId}>
-                  <rect x={it.u0} y={-it.h} width={w} height={it.h} />
-                </clipPath>
-                <polyline data-part="ceiling-over" data-id={it.id} points={pts(it.ceiling)} fill="none" stroke={CLASH_STROKE} strokeWidth={fs / 5} clipPath={`url(#${clipId})`} />
-              </>
-            )}
+            {it.overs
+              .filter((o) => o.line.length >= 2)
+              .map((o, k) => {
+                const clipId = `${uid}-clip-${String(i)}-${String(k)}`
+                return (
+                  <Fragment key={clipId}>
+                    <clipPath id={clipId}>
+                      <rect x={o.u0} y={-o.h} width={Math.max(0.1, o.u1 - o.u0)} height={o.h} />
+                    </clipPath>
+                    <polyline data-part="ceiling-over" data-id={it.id} points={pts(o.line)} fill="none" stroke={CLASH_STROKE} strokeWidth={fs / 5} clipPath={`url(#${clipId})`} />
+                  </Fragment>
+                )
+              })}
           </g>
         )
       })}

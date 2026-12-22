@@ -31,7 +31,8 @@
               "TABLE",
               "FURNITURE",
               "RUG",
-              "ETC"
+              "ETC",
+              "PERSON"
             ]
           },
           "shape": {
@@ -158,6 +159,28 @@
             "type": "number",
             "minimum": 1,
             "maximum": 5000
+          },
+          "person": {
+            "type": "object",
+            "properties": {
+              "pose": {
+                "type": "string",
+                "enum": [
+                  "lie",
+                  "sit",
+                  "stand"
+                ]
+              },
+              "stature": {
+                "type": "number",
+                "minimum": 50,
+                "maximum": 250
+              }
+            },
+            "required": [
+              "pose",
+              "stature"
+            ]
           }
         },
         "required": [

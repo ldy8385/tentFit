@@ -52,7 +52,7 @@ export function LibraryPanel(p: { onCollapse?: () => void } = {}) {
           <li key={p.id} className={isMine(p) ? 'tf-lib__mine' : undefined}>
             <button type="button" className="tf-lib__row" disabled={locked} aria-label={`${p.name} 추가`} onClick={() => add(p)}>
               <span className="tf-lib__thumb">
-                <ShapeSwatch shape={p.shape} color={p.color} countsArea={p.countsArea} size={32} />
+                <ShapeSwatch shape={p.shape} color={p.color} countsArea={p.countsArea} person={p.person} size={32} />
               </span>
               <span className="tf-lib__text">
                 <span className="tf-lib__name">{p.name}</span>

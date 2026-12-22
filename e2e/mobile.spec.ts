@@ -320,3 +320,18 @@ test('☰ 메뉴 「처음 화면」 = 텐트 고르기, [취소]로 보던 배�
   await expect(page).toHaveURL(editUrl)
   await waitReady(page)
 })
+
+test('사람 모형(소유자 요청 2026-12-22): [+물건] → 「사람」 → 누운 사람, 선택 시트를 펼쳐 키를 고친다', async ({ page }) => {
+  await addButton(page).tap()
+  await librarySheet(page).getByRole('button', { name: '사람', exact: true }).tap()
+  await librarySheet(page).getByRole('button', { name: '누운 사람 추가' }).tap()
+  const sheet = selectionSheet(page)
+  await expect(sheet).toContainText('키 170cm · 회전 0°')
+  await sheet.getByRole('button', { name: '펼치기' }).tap()
+  const stature = sheet.getByLabel('키', { exact: true })
+  await stature.scrollIntoViewIfNeeded()
+  await stature.fill('158')
+  await stature.press('Enter')
+  await expect(sheet).toContainText('키 158cm · 회전 0°')
+  expect((await getDoc(page)).layout.items.at(-1)).toMatchObject({ category: 'PERSON', person: { pose: 'lie', stature: 158 } })
+})

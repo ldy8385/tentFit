@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemPreset } from '../../core/model'
-import { brandOptions, categoryFilters, emptyLibraryText, filterByBrand, filterByCategory, liveBrand, liveCategory, sortByName } from './libraryUtils'
+import { PERSON_PRESETS } from '../../core/person'
+import { brandOptions, categoryFilters, emptyLibraryText, filterByBrand, filterByCategory, liveBrand, liveCategory, rowMeta, sortByName } from './libraryUtils'
 
 const p = (id: string, category: ItemPreset['category']): ItemPreset => ({
   id,
@@ -24,6 +25,13 @@ describe('filterByCategory', () => {
 describe('categoryFilters(라이브러리 칩)', () => {
   it("'전체' + 매트(늘) + 프리셋이 있는 카테고리만, ITEM_CATEGORIES 순서", () => {
     expect(categoryFilters([p('d', 'RUG'), p('b', 'CHAIR')]).map((c) => c.label)).toEqual(['전체', '매트', '의자', '깔개'])
+  })
+
+  it('사람 모형(소유자 요청 2026-12-22): 칩은 맨 뒤 「사람」, 아래 줄은 치수 대신 키', () => {
+    expect(categoryFilters([...PERSON_PRESETS, p('b', 'CHAIR')]).map((c) => c.label)).toEqual(['전체', '매트', '의자', '사람'])
+    const sit = PERSON_PRESETS.find((x) => x.person?.pose === 'sit')!
+    expect(rowMeta(sit)).toBe('키 170cm')
+    expect(rowMeta({ ...sit, id: 'my/1', person: { pose: 'sit', stature: 182.5 } })).toBe('내 도형 · 키 182.5cm')
   })
 
   it('프리셋이 하나도 없으면 전체·매트만', () => {

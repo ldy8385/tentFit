@@ -3,11 +3,13 @@ import { z } from 'zod'
 // ── 상수 ───────────────────────────────────────────────────────────────
 export type Pt = [number, number]
 
-/** 2: 텐트 폴대(2026-12-21). 옛 버전 앱이 폴대를 모르고 지운 채 다시 저장하지 않게 올렸습니다. */
-export const SCHEMA_VERSION = 4
+/** 2: 텐트 폴대, 3: 물건 높이(2026-12-21), 4: 폴대 기울기, 5: 사람 모형(2026-12-22). 옛 버전 앱이 모르는 칸을 지운 채 다시 저장하지 않게 올렸습니다. */
+export const SCHEMA_VERSION = 5
 
 export const COLOR_KEYS = ['blue', 'teal', 'green', 'purple', 'pink', 'gray', 'sky', 'brown'] as const
-export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC'] as const
+export const ITEM_CATEGORIES = ['MAT', 'CHAIR', 'TABLE', 'FURNITURE', 'RUG', 'ETC', 'PERSON'] as const
+/** 사람 모형 자세(소유자 요청 2026-12-22): 누움·앉음(가부좌)·일어섬 */
+export const PERSON_POSES = ['lie', 'sit', 'stand'] as const
 
 export const LIMITS = {
   length: [1, 5000],
@@ -16,6 +18,8 @@ export const LIMITS = {
   ngonN: [5, 12],
   /** 플라이와 이너 사이 간격(cm, 이너텐트 연결점, 2026-12-21) */
   innerGap: [0, 200],
+  /** 사람 모형의 키(cm, 2026-12-22) */
+  stature: [50, 250],
 } as const
 
 /** 넓이 판정에서 무시하는 잔여 넓이(cm²) */
@@ -143,12 +147,20 @@ export const TentSchema = z.object({
 
 export const ItemCategorySchema = z.enum(ITEM_CATEGORIES)
 
+/** 사람 모형(소유자 요청 2026-12-22): 자세와 키(cm). 도형과 높이는 이 둘로 만듭니다(core/person). */
+export const PersonSchema = z.object({
+  pose: z.enum(PERSON_POSES),
+  stature: z.number().min(LIMITS.stature[0]).max(LIMITS.stature[1]),
+})
+
 export const ItemSchema = PlacedSchema.extend({
   color: ColorSchema,
   category: ItemCategorySchema,
   countsArea: z.boolean(),
   /** 높이(cm, 옆면 보기·소유자 요청 2026-12-21). 없으면 분류 기본값(CATEGORY_HEIGHTS) */
   height: LengthSchema.optional(),
+  /** 사람 모형이면 자세와 키(2026-12-22). shape·height는 여기서 만든 값 */
+  person: PersonSchema.optional(),
   groupId: IdSchema.optional(),
   presetId: z.string().optional(),
 })
@@ -188,6 +200,8 @@ export const ItemPresetSchema = z.object({
   countsArea: z.boolean(),
   /** 높이(cm). 없으면 분류 기본값 */
   height: LengthSchema.optional(),
+  /** 사람 모형이면 자세와 키(「내 도형」에 저장한 사람) */
+  person: PersonSchema.optional(),
 })
 
 export const ExportFileSchema = z.object({
@@ -246,6 +260,8 @@ export type Placed = z.infer<typeof PlacedSchema>
 export type Inner = z.infer<typeof InnerSchema>
 export type Tent = z.infer<typeof TentSchema>
 export type ItemCategory = z.infer<typeof ItemCategorySchema>
+export type Person = z.infer<typeof PersonSchema>
+export type PersonPose = Person['pose']
 export type ColorKey = z.infer<typeof ColorKeySchema>
 export type Color = z.infer<typeof ColorSchema>
 export type Item = z.infer<typeof ItemSchema>
@@ -257,8 +273,8 @@ export type ItemPreset = z.infer<typeof ItemPresetSchema>
 export type ExportFile = z.infer<typeof ExportFileSchema>
 export type TentFileEntry = z.infer<typeof TentFileEntrySchema>
 
-/** 높이가 없는 물건의 분류별 높이(cm, 소유자 결정 2026-12-21: 매트 9·의자 50·테이블 30·가구 40·기타 30, 깔개는 1로 둠) */
-export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30 }
+/** 높이가 없는 물건의 분류별 높이(cm, 소유자 결정 2026-12-21: 매트 9·의자 50·테이블 30·가구 40·기타 30, 깔개는 1로 둠. 사람은 모형이 높이를 늘 적음) */
+export const CATEGORY_HEIGHTS: Readonly<Record<ItemCategory, number>> = { MAT: 9, CHAIR: 50, TABLE: 30, FURNITURE: 40, RUG: 1, ETC: 30, PERSON: 170 }
 
 /** 물건 높이(cm): 값이 있으면 그 값, 없으면 분류 기본값 */
 export function itemHeight(it: { category: ItemCategory; height?: number | undefined }): number {
@@ -272,7 +288,11 @@ export const CATEGORY_LABELS: Record<ItemCategory, string> = {
   FURNITURE: '수납·가구',
   RUG: '깔개',
   ETC: '기타',
+  PERSON: '사람',
 }
+
+/** 물건에 고를 수 있는 카테고리. 「사람」은 사람 모형에만 붙습니다(2026-12-22). */
+export const SHAPE_CATEGORIES: readonly ItemCategory[] = ITEM_CATEGORIES.filter((c) => c !== 'PERSON')
 
 // ── 함수 ───────────────────────────────────────────────────────────────
 /** 0.1 단위 반올림. -0을 남기지 않습니다. */

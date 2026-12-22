@@ -23,6 +23,8 @@ import {
   type StatRow,
   type Stats,
 } from './stats'
+import { itemFromPreset } from './ops/items'
+import { PERSON_PRESETS } from './person'
 import { buildZones } from './zones'
 
 // 골든 공통 조건(스펙 §13.2): 외곽 rect 600×300 @원점, 이너 rect 300×300 @(150,0)(오른쪽 벽 공유), 매트 200×60
@@ -526,4 +528,19 @@ describe('리뷰 회귀: 기울어진 벽에 붙인 이너를 꽉 채우면 100%
       expect(s.inners[0]!.occupied + s.inners[0]!.free).toBeCloseTo(s.inners[0]!.area, 6)
     })
   }
+})
+
+describe('사람 모형(소유자 요청 2026-12-22)', () => {
+  const lie = PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!
+
+  it('점유 면적에는 들어가지 않지만 이너 벽에 걸치면 알림(다리가 벽을 지나 누울 수 없으므로)', () => {
+    // 이너 x 0..300. 가로로 누워 x −85..85
+    const across = { ...itemFromPreset(lie, [0, 0]), id: 'p', rotation: 90 }
+    const stats = computeStats(layoutOf(baseTent(), [across]))
+    expect(stats.warnings.p).toEqual({ outside: false, straddles: ['in1'] })
+    expect(stats.totalTent.occupied).toBe(0)
+    // 깔개처럼 면적에서 뺀 다른 물건은 그대로 알리지 않음
+    const rug = item('rug', rect(170, 46), 0, 0, { countsArea: false, category: 'RUG' })
+    expect(computeStats(layoutOf(baseTent(), [rug])).warnings).toEqual({})
+  })
 })

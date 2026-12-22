@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react'
 import itemsJson from '../../presets/items.json'
 import type { ItemPreset, TentPreset } from '../core/model'
+import { PERSON_PRESETS } from '../core/person'
 import { parseItemPresetFile, parseTentPresetFile } from '../core/presets'
 
 export function itemPresetsFrom(json: unknown): ItemPreset[] {
@@ -19,9 +20,9 @@ export function genericTentsFrom(json: unknown): TentPreset[] {
 
 let itemCache: ItemPreset[] | null = null
 
-/** presets/items.json. 처음 부를 때 한 번만 파싱하고 같은 배열을 돌려줍니다(읽기 전용으로 쓰세요). */
+/** presets/items.json과 사람 모형(core/person, 2026-12-22). 처음 부를 때 한 번만 파싱하고 같은 배열을 돌려줍니다(읽기 전용으로 쓰세요). */
 export function loadItemPresets(): ItemPreset[] {
-  itemCache ??= itemPresetsFrom(itemsJson)
+  itemCache ??= [...itemPresetsFrom(itemsJson), ...PERSON_PRESETS]
   return itemCache
 }
 

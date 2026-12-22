@@ -43,7 +43,7 @@ export function LibrarySheet() {
             <li key={p.id} className={isMine(p) ? 'tf-lib__mine' : undefined}>
               <button type="button" className="tf-libsheet__card" aria-label={`${p.name} 추가`} onClick={() => pick(p)}>
                 <span className="tf-libsheet__thumb">
-                  <ShapeSwatch shape={p.shape} color={p.color} countsArea={p.countsArea} size={64} />
+                  <ShapeSwatch shape={p.shape} color={p.color} countsArea={p.countsArea} person={p.person} size={64} />
                 </span>
                 <span className="tf-libsheet__name">{p.name}</span>
                 <span className="tf-libsheet__dims">{rowMeta(p)}</span>

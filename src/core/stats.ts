@@ -8,14 +8,14 @@ export type ItemWarning = { outside: boolean; straddles: string[] }
 /**
  * 물건 하나의 경고(스펙 §6.5, 5mm 허용).
  * - 밖으로 나감: area(P − O⁺) > ε (모든 물건)
- * - 이너 k 벽 걸침: area(P ∩ Iₖ⁻) > ε 그리고 area((P ∩ O) − Iₖ⁺) > ε (countsArea=true 물건만, O1)
+ * - 이너 k 벽 걸침: area(P ∩ Iₖ⁻) > ε 그리고 area((P ∩ O) − Iₖ⁺) > ε (checkWalls 물건만: 점유 면적에 넣는 물건(O1)과 사람 모형)
  * 끄는 동안 매 프레임 부르므로 zones는 호출하는 쪽이 메모해 둔다.
  */
-export function itemWarnings(ring: Pt[], countsArea: boolean, zones: Zones): ItemWarning {
+export function itemWarnings(ring: Pt[], checkWalls: boolean, zones: Zones): ItemWarning {
   const p = region(ring)
   const outside = area(subtract(p, zones.outerPlus)) > EPS_AREA
   const straddles: string[] = []
-  if (countsArea && zones.inners.length > 0) {
+  if (checkWalls && zones.inners.length > 0) {
     // 텐트 밖으로 나간 부분은 걸침 판정에서 뺀다(외곽과 벽을 공유하는 곳에서는 "나감"만 뜸).
     const inside = intersect(p, zones.outer)
     for (const z of zones.inners) {
@@ -84,7 +84,8 @@ export function computeStats(layout: Layout, zones: Zones = buildZones(layout.te
   for (const item of layout.items) {
     const ring = worldRing(item)
     if (item.countsArea) occupiedRegions.push(region(ring))
-    const w = itemWarnings(ring, item.countsArea, zones)
+    // 사람은 면적에서 빠져 있어도 벽을 지나 눕거나 앉을 수 없으므로 봅니다(2026-12-22)
+    const w = itemWarnings(ring, item.countsArea || item.person !== undefined, zones)
     if (w.outside || w.straddles.length > 0) warnings[item.id] = w
   }
 

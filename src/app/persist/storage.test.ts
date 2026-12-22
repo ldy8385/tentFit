@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLayout, type Item, type Layout, type Tent } from '../../core/model'
+import { itemFromPreset } from '../../core/ops/items'
+import { PERSON_PRESETS } from '../../core/person'
 import { clearLayoutRepo, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from '../layoutRepo'
 import { memoryKv } from './kv'
 import {
@@ -152,6 +154,16 @@ describe('배치 지우기·내 도형(2026-10-15)', () => {
     expect('height' in (await saveMyItem(item)).preset).toBe(false)
   })
 
+  it('내 도형 저장은 사람 모형의 자세·키를 옮기고, 다시 열어도 사람(소유자 요청 2026-12-22)', async () => {
+    const kv = memoryKv()
+    await initStorage(kv)
+    const sit = itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!, [0, 0])
+    const { preset } = await saveMyItem(sit)
+    expect(preset).toMatchObject({ category: 'PERSON', person: { pose: 'sit', stature: 170 }, height: 92.5 })
+    await initStorage(kv)
+    expect(listMyItems().find((p) => p.id === preset.id)?.person).toEqual({ pose: 'sit', stature: 170 })
+  })
+
   it('내 도형 저장(새 id·이름 겹치면 번호)·지우기, 다시 열면 불러오고 백업에도 들어감', async () => {
     const kv = memoryKv()
     await initStorage(kv)
@@ -270,7 +282,7 @@ describe('마지막 배치 기억(전체 점검 2026-11-30)', () => {
 })
 
 describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 버전이 저장한 것 등은 지우지 않고 제자리에 두고 알림', () => {
-  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 5, tent: { future: true } })
+  const v2 = (id: string) => ({ ...layout(id), schemaVersion: 6, tent: { future: true } })
   const myTent = (id: string, model: string) => ({ id, model, tent: { ...TENT, name: model } })
   const FUTURE_TENT = { id: 'my/future', model: '새 형식 텐트', tent: { name: '새 형식', outer: { kind: 'spline' }, inners: [] } }
   const FUTURE_ITEM = { id: 'my/future-item', name: '새 형식 도형', shape: { kind: 'spline' } }
@@ -317,7 +329,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
   })
 
   it('목록 전체가 더 새 버전이면 덮어쓰지 않고 저장 실패로 알린다. 배치만 든 파일 가져오기는 된다', async () => {
-    const future = { schemaVersion: 5, items: [FUTURE_TENT] }
+    const future = { schemaVersion: 6, items: [FUTURE_TENT] }
     const kv = memoryKv([['myTents', future]])
     await initStorage(kv)
     const file = { format: 'tentfit', schemaVersion: 1, exportedAt: NOW, layouts: [layout('imp')], myTents: [], myItems: [] }
@@ -344,7 +356,7 @@ describe('읽지 못하는 저장 데이터(전체 점검 2026-11-30): 더 새 �
       memoryKv([
         ['layout:n', v2('n')],
         ['layout:m', v2('m')],
-        ['myTents', { schemaVersion: 5, items: [FUTURE_TENT] }],
+        ['myTents', { schemaVersion: 6, items: [FUTURE_TENT] }],
         ['myItems', { schemaVersion: 1, items: [FUTURE_ITEM] }],
       ]),
     )

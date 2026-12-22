@@ -4,6 +4,8 @@ import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { createLayout, type Item, type Tent } from '../../core/model'
+import { itemFromPreset } from '../../core/ops/items'
+import { PERSON_PRESETS } from '../../core/person'
 import { SideArrows, SideViewPanel } from './SideView'
 
 afterEach(cleanup)
@@ -45,6 +47,21 @@ describe('옆면 보기 패널(소유자 요청 2026-12-21)', () => {
     expect(img.querySelectorAll('[data-part="ceiling-over"]')).toHaveLength(1)
     expect(img.querySelector('[data-part="ceiling-over"]')!.getAttribute('data-id')).toBe('table')
     expect(screen.getByText(/물건 위 선은 그 물건 바로 위 텐트 높이/)).toBeTruthy()
+  })
+
+  it('사람 모형은 상자 대신 몸 윤곽(소유자 요청 2026-12-22), 닿은 부위만 빨간 선', () => {
+    const wide: Tent = { name: '넓은 뿔', outer: { kind: 'rect', w: 400, h: 400 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 150 }] }
+    const sit = PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!
+    const stores = setup(<SideViewPanel variant="panel" />, wide, [{ ...itemFromPreset(sit, [80, 0]), id: 'me' }, thing('chair', 0, 0)])
+    act(() => stores.ui.getState().patch({ sideView: { face: 'front' } }))
+    const img = screen.getByRole('img', { name: /앞에서 본 모습/ })
+    expect(img.querySelectorAll('rect[data-part="item"]')).toHaveLength(1)
+    const body = img.querySelector('path[data-part="item"]')!
+    expect(body.getAttribute('data-id')).toBe('me')
+    expect(body.getAttribute('data-clash')).toBe('true')
+    expect(body.getAttribute('stroke-dasharray')).toBeNull() // 사람은 늘 실선
+    expect(body.querySelector('title')!.textContent).toBe('앉은 사람 · 키 170cm · 높이 93cm')
+    expect([...img.querySelectorAll('[data-part="ceiling-over"]')].map((e) => e.getAttribute('data-id'))).toEqual(['me'])
   })
 
   it('면 버튼으로 바꾸고 [닫기]로 끔', () => {

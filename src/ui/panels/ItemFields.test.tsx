@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { StoresProvider, createStores, type Stores } from '../../app/stores'
 import { createLayout, type Item, type Tent } from '../../core/model'
+import { itemFromPreset } from '../../core/ops/items'
+import { PERSON_PRESETS, personShape } from '../../core/person'
 import { PropertiesPanel } from './PropertiesPanel'
 
 afterEach(cleanup)
@@ -198,5 +200,42 @@ describe('Review Focus 2: 입력 중 다른 물건을 고름', () => {
     expect(docItem(stores, 'b')?.rotation).toBe(30)
     expect(input('회전').value).toBe('30')
     expect(input('이름').value).toBe('자충매트')
+  })
+})
+
+describe('사람 모형(소유자 요청 2026-12-22)', () => {
+  const sitting = (): Item => ({ ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'sit')!, [10, 20]), id: 'p' })
+
+  it('키를 넣으면 모양·높이가 바뀌고 크기 줄에 보인다(한 번에 되돌리기)', () => {
+    const stores = setup([sitting()], ['p'])
+    expect(input('키').value).toBe('170')
+    expect(screen.getByTestId('item-size').textContent).toBe('82.2×53.8 cm · 높이 92.5 cm')
+    typeAndEnter('키', '185')
+    expect(docItem(stores, 'p')).toMatchObject({ person: { pose: 'sit', stature: 185 }, shape: personShape({ pose: 'sit', stature: 185 }), x: 10, y: 20 })
+    expect(screen.getByTestId('item-size').textContent).toContain('높이 100.6 cm')
+    act(() => stores.doc.getState().undo())
+    expect(docItem(stores, 'p')?.person?.stature).toBe(170)
+  })
+
+  it('범위(50~250) 밖은 반영하지 않는다', () => {
+    const stores = setup([sitting()], ['p'])
+    typeAndEnter('키', '300')
+    expect(docItem(stores, 'p')?.person?.stature).toBe(170)
+  })
+
+  it('키로 정해지는 칸(높이)과 물건에만 쓰는 칸(카테고리·모양 편집·프리셋으로 저장)은 없고 나머지는 그대로', () => {
+    setup([sitting()], ['p'])
+    expect(screen.queryByLabelText('높이')).toBeNull()
+    expect(screen.queryByLabelText('카테고리')).toBeNull()
+    expect(screen.queryByRole('button', { name: '모양 편집' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /프리셋으로 저장/ })).toBeNull()
+    for (const label of ['이름', '회전']) expect(input(label)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '내 도형으로 저장' })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: '점유 면적에 포함' })).toBeTruthy()
+  })
+
+  it('물건의 카테고리에는 「사람」이 없다', () => {
+    setup([item('a')], ['a'])
+    expect([...(input('카테고리') as unknown as HTMLSelectElement).options].map((o) => o.text)).toEqual(['매트', '의자', '테이블', '수납·가구', '깔개', '기타'])
   })
 })

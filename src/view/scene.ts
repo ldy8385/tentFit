@@ -5,6 +5,7 @@ import { outlineSize } from '../core/dimEdit'
 import { levelRegionTent, type TentHeights } from '../core/innerHeight'
 import { area, intersect, outerRing, region, regionRings, ringBBox, subtract, unionAll, worldRing, type Region } from '../core/geom'
 import { EPS_AREA, itemHeight, round1, type Item, type Layout, type Pt, type Shape } from '../core/model'
+import { personDetail, worldParts } from '../core/person'
 import { drawGridOrigin } from '../core/polygonEdit'
 import { GRID_STEP, validGridStep } from '../core/snap'
 import { CLASH_TOLERANCE } from '../core/sideView'
@@ -81,6 +82,7 @@ function fmt(v: number): string {
 
 /** '매트 200×60', 원은 '스툴 ⌀35', 다각형은 보이는 윤곽(둥근 모서리 포함, 속성·라이브러리와 같은 기준) 가로×세로. 치수는 0.1cm 반올림, '.0' 없음. */
 export function itemLabel(item: Item): string {
+  if (item.person !== undefined) return `${item.name} ${fmt(item.person.stature)}cm`
   if (item.shape.kind === 'circle') return `${item.name} ⌀${fmt(item.shape.d)}`
   const { w, h } = outlineSize(item.shape)
   return `${item.name} ${fmt(w)}×${fmt(h)}`
@@ -103,7 +105,7 @@ export type ItemNode = {
   rotation: number
   stroke: string
   fill: string
-  /** 화면 px. null이면 실선 */
+  /** 화면 px. null이면 실선(점유 면적에 넣는 물건, 그리고 사람 모형은 늘) */
   dash: number[] | null
   /** 화면 px */
   strokeWidth: number
@@ -115,6 +117,8 @@ export type ItemNode = {
    * 폴대 텐트에서는 그 자리 텐트가 물건 높이보다 낮은 바닥 부분(벽을 뚫음). 이 부분만 빨간 빗금으로 칠합니다.
    */
   outParts: Pt[][]
+  /** 사람 모형의 윤곽 안쪽 선(몸통·머리, 물건 좌표, 2026-12-22). 물건은 null */
+  detail: readonly Pt[][] | null
   dimmed: boolean
 }
 
@@ -200,9 +204,12 @@ function outParts(item: Item, outside: boolean, zones: Zones, heights: TentHeigh
   if (outside) found.push(subtract(p, zones.outer))
   if (heights !== null) {
     // 높이 h 이상인 바닥(이너 바닥은 이너 높이)은 텐트 결과·높이마다 한 번 계산합니다(core/innerHeight 메모)
-    const inside = intersect(p, zones.outer)
-    const low = subtract(inside, levelRegionTent(heights, itemHeight(item) - CLASH_TOLERANCE))
-    if (area(low) > EPS_AREA) found.push(low)
+    // 사람은 부위마다(낮은 무릎은 낮게, 2026-12-22)
+    const solids = item.person === undefined ? [{ floor: p, top: itemHeight(item) }] : worldParts(item, item.person).map((q) => ({ floor: region(q.ring), top: q.z1 }))
+    for (const s of solids) {
+      const low = subtract(intersect(s.floor, zones.outer), levelRegionTent(heights, s.top - CLASH_TOLERANCE))
+      if (area(low) > EPS_AREA) found.push(low)
+    }
   }
   const parts = found.length === 0 ? [] : regionRings(unionAll(found))
   outPartsByItem.set(item, { zones, heights, outside, parts })
@@ -221,12 +228,13 @@ function itemNode(item: Item, input: SceneInput, zoom: number): ItemNode {
     rotation: item.rotation,
     stroke: color.stroke,
     fill: color.fill,
-    dash: item.countsArea ? null : [...EXCLUDED_DASH],
+    dash: item.countsArea || item.person !== undefined ? null : [...EXCLUDED_DASH],
     strokeWidth: ITEM_STROKE_PX,
     label: itemLabel(item),
     labelVisible: Math.min(w, h) * zoom >= LABEL_MIN_SCREEN_PX,
     warn: itemWarn(input.stats, item.id),
     outParts: input.outerPending === true ? [] : outParts(item, input.stats.warnings[item.id]?.outside === true, input.zones, input.heights ?? null),
+    detail: item.person === undefined ? null : personDetail(item.person),
     dimmed: input.mode === 'tent' || outOfScope,
   }
 }

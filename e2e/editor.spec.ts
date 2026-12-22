@@ -322,6 +322,40 @@ test.describe('도형 도구(2026-10-14)', () => {
     await expect.poll(async () => (await getDoc(page)).layout.items.find((it) => it.id === made.id)?.height).toBe(48)
   })
 
+  test('사람 모형(소유자 요청 2026-12-22): 라이브러리 「사람」에서 놓고, 키를 넣으면 크기·높이가 바뀌고, 다시 열어도 그대로', async ({ page }) => {
+    await library(page).getByRole('group', { name: '카테고리' }).getByRole('button', { name: '사람', exact: true }).click()
+    await expect(library(page).getByRole('list').getByRole('button')).toHaveText([/누운 사람.*키 170cm/s, /앉은 사람.*키 170cm/s, /일어선 사람.*키 170cm/s])
+    await library(page).getByRole('button', { name: '앉은 사람 추가' }).click()
+    const made = (await getDoc(page)).layout.items.at(-1)!
+    expect(made).toMatchObject({ name: '앉은 사람', category: 'PERSON', person: { pose: 'sit', stature: 170 }, countsArea: false })
+
+    const props = properties(page)
+    await expect(props.getByTestId('item-size')).toHaveText('82.2×53.8 cm · 높이 92.5 cm')
+    await expect(props.getByRole('button', { name: '모양 편집' })).toHaveCount(0)
+    const stature = props.getByLabel('키', { exact: true })
+    await stature.fill('185')
+    await stature.press('Enter')
+    await expect(props.getByTestId('item-size')).toHaveText(/높이 100\.6 cm/)
+    const saved = async () => (await getDoc(page)).layout.items.find((it) => it.id === made.id)
+    expect(await saved()).toMatchObject({ x: made.x, y: made.y, person: { pose: 'sit', stature: 185 }, height: 100.6 })
+
+    // 두 번 눌러도 모양 편집 화면은 열리지 않음(키로만 바꿈)
+    const at = await worldToClient(page, made.x, made.y)
+    await page.mouse.dblclick(at.x, at.y)
+    await nextFrames(page)
+    await expect(page.getByTestId('tent-maker')).toHaveCount(0)
+    expect((await getUi(page)).selection).toEqual([made.id])
+
+    // 옆면 보기에는 상자 대신 몸 윤곽
+    await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
+    await page.getByRole('button', { name: '앞에서 보기' }).click()
+    await expect(page.getByTestId('side-view-panel').locator(`path[data-part="item"][data-id="${made.id}"]`)).toHaveCount(1)
+
+    await page.waitForTimeout(1300) // 배치 자동 저장
+    await page.reload()
+    await expect.poll(async () => (await saved())?.person).toEqual({ pose: 'sit', stature: 185 })
+  })
+
   test('배경 이미지: 깔고 투명도·맞추기(끌기 = 이미지 이동, 화면은 그대로)·빼기', async ({ page }) => {
     // 2×1 PNG
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNk+M9QzwAEjDAGACCDAv8cI7IoAAAAAElFTkSuQmCC', 'base64')
@@ -424,13 +458,13 @@ test.describe('브라우저 저장', () => {
         },
         [`layout:${id}`, version] as [string, number | null],
       )
-    await setVersion(5)
+    await setVersion(6)
     await page.reload()
     const notice = page.getByText(/열 수 없는 배치 1개가 있어요/)
     await expect(page.getByTestId('pick-screen')).toBeVisible()
     await expect(notice).toBeVisible()
     await expect(page.getByRole('button', { name: /내 배치/ })).toHaveCount(0)
-    const keys = await setVersion(4)
+    const keys = await setVersion(5)
     expect(keys).toContain(`layout:${id}`)
     expect(keys.filter((k) => k.startsWith('corrupt:'))).toEqual([])
     await page.goto('/')

@@ -11,7 +11,7 @@ import { flushSync } from 'react-dom'
 import { applyDim, type DimSubject } from '../../app/dimActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import type { EditResult } from '../../app/tentActions'
-import type { DimKey } from '../../core/dimEdit'
+import { outlineSize, type DimKey } from '../../core/dimEdit'
 import { LIMITS, type Layout, type Pt, type Shape } from '../../core/model'
 import { tentTargetBlocked, type UiState } from '../../store/ui'
 import { KeepRatioToggle } from '../../ui/common/KeepRatioToggle'
@@ -52,7 +52,7 @@ export function placeDims(ui: Pick<UiState, 'mode' | 'measuring' | 'drawing' | '
   if (ui.mode !== 'place' || ui.measuring || ui.drawing !== null) return []
   const out: ReadonlyDim[] = [{ key: 'tent', who: '텐트', shape: layout.tent.outer, place: { x: 0, y: 0, rotation: 0 } }]
   const it = ui.selection.length === 1 ? layout.items.find((x) => x.id === ui.selection[0]) : undefined
-  if (it !== undefined) out.push({ key: `item:${it.id}`, who: '물건', shape: it.shape, place: { x: it.x, y: it.y, rotation: it.rotation } })
+  if (it !== undefined) out.push({ key: `item:${it.id}`, who: '물건', shape: it.person === undefined ? it.shape : { kind: 'rect', ...outlineSize(it.shape) }, place: { x: it.x, y: it.y, rotation: it.rotation } })
   return out
 }
 
