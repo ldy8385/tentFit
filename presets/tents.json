@@ -2163,6 +2163,19 @@
           { "id": "a1d53f3f-a422-4726-86bb-5dc948d4a362", "kind": "arch", "a": [113, 225], "b": [-113, -225], "h": 220 }
         ]
       }
+    },
+    {
+      "id": "minimal-works/superposition",
+      "brand": "Minimal Works",
+      "model": "Superposition",
+      "tent": {
+        "name": "Superposition",
+        "outer": { "kind": "polygon", "points": [[0, -280], [205, -125], [205, 125], [0, 280], [-205, 125], [-205, -125]] },
+        "inners": [],
+        "poles": [
+          { "id": "d199e842-7380-4cc7-b30b-0f0d73407cc7", "kind": "ridge", "a": [0, 125], "b": [0, -125], "h": 235 }
+        ]
+      }
     }
   ]
 }
