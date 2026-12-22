@@ -57,11 +57,17 @@ export async function waitReady(page: Page): Promise<void> {
   await nextFrames(page)
 }
 
+/** 처음 온 사람 안내(app/guide)를 이미 본 브라우저로 둡니다. 안내 시험만 빼고 모두 이 상태로 시작합니다. */
+export async function skipGuide(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('tentfit.guide', 'seen'))
+}
+
 /**
  * 빈 앱('/')을 열어 고르기 화면(#/pick)에서 presetName 카드를 고르고(휴대폰 프로젝트는 tap, PC는 click),
  * 새 배치의 편집기가 준비될 때까지 기다립니다. 새 페이지마다 보관소가 비어 있으므로 늘 '<텐트 이름> 배치'로 시작합니다.
  */
 export async function openEditorWith(page: Page, presetName = DEFAULT_TENT_NAME): Promise<void> {
+  await skipGuide(page)
   await page.goto('/')
   await expect(page).toHaveURL(/#\/pick$/, { timeout: 15_000 })
   const card = page.getByTestId('pick-screen').getByRole('button', { name: presetName, exact: true })

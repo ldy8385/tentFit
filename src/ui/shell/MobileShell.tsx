@@ -15,6 +15,7 @@ import { AreaDetail } from '../area/AreaDetail'
 import { AreaNote } from '../area/AreaNote'
 import { SummaryChip } from '../area/SummaryChip'
 import { WarningPanel } from '../area/WarningPanel'
+import { GuideBar, useGuideTarget } from '../guide/GuideBar'
 import { LibrarySheet } from '../library/LibrarySheet'
 import { NewShapeForm } from '../library/NewShapeForm'
 import { BottomSheet } from '../sheets/BottomSheet'
@@ -92,6 +93,7 @@ function SheetFor(p: { sheet: MobileSheet }): ReactNode {
 export function MobileShell() {
   const sheet = useUi((s) => s.mobileSheet)
   const insetTop = useUi((s) => s.insets.top)
+  const guide = useGuideTarget()
   const sheetHostRef = useRef<HTMLDivElement>(null)
   useSelectionSheet()
   useTentSheet()
@@ -99,8 +101,9 @@ export function MobileShell() {
   useRevealOnSheet()
 
   return (
-    <div className="shell-mobile" data-testid="mobile-shell">
+    <div className="shell-mobile" data-testid="mobile-shell" data-guide={guide}>
       <MobileTopBar />
+      <GuideBar variant="mobile" />
       <main className="shell-mobile__canvas" data-sheet-bounds="">
         <div className="canvas-host shell-canvas" data-testid={CANVAS_HOST_TEST_ID}>
           <Board />

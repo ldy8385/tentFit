@@ -10,6 +10,7 @@ import { Board } from '../../view/canvas/Board'
 import { AreaSummary } from '../area/AreaSummary'
 import { MeasurePanel } from '../area/MeasurePanel'
 import { WarningPanel } from '../area/WarningPanel'
+import { GuideBar, useGuideTarget } from '../guide/GuideBar'
 import { LibraryPanel } from '../library/LibraryPanel'
 import { NewShapeForm } from '../library/NewShapeForm'
 import { PropertiesPanel } from '../panels/PropertiesPanel'
@@ -65,12 +66,13 @@ function writeCollapsed(v: boolean): void {
 
 export function DesktopShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed)
+  const guide = useGuideTarget()
   const toggle = (v: boolean) => {
     setCollapsed(v)
     writeCollapsed(v)
   }
   return (
-    <div className="shell-desktop" data-testid="desktop-shell" data-lib-collapsed={collapsed ? 'true' : undefined}>
+    <div className="shell-desktop" data-testid="desktop-shell" data-lib-collapsed={collapsed ? 'true' : undefined} data-guide={guide}>
       <TopBar />
       <aside className="shell-desktop__left" aria-label="라이브러리">
         {collapsed ? (
@@ -85,10 +87,13 @@ export function DesktopShell() {
         )}
       </aside>
       <main className="shell-desktop__center">
-        <div className="canvas-host shell-canvas" data-testid={CANVAS_HOST_TEST_ID}>
-          <Board />
+        <GuideBar variant="desktop" />
+        <div className="shell-desktop__stage">
+          <div className="canvas-host shell-canvas" data-testid={CANVAS_HOST_TEST_ID}>
+            <Board />
+          </div>
+          <CanvasOverlay variant="desktop" />
         </div>
-        <CanvasOverlay variant="desktop" />
       </main>
       <aside className="shell-desktop__right" aria-label="속성과 면적">
         <section className="shell-desktop__panel" data-testid="right-panel">

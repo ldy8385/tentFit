@@ -10,6 +10,7 @@ import type { Tent, TentPreset } from '../core/model'
 import { TentMaker } from '../ui/tentMaker/TentMaker'
 import { MyLayoutsDialog } from '../ui/pick/MyLayoutsDialog'
 import { PickScreen } from '../ui/pick/PickScreen'
+import { armGuide, guideUnseen } from './guide'
 import { createLayoutFromTent, deleteAllLayouts, deleteLayout, getLastLayoutId, getLayout, layoutCount, listLayoutSummaries } from './layoutRepo'
 import { editHash, PICK_HASH } from './router'
 import { unreadableNotice } from './persist/storage'
@@ -58,6 +59,11 @@ function openEditor(layoutId: string): void {
   window.location.hash = editHash(layoutId)
 }
 
+/** 처음 온 사람(소유자 요청 2026-12-22): 저장된 배치가 없고(읽지 못한 것도 없음) 따라 하기를 시작하거나 닫은 적이 없음 */
+function isNewcomer(): boolean {
+  return layoutCount() === 0 && unreadableNotice() === null && guideUnseen()
+}
+
 export function PickRoute(): JSX.Element {
   const [catalog, setCatalog] = useState<TentCatalog | null>(null)
   const [error, setError] = useState<string | undefined>(undefined)
@@ -94,6 +100,7 @@ export function PickRoute(): JSX.Element {
 
   const pick = (preset: TentPreset) => {
     if (leaving.current) return
+    if (isNewcomer()) armGuide()
     const layout = createLayoutFromTent(preset.tent, { sourcePresetId: preset.id })
     leaveTo(layout.id)
   }
@@ -101,6 +108,7 @@ export function PickRoute(): JSX.Element {
   const startWithTent = (tent: Tent) => {
     setMaking(false)
     if (leaving.current) return
+    if (isNewcomer()) armGuide()
     const layout = createLayoutFromTent(tent)
     leaveTo(layout.id)
   }
@@ -129,6 +137,7 @@ export function PickRoute(): JSX.Element {
         error={error}
         notice={unreadableNotice()}
         layoutCount={layoutCount()}
+        newcomer={isNewcomer()}
         showCancel={returnTo !== null}
         onPick={pick}
         onMake={() => setMaking(true)}

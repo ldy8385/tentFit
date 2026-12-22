@@ -1,0 +1,154 @@
+/* 따라 하기 안내 줄·사용법(소유자 요청 2026-12-22). 색·간격은 tokens.css 변수만 씁니다. 누름 영역 44px 이상. */
+.tf-guide {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+  box-sizing: border-box;
+  padding: 6px var(--sp-3) 6px var(--sp-4);
+  border-bottom: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.tf-guide__count {
+  flex: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tf-guide__text {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+/* 빨간 빗금 견본(캔버스 경고와 같은 색) */
+.tf-guide__hatch {
+  flex: none;
+  width: 32px;
+  height: 20px;
+  border: 1.5px solid var(--danger);
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--danger) 0 1.5px, transparent 1.5px 6px);
+}
+
+.tf-guide__actions {
+  display: flex;
+  flex: none;
+  gap: var(--sp-1);
+  margin-left: auto;
+}
+
+.tf-guide__quiet,
+.tf-guide__next {
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tf-guide__next {
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-weight: 700;
+}
+
+.tf-guide__quiet:focus-visible,
+.tf-guide__next:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 세로 휴대폰: 글자 한 줄, 그 아래 단추 줄 */
+@media (max-width: 599.98px) {
+  .tf-guide[data-variant='mobile'] {
+    flex-wrap: wrap;
+    gap: 0 var(--sp-2);
+    padding: var(--sp-2) var(--sp-2) var(--sp-1) var(--sp-3);
+  }
+
+  .tf-guide[data-variant='mobile'] .tf-guide__text {
+    flex: 1 1 0;
+  }
+
+  .tf-guide[data-variant='mobile'] .tf-guide__actions {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+
+  /* 끝 인사는 단추가 하나라 글자 옆에 */
+  .tf-guide[data-step='end'] {
+    flex-wrap: nowrap;
+  }
+
+  .tf-guide[data-step='end'] .tf-guide__actions {
+    flex: none;
+  }
+}
+
+/* ── 지금 누를 곳 강조 ─────────────────────────────────── */
+@keyframes tf-guide-pulse {
+  50% {
+    outline-color: var(--accent-border);
+  }
+}
+
+.shell-desktop[data-guide='add'] .shell-desktop__left,
+.shell-desktop[data-guide='side'] [data-guide-target='side'],
+.shell-mobile[data-guide='add'] .shell-tool[aria-label='+물건'][aria-expanded='false'],
+.shell-mobile[data-guide='side'] .shell-mtopbar .shell-menu > button {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  animation: tf-guide-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-desktop[data-guide] *,
+  .shell-mobile[data-guide] * {
+    animation: none;
+  }
+}
+
+/* ── 사용법 ───────────────────────────────────────────── */
+/* 글만 있는 창이라 PC에서는 읽기 좋은 폭으로 */
+.tf-dialog-backdrop:not([data-fullscreen='true']) .tf-dialog:has(.tf-help) {
+  width: min(600px, 100%);
+}
+
+.tf-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.tf-help__start {
+  align-self: flex-start;
+  font-size: 14px;
+}
+
+.tf-help__title {
+  margin: 0 0 var(--sp-1);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.tf-help__text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}

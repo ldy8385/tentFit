@@ -6,7 +6,9 @@ import { DESKTOP_QUERY } from '../ui/shell/useIsDesktop'
 import { clearLayoutRepo, createLayoutFromTent, getLayout, layoutCount, listLayoutSummaries, setLastLayoutId } from './layoutRepo'
 import { CATALOG_ERROR_TEXT, getPickReturn, PickRoute, setPickReturn } from './PickRoute'
 import { defaultTentPreset, loadGenericTents } from '../test/genericTents'
+import { armGuide, endGuide, guideUnseen, loadGuide } from './guide'
 import { editHash, parseHash } from './router'
+import { createStores } from './stores'
 import type { TentCatalog } from './tentCatalog'
 
 // 텐트 목록 불러오기(동적 import)는 테스트마다 결과를 정합니다.
@@ -168,3 +170,35 @@ describe('PickRoute', () => {
     expect(window.location.hash).toBe('#/pick')
   })
 })
+
+describe('처음 온 사람(소유자 요청 2026-12-22)', () => {
+  beforeEach(() => localStorage.clear())
+  const picture = () => screen.queryByRole('figure', { name: /미리 확인하세요/ })
+  const pickFirst = async () => fireEvent.click(await screen.findByRole('button', { name: '터널 4인 예시' }))
+
+  it('저장된 배치가 없으면 그림이 보이고, 텐트를 고르면 따라 하기가 준비됨', async () => {
+    render(<PickRoute />)
+    expect(picture()).toBeTruthy()
+    await pickFirst()
+    expect(loadGuide()).toBe('add')
+  })
+
+  it('저장된 배치가 있으면 그림도 따라 하기도 없음(예전부터 쓰던 사람)', async () => {
+    seedLayout()
+    render(<PickRoute />)
+    expect(picture()).toBeNull()
+    await pickFirst()
+    expect(guideUnseen()).toBe(true)
+  })
+
+  it('안내를 그만 본 뒤 배치를 모두 지워도 다시 뜨지 않음', async () => {
+    armGuide()
+    endGuide(createStores(seedLayout()))
+    clearLayoutRepo()
+    render(<PickRoute />)
+    expect(picture()).toBeNull()
+    await pickFirst()
+    expect(loadGuide()).toBeNull()
+  })
+})
+

@@ -1,12 +1,13 @@
 // 텐트 고르기 화면(#/pick, 스펙 §4.7-1, 시안 01). 화면 자체가 세로 스크롤 영역입니다(html·body는 스크롤하지 않음).
 // 상단 바: 로고 tentFit + 부제, 오른쪽 "내 배치"(배치가 1개 이상일 때만, 휴대폰은 아이콘 아래 글자), [취소](R3).
-// 도움말 `?`는 두지 않습니다(D25). 목록은 TentPickerList.
+// 처음 온 사람에게만 제목 옆(좁으면 아래)에 예시 그림(HeroPicture, 소유자 요청 2026-12-22). 도움말 `?`는 두지 않습니다(D25, 「사용법」은 편집기 메뉴). 목록은 TentPickerList.
 import type { JSX } from 'react'
 import { CONTACT_EMAIL, CONTACT_LABEL, contactHref, PRESET_REQUEST_SUBJECT } from '../../app/contact'
 import type { TentCatalog } from '../../app/tentCatalog'
 import type { TentPreset } from '../../core/model'
 import { FolderIcon, LogoIcon } from '../shell/icons'
 import { useIsDesktop } from '../shell/useIsDesktop'
+import { HeroPicture } from './HeroPicture'
 import { TentPickerList } from './TentPickerList'
 import './pick.css'
 
@@ -20,6 +21,8 @@ export function PickScreen(p: {
   /** 부제 아래 안내 한 줄(읽지 못한 저장 데이터) */
   notice?: string | null
   layoutCount: number
+  /** 처음 온 사람(저장된 배치도, 따라 하기를 본 적도 없음) */
+  newcomer?: boolean
   showCancel: boolean
   onPick(preset: TentPreset): void
   onMake(): void
@@ -55,20 +58,25 @@ export function PickScreen(p: {
       </header>
       <main className="tf-pick__scroll">
         <div className="tf-pick__body">
-          <h1 className="tf-pick__title">{PICK_TITLE}</h1>
-          <p className="tf-pick__subtitle">{PICK_SUBTITLE}</p>
-          <p className="tf-pick__request">
-            텐트 프리셋 추가를 원하시면{' '}
-            <a className="tf-pick__email" href={contactHref(PRESET_REQUEST_SUBJECT)}>
-              {CONTACT_EMAIL}
-            </a>
-            으로 연락해 주세요.
-          </p>
-          {p.notice != null && (
-            <p className="tf-pick__notice" role="status">
-              {p.notice}
-            </p>
-          )}
+          <div className="tf-pick__intro">
+            <div>
+              <h1 className="tf-pick__title">{PICK_TITLE}</h1>
+              <p className="tf-pick__subtitle">{PICK_SUBTITLE}</p>
+              <p className="tf-pick__request">
+                텐트 프리셋 추가를 원하시면{' '}
+                <a className="tf-pick__email" href={contactHref(PRESET_REQUEST_SUBJECT)}>
+                  {CONTACT_EMAIL}
+                </a>
+                으로 연락해 주세요.
+              </p>
+              {p.notice != null && (
+                <p className="tf-pick__notice" role="status">
+                  {p.notice}
+                </p>
+              )}
+            </div>
+            {p.newcomer === true && <HeroPicture />}
+          </div>
           <TentPickerList catalog={p.catalog} error={p.error} onPick={p.onPick} onMake={p.onMake} onRetry={p.onRetry} />
         </div>
         {/* 하단(소유자 요청 2026-12-22): 문의, 오픈소스 고지(scripts/licenses), 상표·참고용 안내, 저작권 */}

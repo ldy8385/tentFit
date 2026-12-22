@@ -1,9 +1,12 @@
 // 가로로 돌린 휴대폰(844×390, 터치) 텐트 흐름. playwright.config.ts의 mobile-landscape 프로젝트가 mobile-landscape.spec.ts와 함께 돌립니다.
 // 폭은 768px 이상이지만 높이가 낮아 고르기·만들기 화면과 텐트 편집 모드 모두 휴대폰 배치여야 합니다(스펙 D8).
 import { expect, test } from '@playwright/test'
-import { getUi, isCanvasAt, openEditorWith, waitMakerReady, worldToClient } from './helpers'
+import { getDoc, getUi, isCanvasAt, openEditorWith, waitMakerReady, waitReady, worldToClient } from './helpers'
 import {
+  TUNNEL,
   enterTentModeByUi,
+  guideBar,
+  guideButton,
   horizontalOverflowPx,
   innerNamed,
   makerConfirm,
@@ -14,6 +17,7 @@ import {
   makerSheet,
   openPickScreen,
   openTentMaker,
+  pickCard,
   pickExample,
   pickScreen,
   tapCanvas,
@@ -81,4 +85,23 @@ test('최종 리뷰: 낮은 텐트 시트에서도 [모양 바꾸기] 버튼 줄
   await expect(circle).toBeInViewport({ ratio: 1 })
   await circle.tap()
   await expect.poll(async () => (await innerNamed(page, '이너 1')).shape.kind).toBe('circle')
+})
+
+test('처음 온 사람 안내 줄은 가로 휴대폰(844×390)에서도 넘치지 않고, 물건을 놓은 뒤 시트가 떠도 놓은 물건이 보인다(소유자 요청 2026-12-22)', async ({ page }) => {
+  await openPickScreen(page, { newcomer: true })
+  expect(await horizontalOverflowPx(pickScreen(page))).toBeLessThanOrEqual(0)
+  await pickCard(page, TUNNEL).tap()
+  await waitReady(page)
+  await toolbar(page).getByRole('button', { name: '+물건' }).tap()
+  await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
+  const bar = guideBar(page)
+  await expect(bar).toContainText('2/3')
+  expect(await horizontalOverflowPx(bar)).toBeLessThanOrEqual(0)
+  for (const name of ['그만 보기', '건너뛰기']) {
+    const box = (await guideButton(page, name).boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    await expect(guideButton(page, name)).toBeInViewport({ ratio: 1 })
+  }
+  const item = (await getDoc(page)).layout.items[0]!
+  await expect.poll(async () => isCanvasAt(page, await worldToClient(page, item.x, item.y))).toBe(true)
 })

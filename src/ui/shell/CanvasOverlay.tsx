@@ -12,6 +12,7 @@ import { ZOOM_MAX, ZOOM_MIN } from '../../view/viewport'
 import { ToastView } from '../common/Toast'
 import { DrawTools } from '../tent/DrawTools'
 import { MeasurePanel } from '../area/MeasurePanel'
+import { useGuideStep } from '../guide/GuideBar'
 import { SideArrows } from '../sideView/SideView'
 import { CornerControls } from './GridStepControl'
 import { PngDialog } from './PngDialog'
@@ -127,13 +128,15 @@ export function CanvasOverlay(p: { variant: Variant }) {
   const insetTop = useUi((s) => s.insets.top)
   const insetBottom = useUi((s) => s.insets.bottom)
   const drawing = useUi((s) => s.drawing !== null)
+  // 휴대폰은 따라 하기 안내 줄이 있는 동안 모드 표시를 빼 자리를 비웁니다(시트가 열리면 축척 막대와 겹침).
+  const guided = useGuideStep() !== null && p.variant === 'mobile'
 
   const style = { '--overlay-top': `${insetTop}px`, '--overlay-bottom': `${insetBottom}px` } as CSSProperties
 
   return (
     <div className="shell-overlay" style={style} data-testid="canvas-overlay">
       {/* PC 그리는 중에는 그리기 막대가 모드 안내를 대신합니다(좁은 캔버스에서 겹치지 않게, 최종 리뷰). */}
-      {!(p.variant === 'desktop' && drawing) && (
+      {!guided && !(p.variant === 'desktop' && drawing) && (
         <ModeChip
           key={measuring ? 'measure' : mode}
           text={measuring ? (p.variant === 'mobile' ? MEASURE_CHIP_TEXT.mobile : MEASURE_CHIP_TEXT.desktop) : MODE_CHIP_TEXT[mode]}

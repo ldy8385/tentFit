@@ -105,6 +105,19 @@ describe('MobileShell', () => {
     expect(stores.ui.getState().mobileSheet).toBe('none')
   })
 
+  it('따라 하기 중: 누를 곳을 강조하고(옆면 보기를 켜면 ☰ 강조는 끝), 「배치 모드」 표시는 안내 줄에 자리를 내줌(소유자 요청 2026-12-22)', () => {
+    const { stores } = renderShell()
+    const guide = () => screen.getByTestId('mobile-shell').getAttribute('data-guide')
+    const chip = () => screen.queryByText('배치 모드 · 텐트는 잠겨 있어요')
+    expect(guide()).toBeNull()
+    expect(chip()).toBeTruthy()
+    act(() => stores.ui.getState().patch({ guide: 'side' }))
+    expect(guide()).toBe('side')
+    expect(chip()).toBeNull()
+    act(() => stores.ui.getState().patch({ sideView: { face: null } }))
+    expect(guide()).toBeNull()
+  })
+
   it("선택이 생기면 mobileSheet='selection'이고 선택 시트가 열린다. 선택이 비면 닫힌다", () => {
     const { stores, ids } = renderShell()
     act(() => stores.ui.getState().setSelection([ids[0]!]))

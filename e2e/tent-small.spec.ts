@@ -1,11 +1,13 @@
 // 작은 휴대폰(375×667, 터치) 텐트 흐름. playwright.config.ts의 mobile-small 프로젝트가 mobile-small.spec.ts와 함께 돌립니다.
 // 가장 낮은 세로 화면이라 고르기 카드·만들기 화면 확정 버튼·키보드용 미리보기 축소·텐트 시트 위 캔버스 띠를 여기서 봅니다.
 import { expect, test } from '@playwright/test'
-import { getUi, isCanvasAt, openEditorWith, textInset, waitMakerReady, worldToClient } from './helpers'
+import { getDoc, getUi, isCanvasAt, openEditorWith, textInset, waitMakerReady, waitReady, worldToClient } from './helpers'
 import {
   MIN_CANVAS_ABOVE_SHEET_PX,
   TUNNEL,
   enterTentModeByUi,
+  guideBar,
+  guideButton,
   horizontalOverflowPx,
   innerNamed,
   makerConfirm,
@@ -109,4 +111,23 @@ test('만들기 화면 도구 버튼은 글자가 칸 안에 있고 열 개(텐�
     const last = (await tools.nth(i).boundingBox())!
     expect(last.x + last.width).toBeLessThanOrEqual(375)
   }
+})
+
+test('처음 온 사람 안내 줄은 작은 휴대폰(375×667)에서도 넘치지 않고, 물건을 놓은 뒤 시트가 떠도 놓은 물건이 보인다(소유자 요청 2026-12-22)', async ({ page }) => {
+  await openPickScreen(page, { newcomer: true })
+  expect(await horizontalOverflowPx(pickScreen(page))).toBeLessThanOrEqual(0)
+  await pickCard(page, TUNNEL).tap()
+  await waitReady(page)
+  await toolbar(page).getByRole('button', { name: '+물건' }).tap()
+  await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
+  const bar = guideBar(page)
+  await expect(bar).toContainText('2/3')
+  expect(await horizontalOverflowPx(bar)).toBeLessThanOrEqual(0)
+  for (const name of ['그만 보기', '건너뛰기']) {
+    const box = (await guideButton(page, name).boundingBox())!
+    expect(box.height).toBeGreaterThanOrEqual(44)
+    await expect(guideButton(page, name)).toBeInViewport({ ratio: 1 })
+  }
+  const item = (await getDoc(page)).layout.items[0]!
+  await expect.poll(async () => isCanvasAt(page, await worldToClient(page, item.x, item.y))).toBe(true)
 })

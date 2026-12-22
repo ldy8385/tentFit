@@ -10,6 +10,7 @@ import { downloadBackup, pickAndImport } from '../../app/persist/files'
 import { fitToLayout } from '../../app/viewActions'
 import { MenuIcon, UndoIcon } from './icons'
 import { LayoutNameField } from './LayoutNameField'
+import { HELP_TITLE } from '../guide/HelpDialog'
 import { MenuButton } from './MenuButton'
 import './shell.css'
 
@@ -60,6 +61,7 @@ export function MobileTopBar() {
           { label: '전체 백업(파일로 내려받기)', onSelect: () => downloadBackup() },
           { label: '파일 불러오기', onSelect: () => pickAndImport(stores) },
           { label: 'PNG로 저장', onSelect: () => stores.ui.getState().patch({ editorDialog: 'png' }) },
+          { label: HELP_TITLE, onSelect: () => stores.ui.getState().patch({ editorDialog: 'help' }) },
           { label: CONTACT_LABEL, onSelect: () => openContact(stores) },
         ]}
       />

@@ -22,7 +22,9 @@ export type Mode = 'place' | 'tent'
 export type MobileSheet = 'none' | 'selection' | 'library' | 'newShape' | 'area' | 'warnings' | 'tent' | 'side'
 export type DesktopPanel = 'auto' | 'newShape' | 'warnings' // auto = 선택 있으면 속성, 없으면 빈 안내
 /** 편집기 위 대화상자(텐트 바꾸기). 고르기 화면의 내 배치 대화상자는 PickRoute 컴포넌트 상태입니다. */
-export type EditorDialog = 'swapTent' | 'png' | null
+export type EditorDialog = 'swapTent' | 'png' | 'help' | null
+/** 처음 쓰는 사람용 따라 하기 단계(소유자 요청 2026-12-22, app/guide): 놓기 → 옮기기·돌리기 → 빨간 빗금 → 옆면 보기 → 끝 인사 */
+export type GuideStep = 'add' | 'move' | 'check' | 'side' | 'end'
 export type Toast = { id: number; text: string }
 /** 자유 그리기 목표(설계 2026-10-12 §2.2): 외곽 새로·다시, 새 이너, 그 이너 다시 그리기 */
 export type DrawGoal = 'outer' | 'newInner' | { innerId: string }
@@ -75,6 +77,8 @@ export type UiState = {
   areaExpanded: boolean
   toast: Toast | null
   editorDialog: EditorDialog
+  /** 따라 하기 안내의 지금 단계(null = 꺼짐). 이 브라우저에 기억 */
+  guide: GuideStep | null
   /** 자유 그리기 중이면 그 상태(설계 §2.2). 정리 규칙은 아래 구현 주석 */
   drawing: Drawing | null
   tentLock: TentLock
@@ -186,6 +190,7 @@ export type UiState = {
         | 'desktopPanel'
         | 'areaExpanded'
         | 'editorDialog'
+        | 'guide'
         | 'axisLock'
         | 'keepRatio'
         | 'itemMaker'
@@ -300,6 +305,7 @@ export function createUiStore(
       areaExpanded: false,
       toast: null,
       editorDialog: null,
+      guide: null,
       drawing: null,
       tentLock: 'none',
       outerPending: false,

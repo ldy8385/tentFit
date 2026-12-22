@@ -12,7 +12,8 @@ export function toggleSideView(stores: Stores): void {
     return
   }
   ui.patch({ sideView: { face: null } })
-  ui.showToast(SIDE_VIEW_HINT)
+  // 따라 하기 안내 줄이 같은 말을 하고 있으면 띄우지 않습니다(휴대폰에서 화살표를 가림).
+  if (ui.guide !== 'side') ui.showToast(SIDE_VIEW_HINT)
 }
 
 /** 면 고르기. 휴대폰은 「옆면」 시트를 엽니다(PC는 오른쪽 패널 맨 위). */

@@ -74,11 +74,20 @@
 
 .shell-desktop__center {
   grid-area: center;
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
   background: var(--canvas-bg);
+}
+
+/* 캔버스와 그 위 컨트롤 자리(따라 하기 안내 줄이 있으면 그 아래) */
+.shell-desktop__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .shell-desktop__right {

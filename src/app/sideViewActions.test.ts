@@ -16,6 +16,14 @@ describe('옆면 보기 동작(소유자 요청 2026-12-21)', () => {
     expect(stores.ui.getState().sideView).toBeNull()
   })
 
+  it('따라 하기 안내가 같은 말을 하고 있으면 토스트를 띄우지 않음(화살표를 가림, 2026-12-22)', () => {
+    const stores = make()
+    stores.ui.getState().patch({ guide: 'side' })
+    toggleSideView(stores)
+    expect(stores.ui.getState().sideView).toEqual({ face: null })
+    expect(stores.ui.getState().toast).toBeNull()
+  })
+
   it('면 고르기: 휴대폰은 옆면 시트를 열고, PC는 시트를 건드리지 않음', () => {
     const stores = make()
     toggleSideView(stores)

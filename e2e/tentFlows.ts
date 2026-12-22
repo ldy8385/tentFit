@@ -12,6 +12,7 @@ import {
   getUi,
   MAKER_HOOK,
   nextFrames,
+  skipGuide,
   touchDrag,
   worldToClient,
   type ClientPt,
@@ -54,14 +55,20 @@ export async function onMakerHistoryEntry(page: Page): Promise<boolean> {
   })
 }
 
+// ── 처음 온 사람 안내(2026-12-22) ─────────────────────────
+export const guideBar = (page: Page) => page.getByRole('region', { name: '따라 하기' })
+export const guideButton = (page: Page, name: string) => guideBar(page).getByRole('button', { name, exact: true })
+export const heroPicture = (page: Page) => pickScreen(page).getByRole('figure', { name: '내 매트와 의자가 텐트에 들어가는지 미리 확인하세요' })
+
 // ── 고르기 화면 ────────────────────────────────────────────
 
 export const pickScreen = (page: Page) => page.getByTestId('pick-screen')
 export const pickCard = (page: Page, name: string) => pickScreen(page).getByRole('button', { name, exact: true })
 export const makeCard = (page: Page) => pickScreen(page).getByTestId('make-tent-card')
 
-/** 빈 앱('/')을 열어 고르기 화면(#/pick)과 텐트 목록이 보일 때까지 기다립니다. */
-export async function openPickScreen(page: Page): Promise<void> {
+/** 빈 앱('/')을 열어 고르기 화면(#/pick)과 텐트 목록이 보일 때까지 기다립니다. newcomer = 처음 온 사람(안내가 뜸) */
+export async function openPickScreen(page: Page, opts?: { newcomer?: boolean }): Promise<void> {
+  if (opts?.newcomer !== true) await skipGuide(page)
   await page.goto('/')
   await expect(page).toHaveURL(/#\/pick$/, { timeout: 15_000 })
   // 텐트 목록은 동적 import 청크라 처음 띄운 개발 서버에서는 늦게 나올 수 있습니다.

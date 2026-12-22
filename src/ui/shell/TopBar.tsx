@@ -12,6 +12,7 @@ import type { Mode } from '../../store/ui'
 import { SegmentedControl } from '../common/SegmentedControl'
 import { LogoIcon, PointerIcon, RedoIcon, UndoIcon } from './icons'
 import { LayoutNameField } from './LayoutNameField'
+import { HELP_TITLE } from '../guide/HelpDialog'
 import { MenuButton } from './MenuButton'
 import { useCoarsePointer } from './useIsDesktop'
 import './shell.css'
@@ -114,6 +115,7 @@ export function TopBar() {
           { label: '전체 백업(파일로 내려받기)', onSelect: () => downloadBackup() },
           { label: '파일 불러오기', onSelect: () => pickAndImport(stores) },
           { label: 'PNG로 저장', onSelect: () => stores.ui.getState().patch({ editorDialog: 'png' }) },
+          { label: HELP_TITLE, onSelect: () => stores.ui.getState().patch({ editorDialog: 'help' }) },
           { label: CONTACT_LABEL, onSelect: () => openContact(stores) },
         ]}
       />

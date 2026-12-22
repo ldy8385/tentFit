@@ -1,0 +1,88 @@
+// @vitest-environment happy-dom
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { loadGuide } from '../../app/guide'
+import { createStores, StoresProvider, type Stores } from '../../app/stores'
+import { createLayout, type Tent } from '../../core/model'
+import { DEFAULT_FORMS, tentFromForm } from '../../core/tentForm'
+import type { GuideStep } from '../../store/ui'
+import { GuideBar } from './GuideBar'
+
+const DOME: Tent = { name: '돔', inners: [], ...tentFromForm(DEFAULT_FORMS.dome) }
+const FLAT: Tent = { name: '폴대 없음', outer: { kind: 'rect', w: 300, h: 200 }, inners: [] }
+
+let stores: Stores
+const show = (step: GuideStep | null, variant: 'desktop' | 'mobile' = 'desktop', tent = DOME) => {
+  stores = createStores(createLayout(tent, { name: '시험' }))
+  stores.ui.getState().patch({ guide: step })
+  return render(
+    <StoresProvider stores={stores}>
+      <GuideBar variant={variant} />
+    </StoresProvider>,
+  )
+}
+const bar = () => screen.getByRole('region', { name: '따라 하기' })
+const text = () => within(bar()).getByRole('status').textContent
+const patch = (p: Parameters<ReturnType<Stores['ui']['getState']>['patch']>[0]) => act(() => stores.ui.getState().patch(p))
+
+beforeEach(() => localStorage.clear())
+
+describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
+  it('꺼져 있으면 아무것도 없음', () => {
+    show(null)
+    expect(screen.queryByRole('region', { name: '따라 하기' })).toBeNull()
+  })
+
+  it('PC와 휴대폰은 누를 곳을 각자 자리로 말함', () => {
+    const pc = show('add')
+    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요')
+    expect(bar().textContent).toContain('1/4')
+    pc.unmount()
+    show('add', 'mobile')
+    expect(text()).toBe('아래 [물건]을 눌러 매트나 의자를 놓아 보세요')
+    patch({ mobileSheet: 'library' })
+    expect(text()).toBe('목록에서 매트나 의자를 하나 눌러 보세요')
+  })
+
+  it('[건너뛰기]·[다음]은 다음 단계, [그만 보기]는 닫고 기억', () => {
+    show('add')
+    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
+    expect(stores.ui.getState().guide).toBe('move')
+    fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
+    expect(text()).toBe('텐트 밖으로 나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요')
+    fireEvent.click(screen.getByRole('button', { name: '다음' }))
+    expect(stores.ui.getState().guide).toBe('side')
+    fireEvent.click(screen.getByRole('button', { name: '그만 보기' }))
+    expect(screen.queryByRole('region', { name: '따라 하기' })).toBeNull()
+    expect(loadGuide()).toBeNull()
+  })
+
+  it('옆면 단계: 켜기 전에는 켜는 곳, 켠 뒤에는 화살표를 누르라고 함', () => {
+    show('side', 'mobile')
+    expect(text()).toBe('왼쪽 위 ☰ 메뉴에서 [옆면 보기]를 눌러 보세요')
+    patch({ sideView: { face: null } })
+    expect(text()).toBe('텐트 둘레의 화살표를 하나 눌러 보세요')
+  })
+
+  it('폴대가 없는 텐트: 세 단계뿐이고 천장 이야기는 하지 않음', () => {
+    show('check', 'desktop', FLAT)
+    expect(bar().textContent).toContain('3/3')
+    expect(text()).toBe('텐트 밖으로 나가는 부분은 빨간 빗금으로 보여요')
+  })
+
+  it('끝 인사는 저장과 다시 보는 곳을 알리고 [끝내기]만', () => {
+    show('end')
+    expect(text()).toBe('배치는 자동으로 저장돼요. 이 안내는 [파일] 메뉴의 「사용법」에서 다시 볼 수 있어요')
+    expect(within(bar()).getAllByRole('button').map((b) => b.textContent)).toEqual(['끝내기'])
+    fireEvent.click(screen.getByRole('button', { name: '끝내기' }))
+    expect(stores.ui.getState().guide).toBeNull()
+  })
+
+  it('텐트 편집·거리 재기 중에는 숨었다가 돌아오면 이어짐', () => {
+    show('move')
+    act(() => stores.ui.getState().setMode('tent'))
+    expect(screen.queryByRole('region', { name: '따라 하기' })).toBeNull()
+    act(() => stores.ui.getState().setMode('place'))
+    expect(bar()).toBeTruthy()
+  })
+})

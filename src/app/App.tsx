@@ -11,8 +11,10 @@ import { DesktopShell } from '../ui/shell/DesktopShell'
 import { ItemMakerHost } from '../ui/shell/ItemMakerHost'
 import { MobileShell } from '../ui/shell/MobileShell'
 import { useIsDesktop } from '../ui/shell/useIsDesktop'
+import { HelpDialog } from '../ui/guide/HelpDialog'
 import { SwapTentDialog } from '../ui/tent/SwapTentDialog'
 import { onRememberedChange } from './gridActions'
+import { loadGuide, watchGuide } from './guide'
 import { getLastLayoutId, getLayout, listLayoutSummaries, putLayout, setLastLayoutId } from './layoutRepo'
 import { flushSaves, STORAGE_UNAVAILABLE_MESSAGE, takeUnreadableNotice, useStorageStatus } from './persist/storage'
 import { PickRoute } from './PickRoute'
@@ -57,6 +59,7 @@ function EditorShell() {
       {useIsDesktop() ? <DesktopShell /> : <MobileShell />}
       <SwapTentDialog />
       <ItemMakerHost />
+      <HelpDialog />
     </>
   )
 }
@@ -80,6 +83,12 @@ function Editor(p: { layout: Layout }) {
 
   // 만들기 화면(임시 스토어)에서 바꾼 기억값(격자 간격·구간 치수·정렬 안내선·대칭 방식)을 편집기에도 바로
   useEffect(() => onRememberedChange((patch) => stores.ui.getState().patch(patch)), [stores])
+
+  // 처음 쓰는 사람용 따라 하기(소유자 요청 2026-12-22): 기억해 둔 단계부터 이어 보이고, 해내면 다음으로
+  useEffect(() => {
+    stores.ui.getState().patch({ guide: loadGuide() })
+    return watchGuide(stores)
+  }, [stores])
 
   // 저장되지 않는 환경이면 한 번 알립니다(§9.6).
   const storage = useStorageStatus()

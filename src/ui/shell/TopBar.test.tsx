@@ -48,6 +48,16 @@ describe('개발자에게 문의하기(소유자 요청 2026-12-22)', () => {
     expect(stores.ui.getState().toast?.text).toContain('메일 앱이 안 열리면')
     click.mockRestore()
   })
+
+  it.each([
+    ['desktop', '파일'],
+    ['mobile', '메뉴'],
+  ] as const)('%s 「%s」 메뉴에서 「사용법」을 연다(소유자 요청 2026-12-22)', (bar, menu) => {
+    const stores = renderBar(bar)
+    fireEvent.click(screen.getByRole('button', { name: menu }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '사용법' }))
+    expect(stores.ui.getState().editorDialog).toBe('help')
+  })
 })
 
 describe('TopBar', () => {
@@ -302,7 +312,7 @@ describe('MobileTopBar', () => {
 
     fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
     const items = Array.from(screen.getByRole('menu').querySelectorAll('button'), (el) => el.textContent)
-    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '옆면 보기', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장', '개발자에게 문의하기'])
+    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '옆면 보기', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장', '사용법', '개발자에게 문의하기'])
     expect((screen.getByRole('menuitem', { name: '다시 실행' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '격자 보이기' }))
     expect(stores.ui.getState().gridVisible).toBe(false)

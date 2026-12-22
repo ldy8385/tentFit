@@ -24,12 +24,16 @@ import {
   MIN_CANVAS_ABOVE_SHEET_PX,
   DOME,
   TIPI,
+  TUNNEL,
   browserBack,
   drawDoneButton,
   drawPoints,
   enterTentModeByUi,
   exitTentModeByUi,
   getTent,
+  guideBar,
+  guideButton,
+  heroPicture,
   horizontalOverflowPx,
   innerNamed,
   makerConfirm,
@@ -41,6 +45,7 @@ import {
   onMakerHistoryEntry,
   openPickScreen,
   openTentMaker,
+  pickCard,
   pickExample,
   pickScreen,
   selectOuter,
@@ -547,4 +552,31 @@ test('텐트 형태(소유자 요청 2026-12-22): 휴대폰 시트에서 티피�
   await makerConfirm(page).tap()
   await waitReady(page)
   expect((await getDoc(page)).layout.tent.poles).toMatchObject([{ kind: 'post', at: [0, 0], h: 240 }])
+})
+
+test('처음 온 사람 안내(소유자 요청 2026-12-22): 휴대폰은 [물건]으로 놓고 끌어 옮기면 넘어가고, 도중에 새로 고쳐도 이어지며 [그만 보기] 뒤에는 안 뜸', async ({ page }) => {
+  await openPickScreen(page, { newcomer: true })
+  await expect(heroPicture(page)).toBeInViewport({ ratio: 1 })
+  expect(await horizontalOverflowPx(pickScreen(page))).toBeLessThanOrEqual(0)
+  await pickCard(page, TUNNEL).tap()
+  await waitReady(page)
+  const bar = guideBar(page)
+  await expect(bar).toContainText('1/3') // 이 텐트는 폴대가 없어 옆면 단계를 뺌
+  await toolbar(page).getByRole('button', { name: '+물건' }).tap()
+  await expect(bar).toContainText('목록에서')
+  await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
+  await expect(bar).toContainText('2/3')
+  await page.waitForTimeout(1300) // 1초 뒤 저장
+  await page.reload()
+  await waitReady(page)
+  await expect(bar).toContainText('2/3')
+  const item = (await getDoc(page)).layout.items[0]!
+  await tapCanvas(page, await worldToClient(page, item.x, item.y))
+  await touchDrag(page, await worldToClient(page, item.x, item.y), await worldToClient(page, item.x + 60, item.y))
+  await expect(bar).toContainText('3/3')
+  await guideButton(page, '그만 보기').tap()
+  await expect(bar).toHaveCount(0)
+  await page.reload()
+  await waitReady(page)
+  await expect(bar).toHaveCount(0)
 })

@@ -31,6 +31,9 @@ import {
   enterTentModeByUi,
   exitTentModeByUi,
   getTent,
+  guideBar,
+  guideButton,
+  heroPicture,
   horizontalOverflowPx,
   innerNamed,
   makeCard,
@@ -1264,4 +1267,44 @@ test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
     const heightLabel = (await page.locator('.tf-maker__name').getByText('높이', { exact: true }).boundingBox())!
     expect(heightLabel.y - (name.y + name.height)).toBeGreaterThanOrEqual(8)
   })
+})
+
+test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 만들기 → 놓기·옮기기·빗금·옆면을 해내면 넘어가고, 끝내면 다시 안 뜨며 「사용법」에서 다시 시작', async ({ page }) => {
+  await openPickScreen(page, { newcomer: true })
+  await expect(heroPicture(page)).toBeInViewport({ ratio: 1 })
+  // PC는 그림이 제목 옆이라 [직접 만들기]가 아래로 밀리지 않음
+  expect((await makeCard(page).boundingBox())!.y).toBeLessThan(330)
+  await openTentMaker(page)
+  await page.getByTestId('tent-maker').getByRole('button', { name: '돔텐트', exact: true }).click()
+  await makerNext(page)
+  await makerConfirm(page).click()
+  await waitReady(page)
+
+  const bar = guideBar(page)
+  await expect(bar).toContainText('1/4')
+  // 캔버스를 가리지 않음: 안내 줄 아래에서 캔버스가 시작
+  const barBox = (await bar.boundingBox())!
+  expect((await page.getByTestId('canvas-host').boundingBox())!.y).toBeGreaterThanOrEqual(barBox.y + barBox.height)
+
+  await page.getByRole('button', { name: '누운 사람 추가' }).click()
+  await expect(bar).toContainText('2/4')
+  const item = (await getDoc(page)).layout.items[0]!
+  await dragBetween(page, await worldToClient(page, item.x, item.y), await worldToClient(page, item.x + 40, item.y))
+  await expect(bar).toContainText('3/4')
+  await guideButton(page, '다음').click()
+  await expect(bar).toContainText('4/4')
+  await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
+  await page.getByRole('button', { name: '왼쪽에서 보기' }).click()
+  await expect(bar).toContainText('자동으로 저장돼요')
+  await guideButton(page, '끝내기').click()
+  await expect(bar).toHaveCount(0)
+
+  await page.waitForTimeout(1300) // 1초 뒤 저장
+  await page.reload()
+  await waitReady(page)
+  await expect(bar).toHaveCount(0)
+  await page.getByRole('button', { name: '파일', exact: true }).click()
+  await page.getByRole('menuitem', { name: '사용법' }).click()
+  await page.getByRole('dialog', { name: '사용법' }).getByRole('button', { name: '따라 하기 시작' }).click()
+  await expect(bar).toContainText('1/4')
 })

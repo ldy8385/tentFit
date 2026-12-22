@@ -28,8 +28,9 @@ export function sideViewLabel(v: SideViewModel): string {
   return v.peak === null ? base : `${base} · 가장 높은 곳 ${round(v.peak)}cm`
 }
 
-function SideFigure(p: { v: SideViewModel }): JSX.Element {
-  const { v } = p
+/** 옆면 그림. plain = 처음 화면 예시 그림(뜻을 아직 모르는 40·90 기준선과 천장선을 뺌) */
+export function SideFigure(p: { v: SideViewModel; plain?: boolean }): JSX.Element {
+  const { v, plain = false } = p
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const us = [v.floor[0], v.floor[1], ...v.items.flatMap((it) => [it.u0, it.u1])]
   const minU = Math.min(...us)
@@ -62,7 +63,7 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
           strokeLinejoin="round"
         />
       ))}
-      {[BAND_LIE, BAND_SIT].map((z) => (
+      {(plain ? [] : [BAND_LIE, BAND_SIT]).map((z) => (
         <g key={z}>
           <line x1={minU} x2={maxU} y1={-z} y2={-z} stroke="#8E9389" strokeWidth={fs / 10} strokeDasharray={`${String(fs / 2)} ${String(fs / 3)}`} />
           <text x={maxU + pad * 0.2} y={-z} fontSize={fs * 0.8} fill="#5C6159" dominantBaseline="middle" textAnchor="end">
@@ -94,7 +95,7 @@ function SideFigure(p: { v: SideViewModel }): JSX.Element {
               </path>
             )}
             {/* 천장선(2026-12-21): 이 물건 바로 위 텐트 높이. 윤곽은 깊이 전체 최댓값이라 대각 벽 옆 물건은 이 선으로 닿는 걸 보입니다 */}
-            {it.ceiling.length >= 2 && (
+            {!plain && it.ceiling.length >= 2 && (
               <polyline data-part="ceiling" data-id={it.id} points={pts(it.ceiling)} fill="none" stroke={CEILING_STROKE} strokeWidth={fs / 8} />
             )}
             {it.overs

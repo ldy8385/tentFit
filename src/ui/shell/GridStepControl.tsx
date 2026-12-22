@@ -136,7 +136,7 @@ function SideViewChip(): JSX.Element | null {
   const on = useUi((s) => s.sideView !== null)
   if (!place) return null
   return (
-    <button type="button" className="tf-backdrop__toggle" aria-pressed={on} data-active={on ? 'true' : 'false'} onClick={() => toggleSideView(stores)}>
+    <button type="button" className="tf-backdrop__toggle" data-guide-target="side" aria-pressed={on} data-active={on ? 'true' : 'false'} onClick={() => toggleSideView(stores)}>
       옆면 보기
     </button>
   )
