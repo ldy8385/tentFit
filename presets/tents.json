@@ -3653,6 +3653,31 @@
           { "id": "066a50b7-f2a3-44f9-8c93-cbd0f8dbbd2b", "kind": "ridge", "a": [0, -65], "b": [0, 65], "h": 93 }
         ]
       }
+    },
+    {
+      "id": "naturehike/cloud-peak-2",
+      "brand": "Naturehike",
+      "model": "Cloud Peak 2",
+      "tent": {
+        "name": "Cloud Peak 2",
+        "outer": { "kind": "polygon", "points": [[-105, -65], [-28, -137], [105, -60], [105, 60], [-28, 137], [-105, 65]] },
+        "inners": [
+          {
+            "id": "cdf3784e-26bc-4bb2-809a-e7b8230f3bd3",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "shape": { "kind": "polygon", "points": [[-105, -65], [105, -60], [105, 60], [-105, 65]] },
+            "gap": 5
+          }
+        ],
+        "poles": [
+          { "id": "716db2c7-3c8e-4ac9-8a3f-5307e0387e6d", "kind": "arch", "a": [-105, -65], "b": [105, 60], "h": 110 },
+          { "id": "d7665247-006d-4af9-aab6-081ca91f5770", "kind": "arch", "a": [-105, 65], "b": [105, -60], "h": 110 },
+          { "id": "17edf76c-179f-4123-8cb3-330624fb8976", "kind": "arch", "a": [-28, 137], "b": [-28, -137], "h": 110 }
+        ]
+      }
     }
   ]
 }
