@@ -3587,6 +3587,21 @@
           { "id": "73455d00-6aaf-4e84-89cd-6d7b785b13f8", "kind": "ridge", "a": [-75, -75], "b": [75, -75], "h": 126 }
         ]
       }
+    },
+    {
+      "id": "naturehike/air-6-3",
+      "brand": "Naturehike",
+      "model": "Air 6.3",
+      "tent": {
+        "name": "Air 6.3",
+        "outerTemplate": { "kind": "rect", "w": 300, "h": 210 },
+        "inners": [],
+        "poles": [
+          { "id": "8a2d78cd-16d1-4b16-b458-54b2691b6b52", "kind": "ridge", "a": [0, 105], "b": [0, -105], "h": 200 },
+          { "id": "0f3bb90b-5462-4941-b2a4-3cce696a062c", "kind": "ridge", "a": [150, 105], "b": [150, -105], "h": 75 },
+          { "id": "20817f18-a47f-46ed-9ae4-fac153d00d5e", "kind": "ridge", "a": [-150, 105], "b": [-150, -105], "h": 75 }
+        ]
+      }
     }
   ]
 }
