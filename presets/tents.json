@@ -3627,6 +3627,32 @@
           { "id": "4182bc22-b7b0-4fa1-924e-ed2cf7c356fe", "kind": "arch", "a": [-70, -135], "b": [70, -135], "h": 54, "lean": 10 }
         ]
       }
+    },
+    {
+      "id": "naturehike/mongar-2",
+      "brand": "Naturehike",
+      "model": "Mongar 2",
+      "tent": {
+        "name": "Mongar 2",
+        "outer": { "kind": "polygon", "points": [[-110, -67.5], [0, -127.5], [110, -67.5], [110, 67.5], [0, 127.5], [-110, 67.5]] },
+        "inners": [
+          {
+            "id": "4123b9c0-956e-4af6-b540-df6121be5f89",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 210, "h": 135 },
+            "gap": 4
+          }
+        ],
+        "poles": [
+          { "id": "15b1a41b-7915-4f0d-917d-9f0aa984c174", "kind": "arch", "a": [-110, -67.5], "b": [-110, 67.5], "h": 60, "lean": -12 },
+          { "id": "264364f5-8492-4e44-aaef-bc684b624a5f", "kind": "arch", "a": [110, -67.5], "b": [110, 67.5], "h": 60, "lean": 12 },
+          { "id": "15f9f604-7ee7-463e-a5de-8473f22e5fa5", "kind": "ridge", "a": [-40, 0], "b": [40, 0], "h": 110 },
+          { "id": "066a50b7-f2a3-44f9-8c93-cbd0f8dbbd2b", "kind": "ridge", "a": [0, -65], "b": [0, 65], "h": 93 }
+        ]
+      }
     }
   ]
 }
