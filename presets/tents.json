@@ -3355,6 +3355,33 @@
           { "id": "09420d3b-daf4-4c49-88db-86b598b78ee8", "kind": "ridge", "a": [-112, 110], "b": [112, 110], "h": 197 }
         ]
       }
+    },
+    {
+      "id": "coleman/tough-screen-2-room-house-ldx-plus",
+      "brand": "Coleman",
+      "model": "Tough Screen 2-Room House/LDX+",
+      "tent": {
+        "name": "Tough Screen 2-Room House/LDX+",
+        "outer": { "kind": "polygon", "points": [[160, -305], [182.5, -32], [182.5, 262], [170.5, 275], [141, 305], [-141, 305], [-170.5, 275], [-182.5, 262], [-182.5, -32], [-160, -305]] },
+        "inners": [
+          {
+            "id": "330522f4-9e12-4201-baaa-4cdd6c29ba9f",
+            "name": "이너",
+            "x": 0,
+            "y": -167,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 300, "h": 250 },
+            "gap": 24
+          }
+        ],
+        "poles": [
+          { "id": "26efe4d0-c68d-4c46-8b68-cd96952214bc", "kind": "arch", "a": [-141, 305], "b": [165, -94], "h": 220 },
+          { "id": "8ccb8c72-8cea-4408-aed9-ee4b9a913c06", "kind": "arch", "a": [141, 305], "b": [-165, -94], "h": 220 },
+          { "id": "41b37881-72ac-42cb-a19f-d041b44e3253", "kind": "arch", "a": [-162, -36], "b": [160, -305], "h": 200 },
+          { "id": "f7253050-a65a-4482-b0dd-edbe7f8ee430", "kind": "arch", "a": [162, -36], "b": [-160, -305], "h": 200 },
+          { "id": "f8dc23ef-696f-4cbe-9631-f327876520f4", "kind": "ridge", "a": [-120, 105], "b": [120, 105], "h": 202 }
+        ]
+      }
     }
   ]
 }
