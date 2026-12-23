@@ -2615,6 +2615,23 @@
           { "id": "84d4fee8-95d9-44b8-82f7-2281bb49528f", "kind": "arch", "a": [-115, -110], "b": [115, -110], "h": 110 }
         ]
       }
+    },
+    {
+      "id": "helsport/adventure-sarek-3",
+      "brand": "Helsport",
+      "model": "Adventure Sarek 3",
+      "tent": {
+        "name": "Adventure Sarek 3",
+        "outer": { "kind": "polygon", "points": [[0, -192.5], [92.5, -176.5], [92.5, 126.5], [48.5, 192.5], [-48.5, 192.5], [-92.5, 126.5], [-92.5, -176.5]] },
+        "inners": [
+          { "id": "4085aadc-cdba-4ddb-8ab7-dbb46def383f", "name": "이너", "x": 0, "y": -37.5, "rotation": 0, "template": { "kind": "rect", "w": 165, "h": 220 } }
+        ],
+        "poles": [
+          { "id": "e1f32f4e-5224-489e-a7ba-ee6db111ce53", "kind": "arch", "a": [-92.5, 126.5], "b": [92.5, 126.5], "h": 90 },
+          { "id": "60a6140c-9059-4f85-b8ea-7382c48ad5e9", "kind": "arch", "a": [-92.5, 73.5], "b": [92.5, 73.5], "h": 110 },
+          { "id": "77081873-a810-4ae1-9d94-9bda375d3d16", "kind": "arch", "a": [-92.5, -102.5], "b": [92.5, -102.5], "h": 85 }
+        ]
+      }
     }
   ]
 }
