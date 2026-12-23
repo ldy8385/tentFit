@@ -2707,6 +2707,31 @@
           { "id": "ca89f94e-0c98-4b84-8832-affd788f186d", "kind": "arch", "a": [120, 82], "b": [-120, -82], "h": 130 }
         ]
       }
+    },
+    {
+      "id": "helsport/adventure-reinsfjell-2",
+      "brand": "Helsport",
+      "model": "Adventure Reinsfjell 2",
+      "tent": {
+        "name": "Adventure Reinsfjell 2",
+        "outer": { "kind": "polygon", "points": [[0, -135], [120, -64], [120, 64], [0, 135], [-120, 64], [-120, -64]] },
+        "inners": [
+          {
+            "id": "692804d9-2db5-41a5-a400-5c533485df36",
+            "name": "이너",
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 220, "h": 120 },
+            "gap": 9
+          }
+        ],
+        "poles": [
+          { "id": "17db45c7-c648-47d2-9ace-68c69ffe0ecc", "kind": "arch", "a": [0, -135], "b": [0, 135], "h": 125 },
+          { "id": "7e8164e1-f320-4675-9919-a84533bf901a", "kind": "arch", "a": [120, -64], "b": [-120, 64], "h": 125 },
+          { "id": "d9c91ec5-0545-4c73-b5fa-84df3c13f05f", "kind": "arch", "a": [120, 64], "b": [-120, -64], "h": 125 }
+        ]
+      }
     }
   ]
 }
