@@ -3602,6 +3602,31 @@
           { "id": "20817f18-a47f-46ed-9ae4-fac153d00d5e", "kind": "ridge", "a": [-150, 105], "b": [-150, -105], "h": 75 }
         ]
       }
+    },
+    {
+      "id": "naturehike/cloud-up-2",
+      "brand": "Naturehike",
+      "model": "Cloud Up 2",
+      "tent": {
+        "name": "Cloud Up 2",
+        "outer": { "kind": "polygon", "points": [[-70, -135], [70, -135], [80, -29], [70, 77], [40, 135], [-40, 135], [-70, 77], [-80, -29]] },
+        "inners": [
+          {
+            "id": "095b68bb-26db-4344-b1b7-f09301b266a1",
+            "name": "이너",
+            "x": 0,
+            "y": -30,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 130, "h": 210 },
+            "gap": 3
+          }
+        ],
+        "poles": [
+          { "id": "7e99ae35-581d-458e-9703-f367af4f9ed3", "kind": "arch", "a": [-70, 77], "b": [70, 77], "h": 82, "lean": -24 },
+          { "id": "0830bc35-a3a0-4180-96c4-6f1fe72e62c1", "kind": "ridge", "a": [0, 30], "b": [0, -50], "h": 110 },
+          { "id": "4182bc22-b7b0-4fa1-924e-ed2cf7c356fe", "kind": "arch", "a": [-70, -135], "b": [70, -135], "h": 54, "lean": 10 }
+        ]
+      }
     }
   ]
 }
