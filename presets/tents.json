@@ -3545,6 +3545,32 @@
           { "id": "af2edb3d-95c6-4429-9c12-fde66edb8895", "kind": "ridge", "a": [-150, 200], "b": [-150, -200], "h": 75 }
         ]
       }
+    },
+    {
+      "id": "naturehike/air-12y",
+      "brand": "Naturehike",
+      "model": "Air 12Y",
+      "tent": {
+        "name": "Air 12Y",
+        "outerTemplate": { "kind": "rect", "w": 410, "h": 270 },
+        "inners": [
+          {
+            "id": "8dd8d919-efd0-40d6-959a-1bb44803cba0",
+            "name": "이너",
+            "x": 100,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 210, "h": 270 },
+            "links": [[-104, 50], [104, 50], [-104, 134], [104, 134], [-104, -134], [104, -134]],
+            "gap": 0
+          }
+        ],
+        "poles": [
+          { "id": "b35cbacd-fcbc-450e-a548-27a66c58e082", "kind": "ridge", "a": [-205, 50], "b": [205, 50], "h": 200 },
+          { "id": "706d97e9-9546-4c33-a127-fdc64329c7dd", "kind": "ridge", "a": [-205, 135], "b": [205, 135], "h": 170 },
+          { "id": "d657accc-6383-4553-9dae-51e517458a42", "kind": "ridge", "a": [-205, -135], "b": [205, -135], "h": 83 }
+        ]
+      }
     }
   ]
 }
