@@ -2539,6 +2539,32 @@
           { "id": "ef4f572a-ab7b-42fb-8ba2-e63dba9732e5", "kind": "arch", "a": [-134, -90], "b": [134, -90], "h": 115, "lean": -65 }
         ]
       }
+    },
+    {
+      "id": "helsport/spitsbergen-x-trem-3-camp",
+      "brand": "Helsport",
+      "model": "Spitsbergen X-Trem 3 Camp",
+      "tent": {
+        "name": "Spitsbergen X-Trem 3 Camp",
+        "outer": { "kind": "polygon", "points": [[50, -222.5], [100, -159.5], [100, 116.5], [50, 222.5], [-50, 222.5], [-100, 116.5], [-100, -159.5], [-50, -222.5]] },
+        "inners": [
+          {
+            "id": "30913e7f-33be-424d-9c92-019ad71ab909",
+            "name": "이너",
+            "x": 0,
+            "y": -42.5,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 180, "h": 220 },
+            "gap": 9
+          }
+        ],
+        "poles": [
+          { "id": "120fbb23-1d6e-4dc4-9099-638a4bc65022", "kind": "arch", "a": [-100, 116.5], "b": [100, 116.5], "h": 125, "lean": 15 },
+          { "id": "b1cb1442-c4ec-4531-a6fa-2e412fc47aff", "kind": "arch", "a": [-100, 46.5], "b": [100, 46.5], "h": 125 },
+          { "id": "8882e0b6-fcb8-4fa4-baf9-f39e8c6341e7", "kind": "arch", "a": [-100, -61.5], "b": [100, -61.5], "h": 125 },
+          { "id": "c68a71d8-ef67-4fac-9558-569cc4d77937", "kind": "arch", "a": [-100, -157.5], "b": [100, -157.5], "h": 125 }
+        ]
+      }
     }
   ]
 }
