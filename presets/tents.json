@@ -3128,6 +3128,46 @@
           { "id": "fd56dd64-6763-44bc-8f22-0e3fd8ea5a45", "kind": "post", "at": [0, 0], "h": 350 }
         ]
       }
+    },
+    {
+      "id": "nordisk/utgard-13-2",
+      "brand": "Nordisk",
+      "model": "Utgard 13.2",
+      "tent": {
+        "name": "Utgard 13.2",
+        "outerTemplate": { "kind": "rect", "w": 430, "h": 295 },
+        "inners": [
+          {
+            "id": "fbe9f4fa-3c96-4076-8567-5ceeb7ba1c90",
+            "name": "이너 1",
+            "x": -126,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 155, "h": 270 },
+            "links": [[-76.5, -134], [-76.5, 134], [76.5, -134], [76.5, 134]],
+            "gap": 17
+          },
+          {
+            "id": "72211f43-ddb6-460c-b355-7dc2c68739bc",
+            "name": "이너 2",
+            "x": 126,
+            "y": 0,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 155, "h": 270 },
+            "links": [[-76.5, -134], [-76.5, 134], [76.5, -134], [76.5, 134]],
+            "gap": 17
+          }
+        ],
+        "poles": [
+          { "id": "3cdde9a1-ab9d-4e51-a593-d8e9e51922bf", "kind": "post", "at": [0, 0], "h": 240 },
+          { "id": "4212f985-6075-42c4-ba48-b6d112d2ab32", "kind": "post", "at": [-46, 147.5], "h": 176 },
+          { "id": "4cffcd67-dd90-4ed5-84a7-23676530c6b6", "kind": "post", "at": [46, 147.5], "h": 176 },
+          { "id": "cefb0a1e-c01f-4243-8889-412696e0f596", "kind": "post", "at": [-46, -147.5], "h": 176 },
+          { "id": "b26bc559-755a-4ff1-a680-0726d2fadd88", "kind": "post", "at": [46, -147.5], "h": 176 },
+          { "id": "a17e0b77-d18e-4d52-b66c-0aa895dee1d3", "kind": "ridge", "a": [-215, -147.5], "b": [-215, 147.5], "h": 65 },
+          { "id": "a1a02742-de50-4013-ad84-dbbcbfda2d58", "kind": "ridge", "a": [215, -147.5], "b": [215, 147.5], "h": 65 }
+        ]
+      }
     }
   ]
 }
