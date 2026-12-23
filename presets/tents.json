@@ -3410,6 +3410,32 @@
           { "id": "9dab8b67-76c2-495a-8bd3-6f75b75aa3ff", "kind": "ridge", "a": [-108, 80], "b": [108, 80], "h": 188 }
         ]
       }
+    },
+    {
+      "id": "coleman/tough-dome-air-3025-plus",
+      "brand": "Coleman",
+      "model": "Tough Dome Air/3025+",
+      "tent": {
+        "name": "Tough Dome Air/3025+",
+        "outer": { "kind": "polygon", "points": [[0, -225], [150, -170], [150, 80], [72, 225], [-72, 225], [-150, 80], [-150, -170]] },
+        "inners": [
+          {
+            "id": "4ae8e03a-323d-40dd-9d3d-decfc08d01ff",
+            "name": "이너",
+            "x": 0,
+            "y": -45,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 300, "h": 250 },
+            "gap": 4
+          }
+        ],
+        "poles": [
+          { "id": "feff5653-b8bc-439f-87c0-04053c732269", "kind": "arch", "a": [-150, 80], "b": [150, -170], "h": 180 },
+          { "id": "35364d8b-e878-4da5-811d-8b0816a10f5e", "kind": "arch", "a": [150, 80], "b": [-150, -170], "h": 180 },
+          { "id": "30f1528d-2ccf-43d3-a397-7d36b9650784", "kind": "arch", "a": [-150, 13], "b": [150, 13], "h": 163, "lean": 75 },
+          { "id": "ee300362-dbc9-4721-9034-27bd90f8b41c", "kind": "ridge", "a": [-15, -140], "b": [15, -140], "h": 170 }
+        ]
+      }
     }
   ]
 }
