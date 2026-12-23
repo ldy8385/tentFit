@@ -3168,6 +3168,21 @@
           { "id": "a1a02742-de50-4013-ad84-dbbcbfda2d58", "kind": "ridge", "a": [215, -147.5], "b": [215, 147.5], "h": 65 }
         ]
       }
+    },
+    {
+      "id": "nordisk/vimur-5-6",
+      "brand": "Nordisk",
+      "model": "Vimur 5.6",
+      "tent": {
+        "name": "Vimur 5.6",
+        "outerTemplate": { "kind": "rect", "w": 240, "h": 240 },
+        "inners": [],
+        "poles": [
+          { "id": "77966ace-e2c2-4a47-a9b5-95e88314c443", "kind": "ridge", "a": [0, -120], "b": [0, 120], "h": 206 },
+          { "id": "73b1fb78-b2eb-4468-81b4-a69a77a897d1", "kind": "ridge", "a": [-120, -120], "b": [-120, 120], "h": 40 },
+          { "id": "90467cec-d043-4d62-bc0a-6ff09123a0d8", "kind": "ridge", "a": [120, -120], "b": [120, 120], "h": 40 }
+        ]
+      }
     }
   ]
 }
