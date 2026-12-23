@@ -2565,6 +2565,31 @@
           { "id": "c68a71d8-ef67-4fac-9558-569cc4d77937", "kind": "arch", "a": [-100, -157.5], "b": [100, -157.5], "h": 125 }
         ]
       }
+    },
+    {
+      "id": "helsport/superlight-fjellheimen-4",
+      "brand": "Helsport",
+      "model": "Superlight Fjellheimen 4",
+      "tent": {
+        "name": "Superlight Fjellheimen 4",
+        "outer": { "kind": "polygon", "points": [[0, -212.5], [115, -200.5], [115, 116], [60, 212.5], [-60, 212.5], [-115, 116], [-115, -200.5]] },
+        "inners": [
+          {
+            "id": "301c92ea-daba-4d2f-820a-bcd4f2a8ae5f",
+            "name": "이너",
+            "x": 0,
+            "y": -70,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 210, "h": 225 },
+            "gap": 9
+          }
+        ],
+        "poles": [
+          { "id": "9e39b5d1-1266-4395-a723-d082d146319e", "kind": "arch", "a": [-115, 116], "b": [115, 116], "h": 105, "lean": 26 },
+          { "id": "b0b70f96-989f-4c28-91db-77bbe3c68c08", "kind": "arch", "a": [-115, 54.5], "b": [115, 54.5], "h": 120 },
+          { "id": "43fc4b51-bca3-4e41-bb5b-2d32bdfb7c54", "kind": "arch", "a": [-115, -107.5], "b": [115, -107.5], "h": 118 }
+        ]
+      }
     }
   ]
 }
