@@ -2426,6 +2426,19 @@
           { "id": "9023af10-7aea-448b-94b2-f902b3885760", "kind": "post", "at": [0, 0], "h": 255 }
         ]
       }
+    },
+    {
+      "id": "helsport/varanger-8-10",
+      "brand": "Helsport",
+      "model": "Varanger 8-10",
+      "tent": {
+        "name": "Varanger 8-10",
+        "outer": { "kind": "polygon", "points": [[235, 0], [166, 166], [0, 235], [-166, 166], [-235, 0], [-166, -166], [0, -235], [166, -166]] },
+        "inners": [],
+        "poles": [
+          { "id": "2f3e89fd-14ac-4460-a1ad-a76c6ccbbd77", "kind": "post", "at": [0, 0], "h": 300 }
+        ]
+      }
     }
   ]
 }
