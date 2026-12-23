@@ -3571,6 +3571,22 @@
           { "id": "d657accc-6383-4553-9dae-51e517458a42", "kind": "ridge", "a": [-205, -135], "b": [205, -135], "h": 83 }
         ]
       }
+    },
+    {
+      "id": "naturehike/ango-air",
+      "brand": "Naturehike",
+      "model": "Ango Air",
+      "tent": {
+        "name": "Ango Air",
+        "outerTemplate": { "kind": "rect", "w": 210, "h": 210 },
+        "inners": [],
+        "poles": [
+          { "id": "9343fb63-8ba1-4690-8850-1b34b1f0b71f", "kind": "arch", "a": [-105, -105], "b": [105, 105], "h": 170 },
+          { "id": "e6f7ce26-0e9f-4e3c-a994-028cfec90401", "kind": "arch", "a": [-105, 105], "b": [105, -105], "h": 170 },
+          { "id": "8028d199-3900-4eb0-b0f7-6a9194816a51", "kind": "ridge", "a": [-75, 75], "b": [75, 75], "h": 126 },
+          { "id": "73455d00-6aaf-4e84-89cd-6d7b785b13f8", "kind": "ridge", "a": [-75, -75], "b": [75, -75], "h": 126 }
+        ]
+      }
     }
   ]
 }
