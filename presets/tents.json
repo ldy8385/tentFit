@@ -3328,6 +3328,33 @@
           { "id": "68e7adde-04cf-4c0e-be3c-97d446bd0c1f", "kind": "arch", "a": [-150, 220], "b": [-150, -220], "h": 180, "lean": 60 }
         ]
       }
+    },
+    {
+      "id": "coleman/tough-screen-2-room-air-mdx-plus",
+      "brand": "Coleman",
+      "model": "Tough Screen 2-Room Air/MDX+",
+      "tent": {
+        "name": "Tough Screen 2-Room Air/MDX+",
+        "outer": { "kind": "polygon", "points": [[160, -280], [170, 1], [170, 239], [160, 250], [131, 280], [-131, 280], [-160, 250], [-170, 239], [-170, 1], [-160, -280]] },
+        "inners": [
+          {
+            "id": "0c5c02f1-ace2-4d41-a636-a14f12dedd17",
+            "name": "이너",
+            "x": 0,
+            "y": -136,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 300, "h": 250 },
+            "gap": 30
+          }
+        ],
+        "poles": [
+          { "id": "f5bb4f30-522a-4c6e-9a1d-9ea268995570", "kind": "arch", "a": [-131, 280], "b": [162, -59], "h": 215 },
+          { "id": "969fa7f3-b800-4a25-9a3f-19fb31656eb8", "kind": "arch", "a": [131, 280], "b": [-162, -59], "h": 215 },
+          { "id": "2231b9da-5646-4c34-9935-90a8ed2dc896", "kind": "arch", "a": [-162, -1], "b": [160, -280], "h": 195 },
+          { "id": "47b491bc-bc89-4789-a03e-7fd4eec82574", "kind": "arch", "a": [162, -1], "b": [-160, -280], "h": 195 },
+          { "id": "09420d3b-daf4-4c49-88db-86b598b78ee8", "kind": "ridge", "a": [-112, 110], "b": [112, 110], "h": 197 }
+        ]
+      }
     }
   ]
 }
