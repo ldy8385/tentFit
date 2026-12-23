@@ -3530,6 +3530,21 @@
           { "id": "d637bd6d-cb9e-4e2a-9f30-5fc1a4d337c0", "kind": "ridge", "a": [-105, -108], "b": [105, -108], "h": 151 }
         ]
       }
+    },
+    {
+      "id": "naturehike/air-12-0",
+      "brand": "Naturehike",
+      "model": "Air 12.0",
+      "tent": {
+        "name": "Air 12.0",
+        "outerTemplate": { "kind": "rect", "w": 300, "h": 400 },
+        "inners": [],
+        "poles": [
+          { "id": "5cd4e59d-00cd-4ede-a171-73b415fe8494", "kind": "ridge", "a": [0, 200], "b": [0, -200], "h": 200 },
+          { "id": "2e64697e-7536-4d50-a4d3-2466968f1e8e", "kind": "ridge", "a": [150, 200], "b": [150, -200], "h": 75 },
+          { "id": "af2edb3d-95c6-4429-9c12-fde66edb8895", "kind": "ridge", "a": [-150, 200], "b": [-150, -200], "h": 75 }
+        ]
+      }
     }
   ]
 }
