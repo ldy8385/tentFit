@@ -3436,6 +3436,32 @@
           { "id": "ee300362-dbc9-4721-9034-27bd90f8b41c", "kind": "ridge", "a": [-15, -140], "b": [15, -140], "h": 170 }
         ]
       }
+    },
+    {
+      "id": "coleman/touring-dome-lx",
+      "brand": "Coleman",
+      "model": "Touring Dome/LX",
+      "tent": {
+        "name": "Touring Dome/LX",
+        "outer": { "kind": "polygon", "points": [[0, -167.5], [105, -112.5], [105, 67.5], [69, 167.5], [-69, 167.5], [-105, 67.5], [-105, -112.5]] },
+        "inners": [
+          {
+            "id": "bf811dca-5ffe-483c-8f6d-91c57e7cbae3",
+            "name": "이너",
+            "x": 0,
+            "y": -22.5,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 210, "h": 180 },
+            "gap": 7
+          }
+        ],
+        "poles": [
+          { "id": "1dabf493-1c40-4172-b5b5-e6cf482ba528", "kind": "arch", "a": [-105, 67.5], "b": [105, -112.5], "h": 122 },
+          { "id": "4b8a6c34-da61-47e2-8e2c-3ea056f0b89d", "kind": "arch", "a": [105, 67.5], "b": [-105, -112.5], "h": 122 },
+          { "id": "c2beed3a-47dc-402c-a856-94ddefe15f3e", "kind": "arch", "a": [-105, -7.5], "b": [105, -7.5], "h": 110, "lean": 90 },
+          { "id": "e18b339a-2ed3-415f-b470-dbf701c11e05", "kind": "ridge", "a": [-12, -75.5], "b": [12, -75.5], "h": 112 }
+        ]
+      }
     }
   ]
 }
