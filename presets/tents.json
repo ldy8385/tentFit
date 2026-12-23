@@ -2452,6 +2452,19 @@
           { "id": "7dbd0bb7-39c0-4b88-8420-b4f3b4974b1d", "kind": "post", "at": [0, 0], "h": 350 }
         ]
       }
+    },
+    {
+      "id": "helsport/pasvik-4-6",
+      "brand": "Helsport",
+      "model": "Pasvik 4-6",
+      "tent": {
+        "name": "Pasvik 4-6",
+        "outer": { "kind": "polygon", "points": [[0, -190], [165, -95], [165, 95], [0, 190], [-165, 95], [-165, -95]] },
+        "inners": [],
+        "poles": [
+          { "id": "6b8de320-374f-4010-aca5-9b56be899294", "kind": "post", "at": [0, 0], "h": 225 }
+        ]
+      }
     }
   ]
 }
