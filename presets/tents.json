@@ -3462,6 +3462,23 @@
           { "id": "e18b339a-2ed3-415f-b470-dbf701c11e05", "kind": "ridge", "a": [-12, -75.5], "b": [12, -75.5], "h": 112 }
         ]
       }
+    },
+    {
+      "id": "coleman/instant-swagger-3p",
+      "brand": "Coleman",
+      "model": "Instant Swagger 3P",
+      "tent": {
+        "name": "Instant Swagger 3P",
+        "outer": { "kind": "polygon", "points": [[125, -145], [125, 70], [72, 145], [-72, 145], [-125, 70], [-125, -145]] },
+        "inners": [
+          { "id": "9a90f53f-5297-4b6a-aa93-b90cf2498153", "name": "이너", "x": 0, "y": -35, "rotation": 0, "template": { "kind": "rect", "w": 240, "h": 210 } }
+        ],
+        "poles": [
+          { "id": "71f2aa52-f966-4a71-ab5f-ae99d13f0921", "kind": "ridge", "a": [-91, -35], "b": [91, -35], "h": 130 },
+          { "id": "8c4958b0-10ca-4e77-9d64-8be3e7b5f6d0", "kind": "ridge", "a": [-79, 12], "b": [79, 12], "h": 112 },
+          { "id": "f53ea615-ba38-4235-b50d-96b72ec56deb", "kind": "ridge", "a": [-79, -82], "b": [79, -82], "h": 112 }
+        ]
+      }
     }
   ]
 }
