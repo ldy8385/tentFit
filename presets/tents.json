@@ -2439,6 +2439,19 @@
           { "id": "2f3e89fd-14ac-4460-a1ad-a76c6ccbbd77", "kind": "post", "at": [0, 0], "h": 300 }
         ]
       }
+    },
+    {
+      "id": "helsport/varanger-12-14",
+      "brand": "Helsport",
+      "model": "Varanger 12-14",
+      "tent": {
+        "name": "Varanger 12-14",
+        "outer": { "kind": "polygon", "points": [[275, 0], [194.5, 194.5], [0, 275], [-194.5, 194.5], [-275, 0], [-194.5, -194.5], [0, -275], [194.5, -194.5]] },
+        "inners": [],
+        "poles": [
+          { "id": "7dbd0bb7-39c0-4b88-8420-b4f3b4974b1d", "kind": "post", "at": [0, 0], "h": 350 }
+        ]
+      }
     }
   ]
 }
