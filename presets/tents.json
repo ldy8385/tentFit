@@ -2413,6 +2413,19 @@
           { "id": "95a8e414-ab83-4dbf-a4d5-499ba3a5545e", "kind": "arch", "a": [-155, -100], "b": [155, -100], "h": 150, "lean": -12 }
         ]
       }
+    },
+    {
+      "id": "helsport/varanger-4-6",
+      "brand": "Helsport",
+      "model": "Varanger 4-6",
+      "tent": {
+        "name": "Varanger 4-6",
+        "outer": { "kind": "polygon", "points": [[200, 0], [141.5, 141.5], [0, 200], [-141.5, 141.5], [-200, 0], [-141.5, -141.5], [0, -200], [141.5, -141.5]] },
+        "inners": [],
+        "poles": [
+          { "id": "9023af10-7aea-448b-94b2-f902b3885760", "kind": "post", "at": [0, 0], "h": 255 }
+        ]
+      }
     }
   ]
 }
