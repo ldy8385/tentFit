@@ -57,6 +57,7 @@ import {
   toolbar,
   vertexClient,
 } from './tentFlows'
+import { finishAdding } from './mobileFlows'
 
 /** 휴대폰 툴바 [+이너 ▾] → 메뉴 항목 */
 async function toolbarInner(page: Page, item: '사각형' | '사다리꼴' | '정N각형' | '원' | '자유 그리기'): Promise<void> {
@@ -579,6 +580,7 @@ test('처음 온 사람 안내(소유자 요청 2026-12-22): 휴대폰은 [물�
   await expect(bar).toContainText('목록에서')
   await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
   await expect(bar).toContainText('2/4')
+  await finishAdding(page)
   await page.waitForTimeout(1300) // 1초 뒤 저장
   await page.reload()
   await waitReady(page)

@@ -25,6 +25,7 @@ import {
   tentSheet,
   toolbar,
 } from './tentFlows'
+import { finishAdding } from './mobileFlows'
 
 test('고르기·만들기 화면은 휴대폰 배치이고 가로 스크롤이 없으며, 주 버튼과 포커스한 칸이 보인다', async ({ page }) => {
   await openPickScreen(page)
@@ -96,6 +97,8 @@ test('처음 온 사람 안내 줄은 가로 휴대폰(844×390)에서도 넘치
   await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
   const bar = guideBar(page)
   await expect(bar).toContainText('2/4')
+  await expect(bar).toContainText('[완료]')
+  await finishAdding(page)
   expect(await horizontalOverflowPx(bar)).toBeLessThanOrEqual(0)
   for (const name of ['그만 보기', '건너뛰기']) {
     const box = (await guideButton(page, name).boundingBox())!

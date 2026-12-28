@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loadGuide } from '../../app/guide'
+import { loadGuide, nextGuideStep } from '../../app/guide'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { createLayout, type Item, type Tent } from '../../core/model'
 import { addItem, itemFromPreset, makeItem } from '../../core/ops/items'
@@ -44,6 +44,10 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     expect(text()).toBe('아래 [물건]을 눌러 매트나 의자를 놓아 보세요')
     patch({ mobileSheet: 'library' })
     expect(text()).toBe('목록에서 매트나 의자를 하나 눌러 보세요')
+    act(() => nextGuideStep(stores)) // 하나 놓음: 목록은 열린 채
+    expect(text()).toBe('다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 텐트 아래쪽에 있어요')
+    patch({ mobileSheet: 'none' })
+    expect(text()).toBe('텐트 안으로 끌어서 옮기고, 둥근 손잡이로 돌려 보세요')
   })
 
   it('[건너뛰기]·[다음]은 다음 단계, [그만 보기]는 닫고 기억', () => {
@@ -81,6 +85,8 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     expect(text()).toBe('아래 [물건]의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
     patch({ mobileSheet: 'library' })
     expect(text()).toBe('목록의 [사람]에서 하나 눌러 보세요')
+    add(lying)
+    expect(text()).toBe('다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 텐트 아래쪽에 있어요')
   })
 
   it('옆면 단계: 켜기 전에는 켜는 곳, 켠 뒤에는 화살표를 누르라고 함', () => {

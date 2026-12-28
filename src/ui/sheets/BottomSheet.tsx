@@ -38,6 +38,8 @@ export function BottomSheet(p: {
   onClose?(): void
   /** ×의 이름(기본 '닫기'). 동작이 선택 해제인 시트는 '선택 해제' */
   closeLabel?: string
+  /** 있으면 × 대신 「note [label]」(물건 이어서 고르기, 2026-12-28). 누르면 onClose */
+  done?: { note: string; label: string } | undefined
   expanded?: boolean
   onToggleExpand?(): void
   children: ReactNode
@@ -82,7 +84,17 @@ export function BottomSheet(p: {
       )}
       <header className="tf-sheet__header">
         <h2 className="tf-sheet__title">{p.title}</h2>
-        {p.onClose !== undefined && (
+        {p.done !== undefined && (
+          <>
+            <span className="tf-sheet__note" role="status">
+              {p.done.note}
+            </span>
+            <button type="button" className="tf-sheet__done" onClick={p.onClose}>
+              {p.done.label}
+            </button>
+          </>
+        )}
+        {p.onClose !== undefined && p.done === undefined && (
           <button type="button" className="tf-sheet__close" aria-label={p.closeLabel ?? '닫기'} onClick={p.onClose}>
             ×
           </button>

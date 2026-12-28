@@ -182,6 +182,7 @@
   gap: var(--sp-2);
 }
 .tf-libsheet__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -194,6 +195,27 @@
   text-align: left;
   overflow: hidden;
   cursor: pointer;
+}
+/* 이번에 넣은 물건(2026-12-28). 내 도형의 ×(오른쪽 위)와 겹치지 않게 왼쪽 위 */
+.tf-libsheet__card[data-added='true']::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.tf-libsheet__count {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .tf-libsheet__thumb {
   display: grid;
@@ -217,13 +239,13 @@
 }
 .tf-libsheet__new {
   width: 100%;
-  min-height: 48px;
-  border: 0;
+  min-height: 44px;
+  border: 1px solid var(--accent-border);
   border-radius: var(--r-md);
-  background: var(--accent);
-  color: var(--text-inverse);
+  background: var(--bg-surface);
+  color: var(--accent);
   font: inherit;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -263,11 +285,14 @@
   font-size: 16px;
 }
 
-/* [+ 새 도형]·[그려서 만들기] 두 줄(소유자 요청 2026-10-14) */
+/* [+ 새 도형]·[그려서 만들기]: PC는 두 줄(소유자 요청 2026-10-14), 휴대폰은 한 줄(소유자 승인 2026-12-28) */
 .tf-lib__footer,
 .tf-libsheet__footer {
   display: grid;
   gap: var(--sp-2);
+}
+.tf-libsheet__footer {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 /* 내 도형 지우기(2026-10-15) */
@@ -295,10 +320,9 @@
   border-color: var(--danger);
 }
 
-/* 가로로 돌린 휴대폰: 시트가 낮아 만들기 버튼이 붙어 있으면 목록이 안 보입니다. 한 줄로 두고 목록 끝에서 만나게(2026-12-22) */
+/* 가로로 돌린 휴대폰: 시트가 낮아 만들기 버튼이 붙어 있으면 목록이 안 보입니다. 목록 끝에서 만나게(2026-12-22) */
 @media (max-height: 500px) {
   .tf-libsheet__footer {
     position: static;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

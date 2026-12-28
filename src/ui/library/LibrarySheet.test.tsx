@@ -42,14 +42,38 @@ describe('LibrarySheet', () => {
     expect(screen.getByRole('button', { name: '롤 테이블 추가' }).textContent).toContain('90×60')
   })
 
-  it('카드를 누르면 텐트 아래쪽에 놓고 선택하고, 이 시트를 닫고 선택 시트를 연다', () => {
+  it('카드를 눌러도 시트는 그대로 열려 있어 이어서 고른다. 놓은 물건은 고르지 않는다(소유자 승인 2026-12-28)', () => {
     renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: '깔개' }))
+    fireEvent.click(screen.getByRole('button', { name: '러그 추가' }))
+    expect(stores.doc.getState().layout.items.map((it) => it.name)).toEqual(['러그'])
+    expect(stores.ui.getState().mobileSheet).toBe('library')
+    expect(stores.ui.getState().selection).toEqual([])
+    expect(cards()).toHaveLength(2) // 고른 구분도 그대로
+  })
+
+  it('놓은 개수를 카드와 머리에 보이고, [완료]로 닫는다', () => {
+    renderSheet()
+    expect(screen.queryByRole('button', { name: '완료' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '벤치 추가' }))
+    fireEvent.click(screen.getByRole('button', { name: /^벤치 추가/ }))
     fireEvent.click(screen.getByRole('button', { name: '롤 테이블 추가' }))
-    const items = stores.doc.getState().layout.items
-    expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ name: '롤 테이블' })
-    expect(stores.ui.getState().selection).toEqual([items[0]?.id])
-    expect(stores.ui.getState().mobileSheet).toBe('selection')
+    expect(screen.getByRole('status').textContent).toBe('3개 넣음')
+    expect(screen.getByRole('button', { name: '벤치 추가, 2개 넣음' }).textContent).toContain('2개')
+    expect(screen.queryByRole('button', { name: '닫기' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: '완료' }))
+    expect(stores.ui.getState().mobileSheet).toBe('none')
+  })
+
+  it('실행 취소로 없앤 물건은 개수에서 빠진다', () => {
+    renderSheet()
+    fireEvent.click(screen.getByRole('button', { name: '벤치 추가' }))
+    fireEvent.click(screen.getByRole('button', { name: /^벤치 추가/ }))
+    act(() => void stores.doc.getState().undo())
+    expect(screen.getByRole('status').textContent).toBe('1개 넣음')
+    act(() => void stores.doc.getState().undo())
+    expect(screen.queryByRole('button', { name: '완료' })).toBeNull()
+    expect(screen.getByRole('button', { name: '닫기' })).toBeTruthy()
   })
 
   it('카테고리 칩으로 거른다', () => {
@@ -68,8 +92,7 @@ describe('LibrarySheet', () => {
   it('이미 있는 물건과 같은 이름이면 번호를 붙인다', () => {
     renderSheet()
     fireEvent.click(screen.getByRole('button', { name: '벤치 추가' }))
-    act(() => stores.ui.getState().patch({ mobileSheet: 'library' }))
-    fireEvent.click(screen.getByRole('button', { name: '벤치 추가' }))
+    fireEvent.click(screen.getByRole('button', { name: /^벤치 추가/ }))
     expect(stores.doc.getState().layout.items.map((it) => it.name)).toEqual(['벤치', '벤치 2'])
   })
 })

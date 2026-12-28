@@ -79,6 +79,28 @@ button.tf-sheet__grabber {
   cursor: pointer;
 }
 
+.tf-sheet__note {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.tf-sheet__done {
+  flex: none;
+  min-width: 64px;
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--text-inverse);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .tf-sheet__body {
   display: flex;
   flex-direction: column;

@@ -15,6 +15,12 @@ export async function itemById(page: Page, id: string): Promise<Item | undefined
   return (await getDoc(page)).layout.items.find((i) => i.id === id)
 }
 
+/** 물건을 놓아도 열려 있는 목록을 [완료]로 닫습니다(2026-12-28). */
+export async function finishAdding(page: Page): Promise<void> {
+  await librarySheet(page).getByRole('button', { name: '완료' }).tap()
+  await expect(librarySheet(page)).toBeHidden()
+}
+
 /** [+물건] → [+ 새 도형 만들기]로 매트(200×60)를 만듭니다. 끝나면 선택 시트가 열리고, 추가된 물건을 돌려줍니다. */
 export async function addMatFromSheet(page: Page): Promise<Item> {
   const item = await createItem(page, MAT_ITEM)

@@ -19,7 +19,7 @@ import {
   worldToClient,
   type ClientPt,
 } from './helpers'
-import { addButton, addMatFromSheet, itemById, librarySheet, MAT, selectionSheet, undoButton } from './mobileFlows'
+import { addButton, addMatFromSheet, finishAdding, itemById, librarySheet, MAT, selectionSheet, undoButton } from './mobileFlows'
 
 // 빈 앱 → 고르기 화면 → '터널 4인 예시' 카드(tap) → 편집기(스펙 §4.7)
 test.beforeEach(async ({ page }) => {
@@ -278,6 +278,31 @@ test('리뷰 Important: 선택 안 된 물건 위에서 핀치를 시작해도 �
   expect((await getDoc(page)).canUndo).toBe(true) // 매트 추가 1칸뿐(핀치는 기록 없음)
 })
 
+test('물건 목록은 하나를 놓아도 열려 있어 이어서 고르고, [완료]를 누르면 텐트와 놓은 물건이 다 보인다(소유자 승인 2026-12-28)', async ({ page }) => {
+  await addButton(page).tap()
+  const sheet = librarySheet(page)
+  await sheet.getByRole('button', { name: '사람', exact: true }).tap()
+  await sheet.getByRole('button', { name: '누운 사람 추가' }).tap()
+  await sheet.getByRole('button', { name: /^누운 사람 추가/ }).tap()
+  await sheet.getByRole('button', { name: '앉은 사람 추가' }).tap()
+  await expect(sheet.getByRole('status')).toHaveText('3개 넣음')
+  await expect(sheet.getByRole('button', { name: '누운 사람 추가, 2개 넣음' })).toBeVisible()
+  await expect(sheet.getByRole('list').getByRole('button')).toHaveCount(3) // 고른 구분 그대로
+  // 만들기 두 버튼은 한 줄
+  const [a, b] = await Promise.all(['+ 새 도형 만들기', '그려서 만들기'].map((name) => sheet.getByRole('button', { name }).boundingBox()))
+  expect(a!.y).toBe(b!.y)
+  await finishAdding(page)
+  expect((await getUi(page)).selection).toEqual([])
+  await expect(selectionSheet(page)).toBeHidden()
+  const canvas = (await page.locator('.konvajs-content').boundingBox())!
+  for (const it of (await getDoc(page)).layout.items) {
+    const at = await worldToClient(page, it.x, it.y)
+    expect(at.y).toBeLessThan(canvas.y + canvas.height)
+    expect(await isCanvasAt(page, at)).toBe(true)
+  }
+  await expect(page.getByRole('button', { name: /텐트 밖 3개/ })).toBeVisible()
+})
+
 test('확대한 상태에서 추가해도 텐트 아래쪽에 놓이고, 텐트와 새 물건이 다 보이게 화면을 맞춘다(소유자 요청 2026-12-28)', async ({ page }) => {
   const box = (await page.locator('.konvajs-content').boundingBox())!
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
@@ -326,10 +351,14 @@ test('☰ 메뉴 「처음 화면」 = 텐트 고르기, [취소]로 보던 배�
   await waitReady(page)
 })
 
-test('사람 모형(소유자 요청 2026-12-22): [+물건] → 「사람」 → 누운 사람, 선택 시트를 펼쳐 키를 고친다', async ({ page }) => {
+test('사람 모형(소유자 요청 2026-12-22): [+물건] → 「사람」 → 누운 사람 → [완료], 눌러서 선택 시트를 펼쳐 키를 고친다', async ({ page }) => {
   await addButton(page).tap()
   await librarySheet(page).getByRole('button', { name: '사람', exact: true }).tap()
   await librarySheet(page).getByRole('button', { name: '누운 사람 추가' }).tap()
+  await finishAdding(page)
+  const made = (await getDoc(page)).layout.items.at(-1)!
+  const at = await worldToClient(page, made.x, made.y)
+  await page.touchscreen.tap(at.x, at.y) // 놓은 물건을 누르면 선택 시트
   const sheet = selectionSheet(page)
   await expect(sheet).toContainText('키 170cm · 회전 0°')
   await sheet.getByRole('button', { name: '펼치기' }).tap()

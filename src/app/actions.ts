@@ -31,7 +31,7 @@ import type { Stores } from './stores'
  * addItem이 같은 이름이면 uniqueItemName으로 번호를 붙여 저장합니다(D28). 새 물건만 선택합니다(D35).
  * 시트 높이가 그대로여도(낮은 화면에서 라이브러리·선택 시트가 같은 높이로 잘림) 새 물건이 시트 위에 보이게 요청합니다.
  */
-function insertItem(stores: Stores, made: Item): string {
+function insertItem(stores: Stores, made: Item, select = true): string {
   const [x, y] = newItemPosition(stores.doc.getState().layout, made)
   const item = { ...made, x, y }
   stores.doc.getState().commit((d) => {
@@ -39,13 +39,18 @@ function insertItem(stores: Stores, made: Item): string {
   })
   const ui = stores.ui.getState()
   ui.patch({ showItems: [...ui.showItems, item.id] })
+  if (!select) {
+    ui.clearSelection()
+    return item.id
+  }
   ui.setSelection([item.id])
   ui.requestReveal()
   return item.id
 }
 
-export function addPresetItem(stores: Stores, preset: ItemPreset): string {
-  return insertItem(stores, itemFromPreset(preset, [0, 0]))
+/** select: false = 휴대폰 목록에서 이어서 고르는 중(고르면 선택 시트로 바뀌어 목록이 닫힘, 2026-12-28) */
+export function addPresetItem(stores: Stores, preset: ItemPreset, opts?: { select?: boolean }): string {
+  return insertItem(stores, itemFromPreset(preset, [0, 0]), opts?.select)
 }
 
 export function addCustomItem(stores: Stores, input: NewItemInput): string {

@@ -22,6 +22,8 @@ export function useGuideTarget(): GuideStep | undefined {
   return step === null || (step === 'side' && sideOn) || (step === 'person' && hasPerson) ? undefined : step
 }
 
+const PICKED = '다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 텐트 아래쪽에 있어요'
+
 function useGuideText(step: GuideStep, variant: Variant): string {
   const mobile = variant === 'mobile'
   const libraryOpen = useUi((s) => s.mobileSheet === 'library')
@@ -29,6 +31,7 @@ function useGuideText(step: GuideStep, variant: Variant): string {
   const hasPoles = useDoc((s) => (s.layout.tent.poles?.length ?? 0) > 0)
   const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'CHAIR' || BED_CATEGORIES.includes(it.category)))
   const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
+  const picking = mobile && libraryOpen // 휴대폰은 물건을 놓아도 목록이 열려 있음(2026-12-28)
   const addText = () => {
     if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 보세요. 텐트 아래쪽에 놓여요'
     return libraryOpen ? '목록에서 매트나 의자를 하나 눌러 보세요' : '아래 [물건]을 눌러 매트나 의자를 놓아 보세요'
@@ -38,11 +41,12 @@ function useGuideText(step: GuideStep, variant: Variant): string {
       return addText()
     case 'person':
       if (!hasPlace) return addText()
+      if (hasPerson && picking) return PICKED
       if (hasPerson) return '사람을 끌어 매트나 의자 위에 올려 보세요. 그 높이만큼 올라가요'
       if (mobile && libraryOpen) return '목록의 [사람]에서 하나 눌러 보세요'
       return `${mobile ? '아래 [물건]' : '왼쪽 목록'}의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요`
     case 'move':
-      return '텐트 안으로 끌어서 옮기고, 둥근 손잡이로 돌려 보세요'
+      return picking ? PICKED : '텐트 안으로 끌어서 옮기고, 둥근 손잡이로 돌려 보세요'
     case 'check':
       return hasPoles ? '벽 밖으로 삐져나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요' : '벽 밖으로 삐져나간 부분은 빨간 빗금으로 보여요'
     case 'side':

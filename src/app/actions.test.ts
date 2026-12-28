@@ -98,6 +98,15 @@ describe('addPresetItem', () => {
     expect(stores.ui.getState().showItems).toEqual([a, b])
   })
 
+  it('이어서 고를 때(select: false)는 선택을 비우고, 화면에 보일 목록에만 넣는다(소유자 승인 2026-12-28)', () => {
+    const a = addPresetItem(stores, MAT)
+    const before = stores.ui.getState().revealRequest
+    const b = addPresetItem(stores, MAT, { select: false })
+    expect(selection()).toEqual([])
+    expect(stores.ui.getState().revealRequest).toBe(before)
+    expect(stores.ui.getState().showItems).toEqual([a, b])
+  })
+
   it('실행 취소 1번이면 물건이 사라지고 선택에서도 빠진다', () => {
     addPresetItem(stores, MAT)
     expect(stores.doc.getState().undo()).toBe(true)
