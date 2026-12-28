@@ -97,6 +97,7 @@ pnpm install && pnpm exec playwright install chromium
 
 - 배포 https://tentfit.ldy8385ldy.workers.dev/ (main 푸시 = 자동 배포). 미푸시 커밋은 `git log origin/main..`로 확인.
 - 2026-12-28 쓰기 편하게 손질(푸시함, 소유자 승인): 한글 텐트 검색 → 새 물건은 텐트 아래쪽 바깥 → 휴대폰 물건 목록 이어서 고르기 → 보는 방식 [위에서][옆에서][높이] → 텐트 바꾸기 꺼내기. 저장 형식은 7 그대로. 설계는 로컬 `docs/specs/2026-12-28-ux-touchup-design.md`.
+- 2026-12-28 어메니티돔(소유자가 준 공식 치수 그림으로 대조): M은 그대로, L은 이너 깊이와 전실 모양을 고치고, S를 새로 넣음. 프리셋은 모두 170개.
 - 2026-12-21 폴대·높이(푸시함): 저장 형식 → 높이 계산 → 편집(텐트 편집 패널 「폴대」 칸, 캔버스에서 찍고 끌기) → 표시(높이 띠, 패널의 앞·옆 모습, 면적 현황 높이 줄).
   - 뺀 것: 프리셋의 폴대 값, 미리 꺾인 폴대(프리벤트), 폴대 사이 처짐. 이너 천장 높이는 이어서 이너텐트 연결점으로 넣음.
   - 한계: 볼록 덮개라서 오목한 외곽(별·L자 등)은 오목한 곳 위 높이를 실제보다 높게 봄(띠 넓이는 외곽 안으로 잘라 냄).
@@ -117,12 +118,13 @@ pnpm install && pnpm exec playwright install chromium
     - 이너 천장 표기에 맞게 「천과 간격」을 다르게 둠: Ghost Phantom Air 20, Prime Deluxe 22, Saturn Air 40, Land Lock 15, Amenity Dome M 5, Alpine Dome 5(표기는 플라이와 이너가 둘 다 102라 이너는 97 안팎으로 계산됨).
     - Nona Dome: 정구각형을 400×400에 맞춤. 꼭대기 허브 건너편 은색 폴은 실제로 공중에서 끝나지만 바닥까지 이어 그림(계산 높이는 같음). Paprika·Base Dome의 처마·업라이트 폴은 안 넣음(WIWO 처마와 같은 이유).
     - Amenity Dome M: 표기 150은 실내 높이라 폴대는 156. 앞쪽 전실이 비스듬한 것은 도면대로. 이너 265가 도면 비율로는 안 들어가 본체 폭·길이를 266으로 맞춤.
+    - Amenity Dome L·S(2026-12-28, 소유자가 준 공식 그림): 바깥·이너·실내 높이는 표기 그대로, 앞쪽 비스듬한 모서리 자리는 그림 비율. 두 그림 모두 이너가 표기보다 작게 그려져 있어 본체는 이너보다 1cm 크게 둠. L의 본체 앞뒤 자리는 일본 제품 페이지 표기(앞 195·이너 295·뒤 50). S의 본체 앞뒤 자리와 폴대 높이(X자 125·옆 107·전실 108)는 제품 사진 두 장에 겹쳐 구한 근사값.
     - Base Dome 이너 앞뒤 자리는 표기가 없어 X자 폴대 안쪽에 둠. Saturn Air는 도면보다 사진을 따라 첫 폴대 자리에서 꺾이게 함.
   - 다섯 브랜드의 나머지 75개(소유자 요청 2026-12-22): Helinox 3, Kovea 10, Snowline 19, Snow Peak 22, Minimal Works 21. 방식은 위 10개와 같음 — 전체·이너 치수와 높이는 공식 상세 페이지 표기, 폴대 자리·기울기와 꺾이는 모서리는 도면에서 재거나 앱의 폴대 곡선을 사진에 겹쳐 구한 근사값. 「천과 간격」은 이너 천장 표기에 맞춤.
     - 표기가 없어 잰 것: 스노우피크 Fal 2·3의 바깥 크기와 Dock Dome 이너 바닥(도면 비율), Pomme·V House의 끝 폭과 폴대 자리.
     - Claude가 정한 것: 앞뒤 자리 표기가 없는 이너는 뒤쪽 폴대 안쪽에 둠(Tutti·Albergue 등). A자 텐트(Superposition)와 박공 에어텐트(Huitte Air)는 릿지폴로 나타냄. 기둥이 없는 뾰족한 꼭대기(Core Light TP2)는 아주 짧은 릿지폴로.
     - 겹쳐 본 오차가 큰 편: Shelter GM·Gold Kiwi·Landmark·Tutti(벽 가까이 높이가 5~10cm 다를 수 있음).
-    - 넣지 않은 것: 폴대 배치가 불분명(Big Ball R, Glamour 2종, Miracle 3종), 치수·도면 부족(Superposition MGX-600, Vet 1-2, Shelter Dome 4P, Base Hub Dome 2P, 스노우피크 Winzell 2·Amenity Dome S·Elfield·Aero Camulus·Alpha Breeze·Land Breeze DUO·Hubi·Tortue·Toya 2), 야전침대 위에 서는 텐트(코트 텐트류·Altus), 다른 회사 제품(코베아 Village 13·17 = 네이처하이크), 이미 넣은 것과 같은 크기(Prime Deluxe Plus, Saturn 2Room, Saturn Shelter Lite, Huitte Air Pro Shelter, Shelter GH·GHE, Superposition P, All Around Albergue).
+    - 넣지 않은 것: 폴대 배치가 불분명(Big Ball R, Glamour 2종, Miracle 3종), 치수·도면 부족(Superposition MGX-600, Vet 1-2, Shelter Dome 4P, Base Hub Dome 2P, 스노우피크 Winzell 2·Elfield·Aero Camulus·Alpha Breeze·Land Breeze DUO·Hubi·Tortue·Toya 2), 야전침대 위에 서는 텐트(코트 텐트류·Altus), 다른 회사 제품(코베아 Village 13·17 = 네이처하이크), 이미 넣은 것과 같은 크기(Prime Deluxe Plus, Saturn 2Room, Saturn Shelter Lite, Huitte Air Pro Shelter, Shelter GH·GHE, Superposition P, All Around Albergue).
   - 헬스포츠 20개(소유자 요청 2026-12-23): helsport.com 제품 페이지와 공식 평면·옆면 도면 기준. 전체 크기·높이·이너 크기는 표기 그대로, 모서리와 폴대 자리는 도면에서 잰 값. 앱의 폴대 곡선 길이를 공식 폴대 길이와 대조함(대부분 3% 안팎, 큰 것은 아래).
     - 공식 몰에 없는 것은 판매처 표기: Varanger Dome 4-6(단종), Pasvik 4-6·6-8. Varanger Dome 4-6의 이너 모양은 8-10 도면을 줄인 것.
     - 표기가 없어 정한 것: Valhall 앞뒤 끝 폭 230(도면·Gimle 비율), Pro Vidda 3의 폭 185(폴대와 이너 폭이 같은 Sarek 3 값), Finnmark 이너(바깥에서 10cm 안쪽), Svalbard의 앞뒤 아치 높이(도면과 폴대 길이).
