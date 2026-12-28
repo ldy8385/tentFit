@@ -188,10 +188,11 @@ export const swapDialog = (page: Page) => page.getByTestId('swap-tent-dialog')
 export const toast = (page: Page) => page.getByTestId('toast')
 export const tentEditStatus = (page: Page) => page.getByTestId('tent-edit-status')
 
-/** 텐트 편집 모드로: PC는 상단 바 토글 [배치 | 텐트 편집], 휴대폰은 툴바 [텐트] */
+/** 텐트 편집 모드로: PC는 상단 바 토글 [배치 | 텐트 편집], 휴대폰은 툴바 [텐트] → [텐트 모양 고치기] */
 export async function enterTentModeByUi(page: Page): Promise<void> {
   if (isTouchProject()) {
     await toolbar(page).getByRole('button', { name: '텐트', exact: true }).tap()
+    await toolbar(page).getByRole('menuitem', { name: '텐트 모양 고치기' }).tap()
   } else {
     await page.getByRole('radiogroup', { name: '편집 모드' }).getByRole('radio', { name: '텐트 편집', exact: true }).click()
   }

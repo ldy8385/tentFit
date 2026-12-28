@@ -1,9 +1,9 @@
 // 모바일 하단 툴바(스펙 §4.2, §4.4-3, D29). 시트가 열려도 늘 보입니다.
-// 배치 모드: [+물건] [텐트] [선택]. 텐트 편집 모드: [+이너 ▾](예시·자유 그리기 메뉴, 위로 열림) [완료](가운데 [측정] 자리는 Plan 5, R13).
+// 배치 모드: [+물건] [텐트 ▾](다른 텐트로 바꾸기·텐트 모양 고치기, 2026-12-28) [선택]. 텐트 편집 모드: [+이너 ▾](예시·자유 그리기 메뉴, 위로 열림) [완료](가운데 [측정] 자리는 Plan 5, R13).
 // 그리는 중(Plan 4.1): [점 되돌리기] [그리기 완료] [그리기 취소](DrawTools).
 // 텐트 컨트롤([텐트]·[+이너]·[완료])은 tentControlsEnabled가 false(측정 중)면 비활성입니다.
 import { useStores, useUi } from '../../app/stores'
-import { enterTentMode, exitTentMode, tentControlsEnabled } from '../../app/tentActions'
+import { enterTentMode, exitTentMode, openSwapTent, tentControlsEnabled } from '../../app/tentActions'
 import { DrawTools } from '../tent/DrawTools'
 import { innerShapeMenu } from '../tent/shapeMenu'
 import { CheckIcon, LogoIcon, PlusSquareIcon, PointerIcon } from './icons'
@@ -29,15 +29,19 @@ function PlaceTools() {
         <PlusSquareIcon size={22} />
         <span>물건</span>
       </button>
-      <button
-        type="button"
-        className="shell-tool"
+      <MenuButton
+        label="텐트"
+        showLabel
+        icon={<LogoIcon size={22} />}
+        align="center"
+        placement="up"
+        buttonClassName="shell-tool"
         disabled={!tentControlsEnabled({ measuring })}
-        onClick={() => enterTentMode(stores)}
-      >
-        <LogoIcon size={22} />
-        <span>텐트</span>
-      </button>
+        items={[
+          { label: '다른 텐트로 바꾸기', onSelect: () => openSwapTent(stores) },
+          { label: '텐트 모양 고치기', onSelect: () => enterTentMode(stores) },
+        ]}
+      />
       <button
         type="button"
         className="shell-tool"

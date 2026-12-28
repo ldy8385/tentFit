@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createLayout, type Tent } from '../core/model'
 import {
+  autoLayoutName,
+  isAutoLayoutName,
   clearLayoutRepo,
   createLayoutFromTent,
   getLastLayoutId,
@@ -50,6 +52,19 @@ describe('createLayoutFromTent', () => {
     if (inner) inner.x = 999
     expect(layout.tent.name).toBe('터널 4인 예시')
     expect(layout.tent.inners[0]?.x).toBe(-200)
+  })
+})
+
+describe('자동으로 붙는 배치 이름', () => {
+  it('「<텐트 이름> 배치」와 뒤에 번호가 붙은 것만 자동 이름으로 본다', () => {
+    for (const name of ['터널 배치', '터널 배치 2', '터널 배치 13']) expect(isAutoLayoutName(name, '터널')).toBe(true)
+    for (const name of ['가을 캠핑', '터널 배치 가을', '터널 배치2', '돔 배치', '터널']) expect(isAutoLayoutName(name, '터널')).toBe(false)
+  })
+
+  it('다른 배치와 겹치지 않게 번호를 붙이고, 자기 자신은 세지 않는다', () => {
+    const a = createLayoutFromTent(tunnel())
+    expect(autoLayoutName('터널 4인 예시')).toBe('터널 4인 예시 배치 2')
+    expect(autoLayoutName('터널 4인 예시', a.id)).toBe('터널 4인 예시 배치')
   })
 })
 

@@ -281,15 +281,33 @@ describe('실행 취소 기록 범위 — tent·items·groups만(§8)', () => {
     expect(s(doc).canUndo).toBe(false)
   })
 
-  it('한 커밋에 섞여 있으면 tent·items·groups 부분만 되돌린다', () => {
+  it('텐트와 함께 바뀐 이름은 같이 되돌리고 다시 적용한다(텐트 바꾸기의 자동 이름, 2026-12-28)', () => {
     const { doc } = setup()
+    const before = s(doc).layout.name
     s(doc).commit((d) => {
-      d.name = '섞은 커밋'
+      d.name = '새 텐트 배치'
       moveItems(d, ['a'], 10, 0)
     })
     expect(s(doc).undo()).toBe(true)
     expect(xOf(doc)).toBe(0)
-    expect(s(doc).layout.name).toBe('섞은 커밋')
+    expect(s(doc).layout.name).toBe(before)
+    expect(s(doc).redo()).toBe(true)
+    expect(s(doc).layout.name).toBe('새 텐트 배치')
+  })
+
+  it('그 뒤에 사용자가 고친 이름은 실행 취소·다시 실행이 덮어쓰지 않는다', () => {
+    const { doc } = setup()
+    s(doc).commit((d) => {
+      d.name = '새 텐트 배치'
+      moveItems(d, ['a'], 10, 0)
+    })
+    s(doc).rename('가을 캠핑')
+    s(doc).undo()
+    expect(xOf(doc)).toBe(0)
+    expect(s(doc).layout.name).toBe('가을 캠핑')
+    s(doc).redo()
+    expect(xOf(doc)).toBe(10)
+    expect(s(doc).layout.name).toBe('가을 캠핑')
   })
 })
 

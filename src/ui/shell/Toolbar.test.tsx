@@ -63,10 +63,21 @@ describe('Toolbar(모바일) — 배치 모드', () => {
     expect(stores.ui.getState().selectToggle).toBe(false)
   })
 
-  it('[텐트]는 텐트 편집 모드로 바꾸고, 열린 라이브러리 시트를 닫는다(setMode 정리 규칙)', () => {
+  it('[텐트]는 위로 열리는 메뉴: 다른 텐트로 바꾸기 / 텐트 모양 고치기(소유자 승인 2026-12-28)', () => {
     const stores = renderToolbar()
-    stores.ui.getState().patch({ mobileSheet: 'library' })
     fireEvent.click(screen.getByRole('button', { name: '텐트' }))
+    const menu = screen.getByRole('menu')
+    expect(menu.dataset.placement).toBe('up')
+    expect(within(menu).getAllByRole('menuitem').map((b) => b.textContent)).toEqual(['다른 텐트로 바꾸기', '텐트 모양 고치기'])
+    fireEvent.click(screen.getByRole('menuitem', { name: '다른 텐트로 바꾸기' }))
+    expect(stores.ui.getState()).toMatchObject({ editorDialog: 'swapTent', mode: 'place' })
+  })
+
+  it('[텐트] → 텐트 모양 고치기는 텐트 편집 모드로 바꾸고, 열린 라이브러리 시트를 닫는다(setMode 정리 규칙)', () => {
+    const stores = renderToolbar()
+    act(() => stores.ui.getState().patch({ mobileSheet: 'library' }))
+    fireEvent.click(screen.getByRole('button', { name: '텐트' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: '텐트 모양 고치기' }))
     expect(stores.ui.getState().mode).toBe('tent')
     expect(stores.ui.getState().mobileSheet).toBe('none')
     expect(toolNames()).toEqual(['+이너', '완료'])

@@ -28,6 +28,7 @@ import {
   deleteTargetVertex,
   insertTargetVertex,
   renameInnerAction,
+  openSwapTent,
   rotateInner90,
   rotateTentAction,
   setTargetColorAction,
@@ -143,9 +144,6 @@ export function TentEditor(p: {
   const live = target !== null && targetName(tent, target) !== null ? target : null
 
   const select = (t: TentTarget) => stores.ui.getState().selectTentTarget(t)
-  const openSwap = () => {
-    if (tentControlsEnabled(stores.ui.getState())) stores.ui.getState().patch({ editorDialog: 'swapTent' })
-  }
 
   return (
     <section
@@ -229,7 +227,7 @@ export function TentEditor(p: {
 
       {!maker && (
         <div className="tf-row2">
-          <button type="button" className="tf-btn tf-tent__swap" disabled={!enabled || drawing} onClick={openSwap}>
+          <button type="button" className="tf-btn tf-tent__swap" disabled={!enabled || drawing} onClick={() => openSwapTent(stores)}>
             텐트 바꾸기
           </button>
           <button

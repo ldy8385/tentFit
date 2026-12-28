@@ -8,7 +8,8 @@ import type { TentCatalog } from '../../app/tentCatalog'
 import { loadGenericTents } from '../../test/genericTents'
 import type { Tent, TentPreset } from '../../core/model'
 import { rectItem, tunnelLayout } from '../area/testLayouts'
-import { openSwapTent, SWAP_TENT_LOAD_ERROR, SwapTentDialog } from './SwapTentDialog'
+import { openSwapTent } from '../../app/tentActions'
+import { SWAP_TENT_LOAD_ERROR, SwapTentDialog } from './SwapTentDialog'
 
 const catalogMock = vi.hoisted(() => ({
   calls: 0,
@@ -136,8 +137,8 @@ describe('SwapTentDialog', () => {
     expect(stores.doc.getState().canUndo).toBe(true)
     expect(stores.ui.getState().editorDialog).toBeNull()
     expect(screen.queryByRole('dialog')).toBeNull()
-    // R9: 모드는 그대로, 편집 대상·꼭짓점 선택은 비움
-    expect(stores.ui.getState().mode).toBe('tent')
+    // 배치 모드로 돌아오고(2026-12-28), 편집 대상·꼭짓점 선택은 비움
+    expect(stores.ui.getState().mode).toBe('place')
     expect(stores.ui.getState().tentTarget).toBeNull()
     expect(stores.ui.getState().vertexIndex).toBeNull()
 

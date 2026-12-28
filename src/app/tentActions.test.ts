@@ -387,7 +387,7 @@ describe('swapTentAction(§4.7-8, R9)', () => {
     return { id: 'm1', name: '매트', shape: { kind: 'rect', w: 200, h: 60 }, x: 100, y: 40, rotation: 0, color: 'blue', category: 'MAT', countsArea: true }
   }
 
-  it('tent만 바꾸고 물건은 그대로, 실행 취소 1칸, 대상 해제, 모드 그대로, sourcePresetId 기록', () => {
+  it('tent만 바꾸고 물건은 그대로, 실행 취소 1칸, 대상 해제, 배치 모드로 돌아옴(2026-12-28), sourcePresetId 기록', () => {
     stores.doc.getState().commit((d) => addItem(d, mat()))
     stores.doc.getState().load(stores.doc.getState().layout) // 물건이 있는 빈 기록에서 시작
     enterTentMode(stores, { innerId: 'in1' })
@@ -397,12 +397,25 @@ describe('swapTentAction(§4.7-8, R9)', () => {
     expect(tent().name).toBe('돔 2인 예시')
     expect(layout().items).toEqual([mat()])
     expect(layout().sourcePresetId).toBe('generic/dome-2p')
-    expect(ui().mode).toBe('tent')
+    expect(ui().mode).toBe('place')
     expect(ui().tentTarget).toBeNull()
     expect(canUndo()).toBe(true)
     expect(stores.doc.getState().undo()).toBe(true)
     expect(tent().name).toBe('시험 텐트')
     expect(canUndo()).toBe(false)
+  })
+
+  it('배치 이름이 자동으로 붙은 그대로면 새 텐트 이름으로 바꾸고 함께 되돌리며, 직접 지은 이름은 둔다(소유자 승인 2026-12-28)', () => {
+    const swap = () => swapTentAction(stores, { ...tentOf([]), name: '빌리지' })
+    stores.doc.getState().rename('시험 텐트 배치 3')
+    swap()
+    expect(layout().name).toBe('빌리지 배치')
+    stores.doc.getState().undo()
+    expect(layout().name).toBe('시험 텐트 배치 3')
+    stores.doc.getState().rename('가을 캠핑')
+    swap()
+    expect(tent().name).toBe('빌리지')
+    expect(layout().name).toBe('가을 캠핑')
   })
 
   it('실행 취소하면 출처 프리셋도 앞 텐트의 것으로 돌아온다(전체 점검 2026-11-30)', () => {

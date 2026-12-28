@@ -49,6 +49,7 @@ import {
   pickExample,
   pickScreen,
   selectOuter,
+  swapDialog,
   startMakerDrawing,
   tapCanvas,
   tentMaker,
@@ -185,6 +186,29 @@ test.describe('고르기·만들기 화면(390×844)', () => {
     await expect(tentMaker(page)).toHaveCount(0)
     expect(await onMakerHistoryEntry(page)).toBe(false) // 만들기 화면 항목에 멈춰 헛돌지 않음
   })
+})
+
+test('아래 [텐트] → [다른 텐트로 바꾸기](소유자 승인 2026-12-28): 놓은 물건은 그대로, 바꾼 텐트가 화면에 다 보인다', async ({ page }) => {
+  await openEditorWith(page)
+  await toolbar(page).getByRole('button', { name: '+물건' }).tap()
+  await page.getByTestId('library-sheet').getByRole('button', { name: '누운 사람 추가' }).tap()
+  await finishAdding(page)
+  const items = (await getDoc(page)).layout.items
+  await toolbar(page).getByRole('button', { name: '텐트', exact: true }).tap()
+  const menu = toolbar(page).getByRole('menu')
+  const box = (await menu.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await menu.getByRole('menuitem', { name: '다른 텐트로 바꾸기' }).tap()
+  await swapDialog(page).getByRole('searchbox', { name: '텐트 찾기' }).fill('빌리지 13')
+  await swapDialog(page).getByRole('button', { name: 'Village 13', exact: true }).tap()
+  await expect(swapDialog(page)).toHaveCount(0)
+  await expect.poll(async () => (await getTent(page)).name).toBe('Village 13')
+  expect((await getDoc(page)).layout.items).toEqual(items)
+  await expect(page.getByLabel('배치 이름')).toHaveValue('Village 13 배치')
+  for (const [x, y] of [[-237, 0], [237, 0], [0, -160], [0, 160]] as const) {
+    await expect.poll(async () => isCanvasAt(page, await worldToClient(page, x, y))).toBe(true)
+  }
 })
 
 test.describe('텐트 편집 모드(터치)', () => {

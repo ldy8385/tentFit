@@ -1,4 +1,4 @@
-// PC 상단 바(스펙 §4.1): 로고, 배치 이름, 모드 토글(배치│텐트 편집), 실행 취소·다시 실행, [보기] 메뉴(격자 보이기, 맞춤 보기).
+// PC 상단 바(스펙 §4.1): 로고, 배치 이름, [텐트 바꾸기](2026-12-28), 모드 토글(배치│텐트 편집), 실행 취소·다시 실행, [보기] 메뉴(격자 보이기, 맞춤 보기).
 // 굵은 포인터 기기에서만 [선택] 토글을 더합니다. [측정]·[파일]·스냅 항목은 Plan 5·7에서 붙입니다.
 import { CONTACT_LABEL, openContact } from '../../app/contact'
 import { endMeasuring, startMeasuring } from '../../app/measureActions'
@@ -6,7 +6,7 @@ import { setGuidesVisible, setSegmentDims } from '../../app/gridActions'
 import { goHome } from '../../app/PickRoute'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import { downloadBackup, pickAndImport } from '../../app/persist/files'
-import { enterTentMode, exitTentMode, tentControlsEnabled } from '../../app/tentActions'
+import { enterTentMode, exitTentMode, openSwapTent, tentControlsEnabled } from '../../app/tentActions'
 import { fitToLayout } from '../../app/viewActions'
 import type { Mode } from '../../store/ui'
 import { SegmentedControl } from '../common/SegmentedControl'
@@ -57,6 +57,9 @@ export function TopBar() {
         <span>tentFit</span>
       </button>
       <LayoutNameField className="shell-name--desktop" />
+      <button type="button" className="shell-btn" disabled={!enabled} title="놓은 물건은 그대로 두고 텐트만 바꾸기" onClick={() => openSwapTent(stores)}>
+        <span>텐트 바꾸기</span>
+      </button>
       <div className="shell-spacer" />
       <div className="shell-modetoggle" data-testid="mode-toggle">
         <SegmentedControl

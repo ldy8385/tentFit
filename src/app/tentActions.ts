@@ -63,6 +63,7 @@ import { isSymmetric, symmetrize, type SymAxis } from '../core/symmetry'
 import { innersOverlap, newTentIssues, type IssueCode } from '../core/validate'
 import { sameTentTarget, tentTargetBlocked, type DrawGoal, type UiState } from '../store/ui'
 import { getZones } from './derived'
+import { autoLayoutName, isAutoLayoutName } from './layoutRepo'
 import type { Stores } from './stores'
 import { fitToLayout } from './viewActions'
 
@@ -416,18 +417,28 @@ export function commitInnerMove(stores: Stores, innerId: string, dx: number, dy:
   )
 }
 
+/** 텐트 바꾸기 대화상자를 엽니다(PC 상단 바·휴대폰 [텐트] 메뉴·텐트 편집 패널). 측정 중이면 아무것도 하지 않습니다. */
+export function openSwapTent(stores: Stores): void {
+  if (!tentControlsEnabled(stores.ui.getState())) return
+  stores.ui.getState().patch({ editorDialog: 'swapTent' })
+}
+
 /**
  * 텐트 바꾸기(§4.7-8): layout.tent만 바꾸고 물건 좌표는 그대로, 실행 취소 1칸.
- * 모드는 그대로 두고 편집 대상·꼭짓점 선택을 풀고 맞춤 보기를 한 번 합니다(R9, 보기는 기록 밖).
+ * 바꾼 뒤에는 배치 모드로 돌아와 맞춤 보기를 한 번 합니다(보기는 기록 밖). 놓은 물건이 새 텐트에 맞는지 보는 일이라서(소유자 승인 2026-12-28).
+ * 배치 이름이 자동으로 붙은 「<텐트 이름> 배치」 그대로면 새 텐트 이름으로 바꿉니다(같이 되돌림).
  * sourcePresetId가 없으면(직접 만든 텐트) 배치의 sourcePresetId를 지웁니다.
  */
 export function swapTentAction(stores: Stores, tent: Tent, sourcePresetId?: string): void {
   stores.doc.getState().commit((d) => {
+    const named = isAutoLayoutName(d.name, d.tent.name)
     swapTent(d, tent, sourcePresetId)
+    if (named) d.name = autoLayoutName(tent.name, d.id)
   })
   // 그리던 점은 바뀐 텐트와 맞지 않으므로 버립니다(최종 리뷰).
   stores.ui.getState().endDrawing()
   stores.ui.getState().selectTentTarget(null)
+  exitTentMode(stores)
   fitToLayout(stores)
 }
 

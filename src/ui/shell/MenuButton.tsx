@@ -20,7 +20,7 @@ export function MenuButton(p: {
   showLabel?: boolean
   /** 보이는 글자를 이름과 다르게(휴대폰 툴바 「이너」 — 이름은 label, aria-label) */
   text?: string
-  align?: 'left' | 'right'
+  align?: 'left' | 'center' | 'right'
   /** 목록을 버튼 아래(기본) 또는 위로 엽니다(화면 아래 툴바는 'up') */
   placement?: 'down' | 'up'
   /** 버튼 class(기본: 글자면 shell-btn, 아이콘이면 shell-icon-btn) */

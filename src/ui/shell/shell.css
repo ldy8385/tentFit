@@ -234,6 +234,13 @@
   cursor: pointer;
 }
 
+/* 좁은 PC·세로 태블릿: 로고는 그림만 남겨 배치 이름 칸에 자리를 내줌(2026-12-28) */
+@media (max-width: 860px) {
+  .shell-logo span {
+    display: none;
+  }
+}
+
 .shell-spacer {
   flex: 1 1 auto;
 }
@@ -309,6 +316,7 @@
   color: var(--text-primary);
   font: inherit;
   font-size: 14px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -356,6 +364,12 @@
 .shell-menu__list[data-align='left'] {
   left: 0;
   right: auto;
+}
+
+.shell-menu__list[data-align='center'] {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
 }
 
 /* 화면 아래쪽 버튼(휴대폰 툴바)의 메뉴는 위로 엽니다(Plan 4.1). */
@@ -487,8 +501,18 @@
   white-space: nowrap;
 }
 
-.shell-overlay[data-narrow='true'] > .shell-modechip {
+.shell-overlay[data-narrow='low'] > .shell-modechip {
   top: calc(var(--overlay-top, 0px) + 60px);
+}
+
+.shell-overlay[data-narrow='wrap'] > .shell-modechip {
+  top: calc(var(--overlay-top, 0px) + 104px);
+}
+
+.shell-overlay[data-narrow='wrap'] > .tf-corner {
+  left: 16px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .shell-modechip--mobile {

@@ -202,7 +202,7 @@ describe('TopBar', () => {
   it('이 계획에 없는 버튼(측정·파일)은 두지 않는다(모드 토글은 radio라 버튼 목록에 없음)', () => {
     renderBar('desktop')
     const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)
-    expect(names).toEqual(['처음 화면으로', '측정', '실행 취소', '다시 실행', '파일', '보기']) // 측정 = Plan 5, 파일 = Plan 7(전체 백업·불러오기)
+    expect(names).toEqual(['처음 화면으로', '텐트 바꾸기', '측정', '실행 취소', '다시 실행', '파일', '보기']) // 측정 = Plan 5, 파일 = Plan 7(전체 백업·불러오기)
   })
 })
 
@@ -256,6 +256,17 @@ describe('TopBar — 모드 토글(스펙 §4.1·§4.3)', () => {
     expect(stores.ui.getState().mode).toBe('place')
     act(() => stores.ui.getState().patch({ measuring: false }))
     expect(isDisabled(screen.getByRole('radio', { name: '텐트 편집' }))).toBe(false)
+  })
+})
+
+describe('PC [텐트 바꾸기](소유자 승인 2026-12-28)', () => {
+  it('상단 바에서 바로 열고, 측정 중에는 꺼진다', () => {
+    const stores = renderBar('desktop')
+    const button = screen.getByRole('button', { name: '텐트 바꾸기' }) as HTMLButtonElement
+    fireEvent.click(button)
+    expect(stores.ui.getState()).toMatchObject({ editorDialog: 'swapTent', mode: 'place' })
+    act(() => stores.ui.getState().patch({ measuring: true, editorDialog: null }))
+    expect(button.disabled).toBe(true)
   })
 })
 

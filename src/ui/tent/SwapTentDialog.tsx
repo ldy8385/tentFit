@@ -2,11 +2,11 @@
 // 카드를 고르면 확인 없이 layout.tent만 바꿉니다(물건 좌표 그대로, 실행 취소 1칸 — swapTentAction).
 // [직접 만들기]는 대화상자를 닫고 텐트 만들기 화면(mode 'swap', 확정 문구 '이 텐트로 바꾸기')을 엽니다.
 // 만들기 화면의 history 항목(뒤로 가기로 닫기)은 TentMaker가 관리하고, 취소면 아무것도 바꾸지 않습니다.
-// 여는 곳: ui.editorDialog = 'swapTent'(텐트 편집 패널·시트). 측정 중이면 열지 않습니다.
+// 여는 곳: ui.editorDialog = 'swapTent'(app/tentActions openSwapTent — PC 상단 바, 휴대폰 [텐트] 메뉴, 텐트 편집 패널·시트). 측정 중이면 열지 않습니다.
 // App의 EditorShell(셸 밖)에 두고 document.body로 포털합니다. PC↔휴대폰 셸이 바뀌어도 만들던 텐트가 남습니다.
 import { useCallback, useEffect, useState, type JSX } from 'react'
 import { createPortal } from 'react-dom'
-import { useStores, useUi, type Stores } from '../../app/stores'
+import { useStores, useUi } from '../../app/stores'
 import { loadTentCatalog, type TentCatalog } from '../../app/tentCatalog'
 import { swapTentAction, tentControlsEnabled } from '../../app/tentActions'
 import type { Tent, TentPreset } from '../../core/model'
@@ -17,12 +17,6 @@ import './swapTent.css'
 
 export const SWAP_TENT_TITLE = '텐트 바꾸기'
 export const SWAP_TENT_LOAD_ERROR = '텐트 목록을 불러오지 못했어요'
-
-/** 텐트 바꾸기 대화상자를 엽니다. 측정 중(tentControlsEnabled false)이면 아무것도 하지 않습니다. */
-export function openSwapTent(stores: Stores): void {
-  if (!tentControlsEnabled(stores.ui.getState())) return
-  stores.ui.getState().patch({ editorDialog: 'swapTent' })
-}
 
 type CatalogState = { catalog: TentCatalog | null; error?: string }
 

@@ -1,7 +1,7 @@
 // 문서 스토어(스펙 §7·§8). 배치(Layout)의 유일한 원본이고, immer 패치로 실행 취소·다시 실행을 기록합니다.
 // - 모든 문서 변경은 commit(recipe) 한 곳으로 들어옵니다. recipe는 src/core/ops/** 함수를 부릅니다.
 // - 실행 취소 대상은 tent·items·groups 경로의 패치뿐입니다. name·updatedAt·sourcePresetId는 바꾸되 기록하지 않습니다.
-//   예외: 텐트 바꾸기처럼 tent·items·groups와 같은 커밋에서 바꾼 sourcePresetId는 그 칸에 함께 기록합니다(전체 점검 2026-11-30).
+//   예외: 텐트 바꾸기처럼 tent·items·groups와 같은 커밋에서 바꾼 sourcePresetId·name은 그 칸에 함께 기록합니다(전체 점검 2026-11-30, 2026-12-28).
 // - 사람이 무엇 위에 있는지(core/ops/people)는 배치를 열 때와 커밋마다 다시 정합니다. 커밋에서 바뀐 것은 그 커밋의 실행 취소 칸에 함께 들어갑니다.
 // - 기록(패치 목록)은 상태 밖(클로저)에 두고, 화면에는 canUndo·canRedo만 내보냅니다.
 import { applyPatches, enablePatches, produce, produceWithPatches, type Patch } from 'immer'
@@ -54,8 +54,9 @@ const UNDO_ROOTS: ReadonlySet<string | number> = new Set(['tent', 'items', 'grou
 /**
  * 혼자서는 기록하지 않지만 UNDO_ROOTS 변경과 같은 커밋이면 그 칸에 함께 기록하는 경로.
  * 텐트 바꾸기(swapTent)가 tent와 출처 프리셋을 함께 바꾸는데, 출처만 남으면 실행 취소 뒤 [프리셋 고치기]가 다른 프리셋을 덮었음.
+ * 배치 이름도 자동으로 붙은 이름이면 같이 바뀝니다(2026-12-28).
  */
-const ATTACHED_ROOTS: ReadonlySet<string | number> = new Set(['sourcePresetId'])
+const ATTACHED_ROOTS: ReadonlySet<string | number> = new Set(['sourcePresetId', 'name'])
 
 function undoable(patches: Patch[]): Patch[] {
   const root = (p: Patch) => (p.path.length > 0 ? p.path[0] : undefined)
@@ -89,13 +90,17 @@ export function createDocStore(initial: Layout, opts: { now?: () => number; hist
     const flags = () => ({ canUndo: past.length > 0, canRedo: future.length > 0 })
 
     /** from 맨 위 칸을 꺼내 적용하고 to에 쌓습니다. */
-    const travel = (from: Entry[], to: Entry[], pick: (e: Entry) => Patch[]): boolean => {
+    const travel = (from: Entry[], to: Entry[], pick: (e: Entry) => Patch[], left: (e: Entry) => Patch[]): boolean => {
       if (get().inGesture) return false
       const entry = from.pop()
       if (entry === undefined) return false
       to.push(entry)
       open = null
-      set({ layout: stamp(applyPatches(get().layout, pick(entry)), now()), ...flags() })
+      // 그 뒤에 사용자가 고친 이름은 덮어쓰지 않음: 이 칸이 남긴 이름 그대로일 때만 되돌림
+      const { name } = get().layout
+      const named = left(entry).some((p) => p.path[0] === 'name' && p.value === name)
+      const patches = pick(entry).filter((p) => p.path[0] !== 'name' || named)
+      set({ layout: stamp(applyPatches(get().layout, patches), now()), ...flags() })
       return true
     }
 
@@ -160,8 +165,8 @@ export function createDocStore(initial: Layout, opts: { now?: () => number; hist
         })
       },
 
-      undo: () => travel(past, future, (e) => e.inverse),
-      redo: () => travel(future, past, (e) => e.patches),
+      undo: () => travel(past, future, (e) => e.inverse, (e) => e.patches),
+      redo: () => travel(future, past, (e) => e.patches, (e) => e.inverse),
 
       beginGesture() {
         if (!get().inGesture) set({ inGesture: true })

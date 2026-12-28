@@ -696,14 +696,12 @@ test.describe('텐트 편집 모드 — 자유 그리기·모양 바꾸기(Plan 
 })
 
 test.describe('텐트 바꾸기', () => {
-  test('텐트 편집 패널 [텐트 바꾸기] → 카드: 물건은 그대로·기록 1칸, Ctrl+Z 한 번에 원래 텐트', async ({ page }) => {
+  test('상단 바 [텐트 바꾸기](2026-12-28) → 카드: 물건은 그대로·자동 이름은 새 텐트로·기록 1칸, Ctrl+Z 한 번에 원래 텐트', async ({ page }) => {
     await openEditorWith(page)
     const item = await addMat(page)
     const original = await getTent(page)
-    await enterTentModeByUi(page)
-    await selectOuter(page)
 
-    await tentEditor(page).getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
+    await page.getByTestId('top-bar').getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
     await expect(swapDialog(page)).toBeVisible()
     await expect(swapDialog(page).getByRole('button', { name: LIVING_SHELL, exact: true })).toBeVisible({ timeout: 15_000 })
     await swapDialog(page).getByRole('button', { name: LIVING_SHELL, exact: true }).click()
@@ -714,16 +712,29 @@ test.describe('텐트 바꾸기', () => {
     expect(doc.layout.sourcePresetId).toBe('generic/living-shell')
     expect(doc.layout.items).toEqual([item]) // 물건 좌표 그대로(§4.7-8)
     const ui = await getUi(page)
-    expect(ui.mode).toBe('tent') // 모드 그대로, 대상은 비움(R9)
-    expect(ui.tentTarget).toBeNull()
-    expect(ui.vertexIndex).toBeNull()
+    expect(ui.mode).toBe('place')
+    await expect(page.getByLabel('배치 이름')).toHaveValue(`${LIVING_SHELL} 배치`)
 
     await page.keyboard.press('ControlOrMeta+z')
     await expect.poll(async () => (await getTent(page)).name).toBe(TUNNEL)
+    await expect(page.getByLabel('배치 이름')).toHaveValue(`${TUNNEL} 배치`)
     const back = await getDoc(page)
     expect(back.layout.tent).toEqual(original)
     expect(back.layout.items).toEqual([item]) // 한 번 되돌림 = 바꾸기만(물건 추가는 그대로)
     expect(back.canUndo).toBe(true)
+  })
+
+  test('텐트 편집 중에 바꿔도 배치 모드로 돌아와 새 텐트가 화면에 맞는다(2026-12-28)', async ({ page }) => {
+    await openEditorWith(page)
+    await enterTentModeByUi(page)
+    await selectOuter(page)
+    await tentEditor(page).getByRole('button', { name: '텐트 바꾸기', exact: true }).click()
+    await swapDialog(page).getByRole('button', { name: LIVING_SHELL, exact: true }).click()
+    await expect.poll(async () => (await getUi(page)).mode).toBe('place')
+    const ui = await getUi(page)
+    expect(ui.tentTarget).toBeNull()
+    expect(ui.vertexIndex).toBeNull()
+    await expect(page.getByTestId('properties-panel')).toBeVisible()
   })
 
   test('[텐트 바꾸기] → [직접 만들기]에서 외곽을 그려 [이 텐트로 바꾸기]도 기록 1칸, 편집기 문서·훅은 그대로, 만들기 화면 항목은 남지 않는다', async ({
@@ -1313,6 +1324,21 @@ test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
     const panel = (await page.getByRole('group', { name: '높이 보기 설정' }).boundingBox())!
     expect(panel.x).toBeGreaterThanOrEqual(canvas.x)
     expect(panel.x + panel.width).toBeLessThanOrEqual(canvas.x + canvas.width)
+    // PC 화면의 가장 좁은 폭: 칩은 두 줄로 나뉘고 상단 바 글자는 한 줄
+    await page.setViewportSize({ width: 768, height: 700 })
+    await waitViewStable(page)
+    const host = (await page.getByTestId('canvas-host').boundingBox())!
+    for (const name of ['위에서', '높이', '배경 이미지']) {
+      const box = (await page.locator('.tf-corner').getByRole('button', { name, exact: true }).boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(host.x)
+      expect(box.x + box.width).toBeLessThanOrEqual(host.x + host.width)
+      expect(box.height).toBeLessThanOrEqual(36)
+    }
+    const chips = (await page.locator('.tf-corner').boundingBox())!
+    expect((await page.locator('.shell-modechip').boundingBox())!.y).toBeGreaterThanOrEqual(chips.y + chips.height)
+    const bar = page.getByTestId('top-bar')
+    expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+    expect(await bar.getByRole('button', { name: '텐트 바꾸기' }).evaluate((el) => el.getClientRects().length && el.firstElementChild!.getBoundingClientRect().height)).toBeLessThan(30)
   })
 
   test('물건 그리기 화면의 위쪽 버튼은 오른쪽 끝에 있고, 이름 칸과 높이 칸이 붙지 않는다', async ({ page }) => {

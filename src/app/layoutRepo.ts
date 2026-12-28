@@ -47,14 +47,26 @@ export function layoutCount(): number {
   return listMemoryLayouts().length
 }
 
+/** 텐트 이름으로 자동으로 붙이는 배치 이름 「<텐트 이름> 배치」. 다른 배치와 겹치면 번호(exceptId = 이름을 바꾸는 배치 자신) */
+export function autoLayoutName(tentName: string, exceptId?: string): string {
+  const names = listMemoryLayouts()
+    .filter((l) => l.id !== exceptId)
+    .map((l) => l.name)
+  return uniqueName(names, `${tentName} 배치`)
+}
+
+/** 자동으로 붙은 이름 그대로인지(사용자가 고치지 않았는지) */
+export function isAutoLayoutName(name: string, tentName: string): boolean {
+  const base = `${tentName} 배치`
+  return name === base || (name.startsWith(`${base} `) && /^\d+$/.test(name.slice(base.length + 1)))
+}
+
 /**
- * 새 배치(§4.7-1·§4.7-7): 이름 = uniqueName(기존 배치 이름들, '<텐트 이름> 배치'), tent는 복사본(D10),
+ * 새 배치(§4.7-1·§4.7-7): 이름 = autoLayoutName, tent는 복사본(D10),
  * sourcePresetId가 있으면 기록합니다. 보관하고 돌려줍니다. 실행 취소 기록은 편집기가 빈 상태로 시작합니다(§8).
  */
 export function createLayoutFromTent(tent: Tent, opts?: { sourcePresetId?: string }): Layout {
-  const names = listMemoryLayouts().map((l) => l.name)
-  const name = uniqueName(names, `${tent.name} 배치`)
-  const layout = createLayout(tent, { name, sourcePresetId: opts?.sourcePresetId })
+  const layout = createLayout(tent, { name: autoLayoutName(tent.name), sourcePresetId: opts?.sourcePresetId })
   putLayout(layout)
   return layout
 }

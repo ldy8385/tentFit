@@ -128,8 +128,8 @@ export function CanvasOverlay(p: { variant: Variant }) {
   const insetTop = useUi((s) => s.insets.top)
   const insetBottom = useUi((s) => s.insets.bottom)
   const drawing = useUi((s) => s.drawing !== null)
-  // 좁은 PC 창: 왼쪽 위 모드 표시가 오른쪽 위 칩(약 390px)에 가리면 그 아랫줄로(2026-12-28)
-  const narrow = useUi((s) => s.size.width < (s.measuring ? 800 : 620)) && p.variant === 'desktop'
+  // 좁은 PC 창(2026-12-28): 왼쪽 위 모드 표시가 오른쪽 위 칩(약 380px)에 가리면 그 아랫줄로(low), 칩도 한 줄에 안 들면 두 줄로(wrap)
+  const narrow = useUi((s) => (p.variant !== 'desktop' ? undefined : s.size.width < 410 ? 'wrap' : s.size.width < (s.measuring ? 800 : 620) ? 'low' : undefined))
   // 휴대폰은 따라 하기 안내 줄이 있는 동안 모드 표시를 빼 자리를 비웁니다(시트가 열리면 축척 막대와 겹침).
   const guided = useGuideStep() !== null && p.variant === 'mobile'
 
