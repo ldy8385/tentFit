@@ -73,6 +73,19 @@ async function frameAboveTentSheet(page: Page): Promise<void> {
 }
 
 test.describe('고르기·만들기 화면(390×844)', () => {
+  test('이름 찾기: 휴대폰은 한 줄짜리 목록이고, 한글로 찾아 [×]로 지운다(소유자 요청 2026-12-28)', async ({ page }) => {
+    await openPickScreen(page)
+    const card = pickCard(page, TUNNEL)
+    expect((await card.boundingBox())!.height).toBeLessThan(100)
+    const search = pickScreen(page).getByRole('searchbox', { name: '텐트 찾기' })
+    await search.fill('몽가')
+    await expect(pickScreen(page).getByRole('status')).toHaveText('찾은 텐트 1개')
+    await expect(pickCard(page, 'Mongar 2')).toBeInViewport({ ratio: 1 })
+    expect(await horizontalOverflowPx(pickScreen(page))).toBeLessThanOrEqual(0)
+    await pickScreen(page).getByRole('button', { name: '검색어 지우기' }).tap()
+    await expect(card).toBeVisible()
+  })
+
   test('만들기 화면: ‹·단계·도구 줄·시트·[다음]이 보이고, 탭 = 점(끌기·두 손가락은 화면만), 변 길이 칸에 포커스해도 그 칸과 [다음]이 보인다', async ({
     page,
   }) => {

@@ -1,5 +1,5 @@
 // 텐트 고르기 목록의 순수 계산(스펙 §4.7-1). 고르기 화면과 텐트 바꾸기 대화상자(Task 11)가 같이 씁니다.
-// 브랜드마다 구역 하나와 브랜드 필터(소유자 요청 2026-10-15). 검색은 아직 없습니다. 내 텐트 구역은 Plan 7(R1).
+// 브랜드마다 구역 하나와 브랜드 필터(소유자 요청 2026-10-15). 이름으로 찾기는 tentSearch.ts. 내 텐트 구역은 Plan 7(R1).
 import type { LayoutSummary } from '../../app/layoutRepo'
 import type { TentCatalog } from '../../app/tentCatalog'
 import { outlineSize } from '../../core/dimEdit'

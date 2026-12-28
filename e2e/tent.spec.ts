@@ -107,6 +107,15 @@ test.describe('고르기 화면·내 배치', () => {
     expect((await getDoc(page)).layout.id).toBe(opened.layout.id)
     expect(await getAppLayouts(page)).toHaveLength(1)
   })
+
+  test('이름 찾기: 한글로 넣으면 찾은 텐트만, 고르면 그 텐트로 시작(소유자 요청 2026-12-28)', async ({ page }) => {
+    await openPickScreen(page)
+    await pickScreen(page).getByRole('searchbox', { name: '텐트 찾기' }).fill('빌리지 13')
+    await expect(pickScreen(page).getByRole('status')).toHaveText('찾은 텐트 1개')
+    await pickCard(page, 'Village 13').click()
+    await waitReady(page)
+    expect((await getDoc(page)).layout.sourcePresetId).toBe('naturehike/village-13')
+  })
 })
 
 /** 만들기 화면 문서의 외곽 */
@@ -1300,8 +1309,9 @@ test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
 test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 만들기 → 놓기·옮기기·사람 올리기·빗금·옆면을 해내면 넘어가고, 끝내면 다시 안 뜨며 「사용법」에서 다시 시작', async ({ page }) => {
   await openPickScreen(page, { newcomer: true })
   await expect(heroPicture(page)).toBeInViewport({ ratio: 1 })
-  // PC는 그림이 제목 옆이라 [직접 만들기]가 아래로 밀리지 않음
-  expect((await makeCard(page).boundingBox())!.y).toBeLessThan(330)
+  // PC는 그림이 제목 옆이라 텐트 찾기와 [직접 만들기]가 아래로 밀리지 않음
+  expect((await pickScreen(page).getByRole('searchbox', { name: '텐트 찾기' }).boundingBox())!.y).toBeLessThan(330)
+  expect((await makeCard(page).boundingBox())!.y).toBeLessThan(400)
   await openTentMaker(page)
   await page.getByTestId('tent-maker').getByRole('button', { name: '돔텐트', exact: true }).click()
   await makerNext(page)

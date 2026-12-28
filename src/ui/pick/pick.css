@@ -314,32 +314,88 @@
   margin-top: var(--sp-3);
 }
 
-/* 브랜드 필터(소유자 요청 2026-10-15) */
+/* 이름 찾기(소유자 요청 2026-12-28)와 브랜드 필터(2026-10-15) */
 .tf-picker__filter {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--sp-3);
+}
+
+.tf-picker[data-layout='mobile'] .tf-picker__filter {
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-2);
-  max-width: 360px;
-  margin: var(--sp-4) 0 0;
 }
 
-.tf-picker__filter-label {
-  flex: none;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.tf-picker__filter-select {
-  flex: 1 1 auto;
+.tf-picker__search {
+  position: relative;
   min-width: 0;
-  min-height: 44px;
-  padding: 0 12px;
+}
+
+.tf-picker__search-icon {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 13px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.tf-picker__search-input,
+.tf-picker__filter-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);
   background: var(--bg-surface);
   color: var(--text-primary);
   font: inherit;
   font-size: 16px;
+}
+
+.tf-picker__search-input {
+  padding: 0 46px 0 40px;
+  text-overflow: ellipsis;
+  appearance: none;
+}
+
+.tf-picker__search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.tf-picker__search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.tf-picker__search-clear {
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tf-picker__filter-select {
+  padding: 0 12px;
+}
+
+.tf-picker__found {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
 }
 
 .tf-picker__note {
@@ -380,7 +436,7 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 232px;
+  height: 250px;
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -392,8 +448,20 @@
   cursor: pointer;
 }
 
+/* 휴대폰은 한 줄짜리 목록: 왼쪽에 작은 그림, 사이는 줄로 나눔(2026-12-28) */
+.tf-picker[data-layout='mobile'] .tf-picker__grid--list {
+  gap: 0;
+}
+
 .tf-picker[data-layout='mobile'] .tf-tentcard {
+  flex-direction: row;
+  align-items: center;
   height: auto;
+  min-height: 80px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
 }
 
 .tf-tentcard:hover {
@@ -410,7 +478,11 @@
 }
 
 .tf-picker[data-layout='mobile'] .tf-tentcard__thumb {
-  height: 124px;
+  width: 68px;
+  height: 68px;
+  padding: 2px;
+  border-bottom: 0;
+  background: none;
 }
 
 .tf-tentcard__thumb svg {
@@ -428,6 +500,10 @@
   padding: 11px 13px 13px;
 }
 
+.tf-picker[data-layout='mobile'] .tf-tentcard__info {
+  padding: 10px 2px 10px 12px;
+}
+
 .tf-tentcard__text {
   display: flex;
   flex: 1 1 auto;
@@ -442,6 +518,20 @@
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tf-tentcard__ko {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tf-tentcard__name mark,
+.tf-tentcard__ko mark {
+  border-radius: 2px;
+  background: var(--accent-border);
+  color: inherit;
 }
 
 .tf-tentcard__meta {
@@ -478,7 +568,7 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 232px;
+  height: 250px;
   padding: var(--sp-4);
   border: 1.5px dashed var(--accent);
   border-radius: var(--r-md);
@@ -621,6 +711,9 @@
 .tf-pick__mine:focus-visible,
 .tf-pick__cancel:focus-visible,
 .tf-picker__retry:focus-visible,
+.tf-picker__search-input:focus-visible,
+.tf-picker__search-clear:focus-visible,
+.tf-picker__filter-select:focus-visible,
 .tf-tentcard:focus-visible,
 .tf-makecard:focus-visible,
 .tf-mylayouts__new:focus-visible,
@@ -650,6 +743,16 @@
   color: var(--text-secondary);
   font-size: 16px;
   cursor: pointer;
+}
+
+.tf-picker[data-layout='mobile'] .tf-picker__delete {
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+}
+
+.tf-picker[data-layout='mobile'] .tf-picker__mine .tf-tentcard__text {
+  padding-right: 36px;
 }
 
 .tf-picker__delete:hover {

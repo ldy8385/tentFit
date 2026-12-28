@@ -1,15 +1,18 @@
-// 텐트 고르기 목록(스펙 §4.7-1): 맨 앞 [직접 만들기] 카드, 브랜드 필터, 일반 예시·브랜드마다 구역(소제목 + 안내 문구) 아래 프리셋 카드.
+// 텐트 고르기 목록(스펙 §4.7-1): 맨 위 이름 찾기와 브랜드 필터, [직접 만들기] 카드, 일반 예시·브랜드마다 구역(소제목 + 안내 문구) 아래 프리셋 카드.
+// 이름을 넣으면 구역 대신 찾은 텐트만 개수와 함께 보입니다(소유자 요청 2026-12-28, tentSearch).
 // 고르기 화면(PickScreen)과 텐트 바꾸기 대화상자(Task 11)가 같이 씁니다. 카드를 누르면 확인 없이 onPick(§4.7-1).
 // 미니 평면도는 core thumbnailSvg 문자열이고, 목록 안 모든 카드가 같은 축척(extentCm = 목록 최대 외곽 변)입니다.
-// PC는 4열 카드, 휴대폰은 1열(직접 만들기는 행 카드)이고 오른쪽 끝에 ›를 둡니다.
-import { useId, useMemo, useState, type JSX } from 'react'
+// PC는 4열 카드, 휴대폰은 그림이 왼쪽에 있는 한 줄짜리 목록이고 오른쪽 끝에 ›를 둡니다.
+import { useId, useMemo, useRef, useState, type JSX } from 'react'
 import { deleteMyTent, useMyTents } from '../../app/persist/storage'
 import type { TentCatalog } from '../../app/tentCatalog'
+import { BRAND_NAMES_KO, tentNameKo } from '../../app/tentNamesKo'
 import type { TentPreset } from '../../core/model'
 import { thumbnailSvg } from '../../core/thumbnail'
-import { ChevronRightIcon, PlusIcon } from '../shell/icons'
+import { ChevronRightIcon, PlusIcon, SearchIcon } from '../shell/icons'
 import { useIsDesktop } from '../shell/useIsDesktop'
 import { brandNamesOf, commonExtentCm, outerSizeText, sectionsOf } from './pickSections'
+import { highlightParts, searchTents } from './tentSearch'
 import './pick.css'
 
 export { outerSizeText, sectionsOf, type PickSection } from './pickSections'
@@ -17,6 +20,9 @@ export { outerSizeText, sectionsOf, type PickSection } from './pickSections'
 export const MAKE_CARD_TITLE = '직접 만들기'
 export const MAKE_CARD_SUBTITLE = '돔·티피·터널 또는 직접 그리기'
 export const CATALOG_LOADING_TEXT = '텐트 목록을 불러오는 중…'
+export const SEARCH_LABEL = '텐트 찾기'
+export const SEARCH_PLACEHOLDER = '텐트 이름(예: 랜드록, Village 13)'
+export const NOT_FOUND_TEXT = '찾는 텐트가 없어요. 이름을 짧게 넣거나 [직접 만들기]로 그려 보세요.'
 
 /** 카드 썸네일 SVG의 기본 크기(px). 실제 크기는 CSS가 칸에 맞춥니다(viewBox가 정사각형이라 가운데 정렬). */
 const THUMB_PX = 160
@@ -40,10 +46,30 @@ function MakeCard(p: { onMake(): void; desktop: boolean }): JSX.Element {
   )
 }
 
-function PresetCard(p: { preset: TentPreset; extentCm: number; desktop: boolean; onPick(preset: TentPreset): void }): JSX.Element {
+/** 이름. 찾는 중이면 맞은 글자를 표시합니다 */
+function NameText(p: { text: string; query: string }): JSX.Element {
+  if (p.query.trim() === '') return <>{p.text}</>
+  return (
+    <>
+      {highlightParts(p.text, p.query).map((part, i) =>
+        part.hit ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>,
+      )}
+    </>
+  )
+}
+
+function PresetCard(p: {
+  preset: TentPreset
+  extentCm: number
+  desktop: boolean
+  query?: string
+  onPick(preset: TentPreset): void
+}): JSX.Element {
   const nameId = useId()
+  const koId = useId()
   const metaId = useId()
-  const { preset, extentCm } = p
+  const { preset, extentCm, query = '' } = p
+  const ko = tentNameKo(preset.id)
   const svg = useMemo(
     () => thumbnailSvg({ tent: preset.tent }, { size: THUMB_PX, extentCm: extentCm > 0 ? extentCm : undefined }),
     [preset.tent, extentCm],
@@ -54,15 +80,20 @@ function PresetCard(p: { preset: TentPreset; extentCm: number; desktop: boolean;
       className="tf-tentcard"
       data-preset-id={preset.id}
       aria-labelledby={nameId}
-      aria-describedby={metaId}
+      aria-describedby={ko === null ? metaId : `${koId} ${metaId}`}
       onClick={() => p.onPick(preset)}
     >
       <span className="tf-tentcard__thumb" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
       <span className="tf-tentcard__info">
         <span className="tf-tentcard__text">
           <span id={nameId} className="tf-tentcard__name">
-            {preset.tent.name}
+            <NameText text={preset.tent.name} query={query} />
           </span>
+          {ko !== null && (
+            <span id={koId} className="tf-tentcard__ko">
+              <NameText text={ko} query={query} />
+            </span>
+          )}
           <span id={metaId} className="tf-tentcard__meta">
             {preset.brand !== undefined && (
               <>
@@ -99,7 +130,7 @@ function Section(p: {
         {p.title}
       </h2>
       {p.note !== '' && <p className="tf-picker__note">{p.note}</p>}
-      <ul className="tf-picker__grid">
+      <ul className="tf-picker__grid tf-picker__grid--list">
         {p.presets.map((preset) => (
           <li key={preset.id} className={p.sectionKey === 'mine' ? 'tf-picker__mine' : undefined}>
             <PresetCard preset={preset} extentCm={p.extentCm} desktop={p.desktop} onPick={p.onPick} />
@@ -133,22 +164,81 @@ export function TentPickerList(p: {
 }): JSX.Element {
   const desktop = useIsDesktop()
   const mine = useMyTents()
-  const filterId = useId()
   const brands = useMemo(() => brandNamesOf(p.catalog), [p.catalog])
   const [picked, setPicked] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const searchRef = useRef<HTMLInputElement>(null)
   // 고른 브랜드가 목록에서 사라졌으면 전체로
   const brand = picked !== null && brands.includes(picked) ? picked : null
   const sections = useMemo(() => (p.catalog === null ? [] : sectionsOf(p.catalog, mine, brand)), [p.catalog, mine, brand])
-  const extentCm = useMemo(() => commonExtentCm(sections.flatMap((s) => s.presets)), [sections])
+  const searching = query.trim() !== ''
+  const found = useMemo(() => (searching ? searchTents(sections.flatMap((s) => s.presets), query) : []), [sections, searching, query])
+  const extentCm = useMemo(() => commonExtentCm(searching ? found : sections.flatMap((s) => s.presets)), [sections, searching, found])
   const hasError = p.error !== undefined && p.error !== ''
+  const ready = p.catalog !== null && !hasError
 
   return (
     <div className="tf-picker" data-layout={desktop ? 'desktop' : 'mobile'}>
-      <ul className="tf-picker__grid tf-picker__grid--make">
-        <li>
-          <MakeCard onMake={p.onMake} desktop={desktop} />
-        </li>
-      </ul>
+      {ready && (
+        <div className="tf-picker__filter">
+          <div className="tf-picker__search">
+            <span className="tf-picker__search-icon" aria-hidden="true">
+              <SearchIcon size={18} />
+            </span>
+            <input
+              ref={searchRef}
+              type="search"
+              className="tf-picker__search-input"
+              aria-label={SEARCH_LABEL}
+              placeholder={SEARCH_PLACEHOLDER}
+              autoComplete="off"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query !== '' && (
+              <button
+                type="button"
+                className="tf-picker__search-clear"
+                aria-label="검색어 지우기"
+                onClick={() => {
+                  setQuery('')
+                  searchRef.current?.focus()
+                }}
+              >
+                ×
+              </button>
+            )}
+          </div>
+          {brands.length > 0 && (
+            <select
+              className="tf-picker__filter-select"
+              aria-label="브랜드"
+              value={brand ?? ''}
+              onChange={(e) => setPicked(e.target.value === '' ? null : e.target.value)}
+            >
+              <option value="">브랜드 전체</option>
+              {brands.map((b) => (
+                <option key={b} value={b}>
+                  {BRAND_NAMES_KO[b] === undefined ? b : `${b} ${BRAND_NAMES_KO[b][0]}`}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {searching && ready && (
+        <p className="tf-picker__found" role="status">
+          {found.length > 0 ? `찾은 텐트 ${found.length}개` : NOT_FOUND_TEXT}
+        </p>
+      )}
+      {(!searching || !ready || found.length === 0) && (
+        <ul className="tf-picker__grid tf-picker__grid--make">
+          <li>
+            <MakeCard onMake={p.onMake} desktop={desktop} />
+          </li>
+        </ul>
+      )}
       {hasError ? (
         <div className="tf-picker__error" role="alert">
           <p className="tf-picker__error-text">{p.error}</p>
@@ -162,29 +252,18 @@ export function TentPickerList(p: {
         <p className="tf-picker__loading" role="status">
           {CATALOG_LOADING_TEXT}
         </p>
+      ) : searching ? (
+        found.length > 0 && (
+          <ul className="tf-picker__grid tf-picker__grid--list">
+            {found.map((preset) => (
+              <li key={preset.id}>
+                <PresetCard preset={preset} extentCm={extentCm} desktop={desktop} query={query} onPick={p.onPick} />
+              </li>
+            ))}
+          </ul>
+        )
       ) : (
-        <>
-          {brands.length > 0 && (
-            <div className="tf-picker__filter">
-              <label htmlFor={filterId} className="tf-picker__filter-label">
-                브랜드
-              </label>
-              <select
-                id={filterId}
-                className="tf-picker__filter-select"
-                value={brand ?? ''}
-                onChange={(e) => setPicked(e.target.value === '' ? null : e.target.value)}
-              >
-                <option value="">브랜드 전체</option>
-                {brands.map((b) => (
-                  <option key={b} value={b}>
-                    {b}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {sections.map((s) => (
+        sections.map((s) => (
           <Section
             key={`${s.key}:${s.brand ?? ''}`}
             sectionKey={s.key}
@@ -195,8 +274,7 @@ export function TentPickerList(p: {
             desktop={desktop}
             onPick={p.onPick}
           />
-          ))}
-        </>
+        ))
       )}
     </div>
   )

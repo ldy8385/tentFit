@@ -82,13 +82,65 @@ describe('TentPickerList', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['일반 예시', '가나텐트', '다라'])
   })
 
-  it('브랜드 프리셋이 없으면 브랜드 구역도 안내 문구도 필터도 없다(검색도 없음)', () => {
+  it('브랜드 프리셋이 없으면 브랜드 구역도 안내 문구도 필터도 없다', () => {
     renderList()
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['일반 예시'])
     expect(screen.queryByText('치수는 제조사 공개 자료 기준이며 실제와 다를 수 있어요')).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
-    expect(screen.queryByRole('searchbox')).toBeNull()
-    expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  describe('이름으로 찾기(소유자 요청 2026-12-28)', () => {
+    const NATUREHIKE: TentPreset = {
+      id: 'naturehike/village-13',
+      brand: 'Naturehike',
+      model: 'Village 13',
+      tent: { name: 'Village 13', outer: { kind: 'rect', w: 475, h: 320 }, outerTemplate: { kind: 'rect', w: 475, h: 320 }, inners: [] },
+    }
+    const catalog = (): TentCatalog => {
+      const base = withBrands()
+      return { ...base, brands: [...base.brands, { brand: 'Naturehike', presets: [NATUREHIKE] }] }
+    }
+    const search = () => screen.getByRole('searchbox', { name: '텐트 찾기' }) as HTMLInputElement
+    const ids = () => Array.from(document.querySelectorAll('.tf-tentcard'), (c) => c.getAttribute('data-preset-id'))
+
+    it('한글 이름으로 찾으면 구역 대신 찾은 텐트만 개수와 함께 보인다', () => {
+      renderList({ catalog: catalog() })
+      fireEvent.change(search(), { target: { value: '빌리지' } })
+      expect(ids()).toEqual(['naturehike/village-13'])
+      expect(screen.getByRole('status').textContent).toBe('찾은 텐트 1개')
+      expect(screen.queryByRole('region', { name: '일반 예시' })).toBeNull()
+      expect(document.querySelector('.tf-tentcard__ko mark')?.textContent).toBe('빌리지')
+    })
+
+    it('[×]를 누르면 검색어를 지우고 전체 목록으로 돌아간다', () => {
+      renderList({ catalog: catalog() })
+      expect(screen.queryByRole('button', { name: '검색어 지우기' })).toBeNull()
+      fireEvent.change(search(), { target: { value: '빌리지' } })
+      fireEvent.click(screen.getByRole('button', { name: '검색어 지우기' }))
+      expect(search().value).toBe('')
+      expect(document.activeElement).toBe(search())
+      expect(screen.getByRole('region', { name: '일반 예시' })).toBeTruthy()
+    })
+
+    it('고른 브랜드 안에서만 찾는다', () => {
+      renderList({ catalog: catalog() })
+      fireEvent.change(screen.getByRole('combobox', { name: '브랜드' }), { target: { value: '다라' } })
+      fireEvent.change(search(), { target: { value: '빌리지' } })
+      expect(ids()).toEqual([])
+      expect(screen.getByRole('status').textContent).toContain('찾는 텐트가 없어요')
+    })
+
+    it('카드에 한글 이름을 영어 이름 아래 보이고, 없으면 그 줄을 두지 않는다', () => {
+      renderList({ catalog: catalog() })
+      expect(screen.getByRole('button', { name: 'Village 13' }).querySelector('.tf-tentcard__ko')?.textContent).toBe('빌리지 13')
+      expect(screen.getByRole('button', { name: '쉘터 L' }).querySelector('.tf-tentcard__ko')).toBeNull()
+    })
+
+    it('브랜드 목록에도 한글 이름을 함께 적는다', () => {
+      renderList({ catalog: catalog() })
+      const select = screen.getByRole('combobox', { name: '브랜드' }) as HTMLSelectElement
+      expect(Array.from(select.options, (o) => o.textContent)).toEqual(['브랜드 전체', '가나텐트', '다라', 'Naturehike 네이처하이크'])
+    })
   })
 
   it('카드 이름은 텐트 이름이고, 누르면 확인 없이 onPick(그 프리셋)', () => {

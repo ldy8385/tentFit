@@ -122,6 +122,16 @@ export function ChevronRightIcon(p: IconProps) {
   )
 }
 
+/** 돋보기. 텐트 찾기 */
+export function SearchIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m15.5 15.5 5 5" />
+    </Svg>
+  )
+}
+
 /** 폴더. 고르기 화면 "내 배치" */
 export function FolderIcon(p: IconProps) {
   return (
