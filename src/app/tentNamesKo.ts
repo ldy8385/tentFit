@@ -133,6 +133,7 @@ export const TENT_NAMES_KO: Readonly<Record<string, Names>> = {
   'snow-peak/amenity-dome-2': ['어메니티돔 2', '어매니티돔 2'],
   'snow-peak/amenity-dome-3': ['어메니티돔 3', '어매니티돔 3'],
   'snow-peak/amenity-dome-l': ['어메니티돔 L', '어매니티돔 L'],
+  'snow-peak/amenity-dome-s': ['어메니티돔 S'],
   'snow-peak/land-lock': ['랜드록', '랜드락'],
   'snow-peak/land-lock-x': ['랜드록 X', '랜드락 X'],
   'snow-peak/land-breeze-pro-1': ['랜드브리즈 Pro.1'],

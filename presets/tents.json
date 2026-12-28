@@ -1445,6 +1445,32 @@
       }
     },
     {
+      "id": "snow-peak/amenity-dome-s",
+      "brand": "Snow Peak",
+      "model": "Amenity Dome S",
+      "tent": {
+        "name": "Amenity Dome S",
+        "outer": { "kind": "polygon", "points": [[16.5, 177.5], [-115, 124.5], [-106, 24.5], [-106, -126.5], [4.5, -177.5], [115, -126.5], [115, 24.5], [76, 116.5]] },
+        "inners": [
+          {
+            "id": "d73904c7-e329-461e-84fa-666c115ef5ac",
+            "name": "이너",
+            "x": 4.5,
+            "y": -51,
+            "rotation": 0,
+            "template": { "kind": "rect", "w": 220, "h": 150 },
+            "gap": 5
+          }
+        ],
+        "poles": [
+          { "id": "a9d3cdcd-61e6-4c54-8206-20dc709334ef", "kind": "arch", "a": [-106, 24.5], "b": [115, -126.5], "h": 125 },
+          { "id": "99b419b2-ccc7-4640-9a5e-0097423c86ca", "kind": "arch", "a": [115, 24.5], "b": [-106, -126.5], "h": 125 },
+          { "id": "ed36dd8a-cbac-4b6c-b8da-2e3b848b2006", "kind": "arch", "a": [-106, -56], "b": [115, -56], "h": 107, "lean": 78 },
+          { "id": "41342057-429f-47d5-b2b5-3919b52367c6", "kind": "arch", "a": [-106, 24.5], "b": [76, 116.5], "h": 108 }
+        ]
+      }
+    },
+    {
       "id": "snow-peak/land-lock-x",
       "brand": "Snow Peak",
       "model": "Land Lock X",
