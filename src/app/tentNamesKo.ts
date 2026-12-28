@@ -155,7 +155,8 @@ export const TENT_NAMES_KO: Readonly<Record<string, Names>> = {
   'snow-peak/merak-pro': ['메락 Pro.'],
   'snow-peak/zeiz-pro': ['제이즈 PRO'],
 
-  // 사렉 4·3·2와 비다 3은 한글 표기를 찾지 못해 비워 둠
+  // 비워 둔 것: 사렉 4·3·2와 비다 3(한글 표기를 못 찾음), Superlight Fjellheimen 4(슈퍼라이트는 2만 나옴),
+  // Adventure Reinsfjell 3·2(판매처의 「어드벤처 라인스피엘 SL 3·2」는 다른 제품)
   'helsport/varanger-dome-4-6': ['바랑에르 돔 4-6'],
   'helsport/varanger-dome-8-10': ['바랑에르 돔 8-10'],
   'helsport/valhall': ['발할'],
@@ -167,11 +168,8 @@ export const TENT_NAMES_KO: Readonly<Record<string, Names>> = {
   'helsport/pasvik-6-8': ['패스빅 6-8'],
   'helsport/pasvik-10-12': ['패스빅 10-12'],
   'helsport/finnmark-6-8': ['핀마르크 6-8'],
-  'helsport/svalbard-6-camp': ['스발바드 6 캠프'], // K.VILLAGE 「스발바드 하이 3 캠프」
+  'helsport/svalbard-6-camp': ['스발바드 6 캠프'], // 에누리의 전용 그라운드시트 이름
   'helsport/spitsbergen-x-trem-3-camp': ['스피츠베르겐 익스트림 3 캠프'],
-  'helsport/superlight-fjellheimen-4': ['피엘하이멘 슈퍼라이트 4'],
-  'helsport/adventure-reinsfjell-3': ['어드벤처 라인스피엘 3'],
-  'helsport/adventure-reinsfjell-2': ['어드벤처 라인스피엘 2'],
 
   'hilleberg/keron-4-gt': ['케론 4GT'],
   'hilleberg/nammatj-3-gt': ['나마츠 3GT'],
@@ -193,14 +191,14 @@ export const TENT_NAMES_KO: Readonly<Record<string, Names>> = {
   'nordisk/vimur-5-6': ['비무르 5.6'],
   'nordisk/ydun-5-5': ['이든 5.5'],
   'nordisk/reisa-6': ['레이사 6'],
-  'nordisk/oppland-3-pu': ['오프랜드 3 PU'],
+  'nordisk/oppland-3-pu': ['오프랜드 3 PU'], // 에누리 「노르디스크 오프랜드 3PU」
 
   'coleman/weathermaster-4s-wide-2-room-cocoon-iii': ['웨더마스터 4S 와이드 2룸 코쿤3'],
   'coleman/weathermaster-cocoon-s': ['웨더마스터 코쿤 S'],
-  'coleman/tough-screen-2-room-air-mdx-plus': ['터프 스크린 2룸 에어/MDX+'], // 신세계몰·11번가
+  'coleman/tough-screen-2-room-air-mdx-plus': ['터프 스크린 2룸 에어/MDX+'], // 에누리 「콜맨 터프스크린 2룸 에어 MDX+」
   'coleman/tough-screen-2-room-house-ldx-plus': ['터프 스크린 2룸 하우스/LDX 플러스'],
-  'coleman/tough-2-room-dx-3025': ['터프 2룸 DX/3025'], // 다나와 「터프2룸 3025」
-  'coleman/tough-dome-air-3025-plus': ['터프 돔 에어/3025+'], // 에누리, 오캠프 「터프돔 3025 플러스」
+  'coleman/tough-2-room-dx-3025': ['터프 2룸 DX/3025'], // 에누리 「콜맨 텐트 2룸 터프 DX/3025 2207040」
+  'coleman/tough-dome-air-3025-plus': ['터프 돔 에어/3025+'], // 에누리 「콜맨 Coleman 터프 돔 에어/3025+」
   'coleman/touring-dome-lx': ['투어링 돔 LX'],
   'coleman/instant-swagger-3p': ['인스턴트 스웨거 3P', '인스턴트 업 3P 스웨거', '인스턴트업 스웨거 3P'],
 
