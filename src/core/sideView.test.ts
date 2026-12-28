@@ -48,6 +48,11 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     expect(table!.near).toBeCloseTo(0.7, 5)
   })
 
+  it('텐트에 닿지 않은 물건은 그리지 않는다(소유자 요청 2026-12-28)', () => {
+    const l = layoutOf(PYRAMID, [thing('away', 0, 90), thing('part', 0, 60), thing('chair', 0, 0)]) // away: y 70~110
+    expect(sideView(l, hts(l), 'front').items.map((it) => it.id)).toEqual(['chair', 'part'])
+  })
+
   it('벽 밖으로 나감(clash): 바닥 어느 점에서든 텐트 높이가 물건보다 낮으면(테이블 모서리 높이 20 < 30)', () => {
     const l = layoutOf(PYRAMID, [thing('table', 60, 20, { category: 'TABLE' }), thing('chair', 0, 0), thing('tall', 0, 0, { height: 70 })])
     const byId = new Map(sideView(l, hts(l), 'front').items.map((it) => [it.id, it]))
@@ -72,20 +77,17 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
     for (let i = 1; i < table.ceiling.length; i++) expect(table.ceiling[i]![0]).toBeGreaterThanOrEqual(table.ceiling[i - 1]![0])
   })
 
-  it('천장선: 텐트 밖 물건·폴대 없는 텐트는 비어 있음', () => {
-    const l = layoutOf(PYRAMID, [thing('out', 300, 0)])
-    expect(sideView(l, hts(l), 'front').items[0]!.ceiling).toEqual([])
+  it('천장선: 폴대 없는 텐트는 비어 있음', () => {
     const flat: Tent = { name: '평', outer: { kind: 'rect', w: 200, h: 100 }, inners: [] }
     const f = layoutOf(flat, [thing('mat', 0, 0, { category: 'MAT' })])
     expect(sideView(f, hts(f), 'front').items[0]!.ceiling).toEqual([])
   })
 
-  it('텐트 밖 물건은 겨루지 않음, 오른쪽 면은 u = −y·먼 쪽이 x 작은 쪽', () => {
-    const l = layoutOf(PYRAMID, [thing('out', 300, 0), thing('a', -50, 0), thing('b', 50, 0)])
+  it('오른쪽 면은 u = −y·먼 쪽이 x 작은 쪽', () => {
+    const l = layoutOf(PYRAMID, [thing('b', 50, 0), thing('a', -50, 0)])
     const v = sideView(l, hts(l), 'right')
     expect(v.floor).toEqual([-50, 50])
-    expect(v.items.map((it) => it.id)).toEqual(['a', 'b', 'out'])
-    expect(v.items.find((it) => it.id === 'out')!.clash).toBe(false)
+    expect(v.items.map((it) => it.id)).toEqual(['a', 'b'])
     const b = v.items.find((it) => it.id === 'b')!
     expect([b.u0, b.u1]).toEqual([-20, 20])
   })
@@ -222,8 +224,6 @@ describe('옆면 보기 계산(소유자 요청 2026-12-21)', () => {
       expect(zs.length).toBeGreaterThan(8)
       expect(Math.max(...zs)).toBeLessThan(1)
       expect(Math.max(...lie.ceiling.map(([, z]) => z))).toBeLessThan(70) // 어깨 끝(팔)까지 이어짐
-      const stand = viewOf(person('stand', 0, 260)) // 통째로 밖
-      expect(stand).toMatchObject({ clash: false, overs: [], ceiling: [] })
     })
 
     it('몸 윤곽: 고리로 그리고 폭·높이가 모형과 같음, 물건은 null', () => {

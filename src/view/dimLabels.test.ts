@@ -92,6 +92,15 @@ describe('dimModel', () => {
     expect(r[2]!.dir![0]).toBeCloseTo(Math.SQRT1_2, 6)
   })
 
+  it('아래쪽에 물건이 놓여 있으면(belowBusy) 가로 치수선은 위쪽, 위도 막히면 도형 안쪽 아래(소유자 요청 2026-12-28)', () => {
+    const shape: Shape = { kind: 'rect', w: 200, h: 100 } // 화면 y 300~500
+    const yOf = (top: number, belowBusy: boolean) =>
+      dimModel(shape, AT0, V, { left: 0, top, right: 1000, bottom: 900 }, { belowBusy }).lines.find((l) => l.id === 'w')!.a[1]
+    expect(yOf(0, false)).toBe(500 + DIM_LINE_GAP_PX)
+    expect(yOf(0, true)).toBe(300 - DIM_LINE_GAP_PX)
+    expect(yOf(290, true)).toBe(500 - DIM_INSIDE_GAP_PX)
+  })
+
   it('보이는 영역 밖이면 반대쪽 바깥, 그것도 밖이면 도형 안쪽에 치수선', () => {
     // 아래가 시트에 가려짐(보이는 아래 끝 480): 가로 치수선은 위(위 변 y=340에서 46px 위)
     const up = dimModel({ kind: 'rect', w: 200, h: 60 }, AT0, V, { left: 0, top: 0, right: 1000, bottom: 480 })

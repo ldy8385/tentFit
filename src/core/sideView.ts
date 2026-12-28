@@ -8,6 +8,7 @@ import { intersect, outerRing, pointInRing, region, regionOf, regionRings, shape
 import { heightAtTent, INNER_WALL, type TentHeights } from './innerHeight'
 import { itemHeight, type Color, type Item, type Layout, type Pt } from './model'
 import { limb, worldParts, type PersonPart } from './person'
+import { outsideTent } from './stats'
 
 export type SideFace = 'front' | 'back' | 'left' | 'right'
 export const SIDE_FACES: readonly SideFace[] = ['front', 'back', 'left', 'right']
@@ -261,7 +262,9 @@ export function sideView(layout: Layout, heights: TentHeights | null, face: Side
   const inners = heights === null ? [] : heights.inners.map((it) => ({ id: it.innerId, skin: withInnerWall(flat(it.points)) }))
 
   const zones = heights !== null && layout.items.some((it) => it.person !== undefined) ? floorZones(layout) : []
+  const base = region(outline)
   const items = layout.items
+    .filter((it) => !outsideTent(worldRing(it), base)) // 아직 안 넣은 짐은 안 그림(2026-12-28)
     .map((it) => {
       const ring = worldRing(it)
       const [u0, u1] = range(ring.map((p) => dot(p, u)))

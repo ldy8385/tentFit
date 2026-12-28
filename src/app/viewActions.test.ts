@@ -5,7 +5,7 @@ import { createDocStore } from '../store/doc'
 import { createUiStore } from '../store/ui'
 import { layoutBBox, screenToWorld, worldToScreen } from '../view/viewport'
 import type { Stores } from './stores'
-import { fitToLayout, visibleCenter, zoomByStep, ZOOM_STEP } from './viewActions'
+import { fitIfHidden, fitToLayout, visibleCenter, zoomByStep, ZOOM_STEP } from './viewActions'
 
 const TENT: Tent = { name: '시험 텐트', outer: { kind: 'rect', w: 400, h: 300 }, inners: [] }
 
@@ -40,6 +40,45 @@ describe('fitToLayout', () => {
     expect(cy).toBeCloseTo(300, 0)
     const [rightEdge] = worldToScreen(v, [b.maxX, 0])
     expect(rightEdge).toBeLessThanOrEqual(800)
+  })
+})
+
+describe('fitIfHidden: 새 물건이 화면 밖이면 모두 보이게(소유자 요청 2026-12-28)', () => {
+  const setup = (bottom = 0) => {
+    const layout = createLayout(TENT, { name: '배치' }) // y −150~150
+    layout.items.push(makeItem({ name: '매트', shape: { kind: 'rect', w: 200, h: 60 }, color: 'teal', category: 'MAT', countsArea: true }, [-100, 200])) // y 170~230
+    const stores = makeStores(layout)
+    stores.ui.getState().setSize({ width: 800, height: 600 })
+    stores.ui.getState().setInsets({ top: 0, bottom })
+    return { stores, id: layout.items[0]!.id }
+  }
+
+  it('다 보이면 화면을 그대로 둔다', () => {
+    const { stores, id } = setup()
+    stores.ui.getState().setView({ zoom: 1, panX: 400, panY: 300 })
+    const before = stores.ui.getState().view
+    fitIfHidden(stores, [id])
+    expect(stores.ui.getState().view).toBe(before)
+  })
+
+  it('조금이라도 화면 밖이거나 시트에 가리면 텐트와 물건이 다 보이게 맞춘다', () => {
+    for (const [bottom, panY] of [[0, 380], [120, 300]] as const) {
+      const { stores, id } = setup(bottom)
+      stores.ui.getState().setView({ zoom: 1, panX: 400, panY })
+      fitIfHidden(stores, [id])
+      const v = stores.ui.getState().view
+      const [, y0] = worldToScreen(v, [0, -150])
+      const [, y1] = worldToScreen(v, [0, 230])
+      expect(y0).toBeGreaterThan(0)
+      expect(y1).toBeLessThan(600 - bottom)
+    }
+  })
+
+  it('물건이 이미 지워졌으면 그대로', () => {
+    const { stores } = setup()
+    const before = stores.ui.getState().view
+    fitIfHidden(stores, ['없음'])
+    expect(stores.ui.getState().view).toBe(before)
   })
 })
 

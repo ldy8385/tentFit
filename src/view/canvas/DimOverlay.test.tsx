@@ -146,6 +146,16 @@ describe('DimOverlay', () => {
     for (const k of ['minX', 'minY', 'maxX', 'maxY'] as const) expect(Math.abs(seen[k] - body[k])).toBeLessThan(0.2)
   })
 
+  it('텐트 아래로 나온 물건이 있으면 텐트 가로 치수는 그 자리를 비켜 간다(소유자 요청 2026-12-28)', () => {
+    const at = (y: number) => {
+      const layout = createLayout(TENT, { name: 'l', id: 'L', now: '2026-12-28T00:00:00.000Z' })
+      layout.items = [{ ...MAT, y }]
+      return placeDims({ mode: 'place', measuring: false, drawing: null, selection: ['m'] }, layout).map((d) => d.belowBusy === true)
+    }
+    expect(at(0)).toEqual([false, false])
+    expect(at(200)).toEqual([true, false])
+  })
+
   it('구간 치수: 배치 모드 읽기 전용 치수에도', () => {
     const s = setup({ mode: 'place', tent: OCT_TENT })
     act(() => s.ui.getState().patch({ segmentDims: true }))

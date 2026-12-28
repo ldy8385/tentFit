@@ -30,7 +30,7 @@ function useGuideText(step: GuideStep, variant: Variant): string {
   const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'CHAIR' || BED_CATEGORIES.includes(it.category)))
   const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
   const addText = () => {
-    if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요'
+    if (!mobile) return '왼쪽 목록에서 매트나 의자를 눌러 보세요. 텐트 아래쪽에 놓여요'
     return libraryOpen ? '목록에서 매트나 의자를 하나 눌러 보세요' : '아래 [물건]을 눌러 매트나 의자를 놓아 보세요'
   }
   switch (step) {
@@ -42,9 +42,9 @@ function useGuideText(step: GuideStep, variant: Variant): string {
       if (mobile && libraryOpen) return '목록의 [사람]에서 하나 눌러 보세요'
       return `${mobile ? '아래 [물건]' : '왼쪽 목록'}의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요`
     case 'move':
-      return '끌어서 옮기고, 둥근 손잡이로 돌려 보세요'
+      return '텐트 안으로 끌어서 옮기고, 둥근 손잡이로 돌려 보세요'
     case 'check':
-      return hasPoles ? '텐트 밖으로 나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요' : '텐트 밖으로 나가는 부분은 빨간 빗금으로 보여요'
+      return hasPoles ? '벽 밖으로 삐져나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요' : '벽 밖으로 삐져나간 부분은 빨간 빗금으로 보여요'
     case 'side':
       if (sideOn) return '텐트 둘레의 화살표를 하나 눌러 보세요'
       return mobile ? '왼쪽 위 ☰ 메뉴에서 [옆면 보기]를 눌러 보세요' : '텐트 위쪽의 [옆면 보기]를 눌러 보세요'

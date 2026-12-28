@@ -91,13 +91,13 @@ describe('LibraryPanel', () => {
     expect(shape?.style.strokeDasharray).toBe('6 4')
   })
 
-  it('행을 누르면 화면 가운데에 놓고 선택한 뒤 속성 패널 자리로 돌린다', () => {
+  it('행을 누르면 텐트 아래쪽에 놓고 선택한 뒤 속성 패널 자리로 돌린다', () => {
     renderPanel()
     act(() => stores.ui.getState().patch({ desktopPanel: 'newShape' }))
     fireEvent.click(screen.getByRole('button', { name: '원형 스툴 추가' }))
     const items = stores.doc.getState().layout.items
     expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ name: '원형 스툴', x: 0, y: 0, shape: { kind: 'circle', d: 35 } })
+    expect(items[0]).toMatchObject({ name: '원형 스툴', shape: { kind: 'circle', d: 35 } })
     expect(stores.ui.getState().selection).toEqual([items[0]?.id])
     expect(stores.ui.getState().desktopPanel).toBe('auto')
   })

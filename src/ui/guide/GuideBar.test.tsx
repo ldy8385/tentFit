@@ -37,7 +37,7 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
 
   it('PC와 휴대폰은 누를 곳을 각자 자리로 말함', () => {
     const pc = show('add')
-    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요')
+    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 보세요. 텐트 아래쪽에 놓여요')
     expect(bar().textContent).toContain('1/5')
     pc.unmount()
     show('add', 'mobile')
@@ -50,10 +50,11 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     show('add')
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(stores.ui.getState().guide).toBe('move')
+    expect(text()).toBe('텐트 안으로 끌어서 옮기고, 둥근 손잡이로 돌려 보세요')
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
     expect(stores.ui.getState().guide).toBe('person')
     fireEvent.click(screen.getByRole('button', { name: '건너뛰기' }))
-    expect(text()).toBe('텐트 밖으로 나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요')
+    expect(text()).toBe('벽 밖으로 삐져나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요')
     fireEvent.click(screen.getByRole('button', { name: '다음' }))
     expect(stores.ui.getState().guide).toBe('side')
     fireEvent.click(screen.getByRole('button', { name: '그만 보기' }))
@@ -66,7 +67,7 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     const lying = { ...itemFromPreset(PERSON_PRESETS.find((p) => p.person?.pose === 'lie')!, [100, 0]), id: 'p' }
     const mat = makeItem({ name: '매트', category: 'MAT', shape: { kind: 'rect', w: 60, h: 180 }, color: 'green', countsArea: true }, [0, 0])
     const pc = show('person')
-    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 텐트에 놓아 보세요')
+    expect(text()).toBe('왼쪽 목록에서 매트나 의자를 눌러 보세요. 텐트 아래쪽에 놓여요')
     add(mat)
     expect(text()).toBe('왼쪽 목록의 [사람]에서 하나 골라 매트나 의자 위에 놓아 보세요')
     expect(bar().textContent).toContain('3/5')
@@ -92,7 +93,7 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
   it('폴대가 없는 텐트: 네 단계뿐이고 천장 이야기는 하지 않음', () => {
     show('check', 'desktop', FLAT)
     expect(bar().textContent).toContain('4/4')
-    expect(text()).toBe('텐트 밖으로 나가는 부분은 빨간 빗금으로 보여요')
+    expect(text()).toBe('벽 밖으로 삐져나간 부분은 빨간 빗금으로 보여요')
   })
 
   it('끝 인사는 저장과 다시 보는 곳을 알리고 [끝내기]만', () => {

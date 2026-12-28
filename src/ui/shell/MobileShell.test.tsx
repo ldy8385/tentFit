@@ -289,6 +289,7 @@ describe('MobileShell', () => {
     const host = screen.getByTestId('sheet-host')
     act(() => stores.ui.getState().patch({ mobileSheet: 'library' }))
     act(() => FakeResizeObserver.resize(host, 473))
+    act(() => stores.ui.getState().setView({ zoom: 0.4, panX: 195, panY: 220 })) // 텐트와 그 아래가 다 보이는 배율
     const before = stores.ui.getState().view
     // 선택 시트로 바뀐 커밋에서 잰 새 높이(ResizeObserver는 그다음에 알림)
     host.getBoundingClientRect = () => ({ height: 150 }) as DOMRect
@@ -297,7 +298,7 @@ describe('MobileShell', () => {
       stores.ui.getState().patch({ mobileSheet: 'selection' })
     })
     act(() => FakeResizeObserver.resize(host, 150))
-    // 새 물건은 캔버스 가운데 근처라 선택 시트(150) 위에 이미 보입니다.
+    // 새 물건이 선택 시트(150) 위에 이미 보입니다.
     expect(stores.ui.getState().view).toEqual(before)
     expect(stores.ui.getState().insets.bottom).toBe(150)
   })

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLayout, type ItemPreset } from '../../core/model'
 import { addPresetItem } from '../../app/actions'
+import { getStats } from '../../app/derived'
 import { defaultTentPreset } from '../../test/genericTents'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { NewShapeForm } from './NewShapeForm'
@@ -99,7 +100,7 @@ describe('NewShapeForm', () => {
     expect(screen.getByRole('alert').textContent).toBe('비워 둘 수 없어요')
   })
 
-  it('[캔버스에 추가]는 입력대로(0.1cm 반올림) 화면 가운데에 놓고 선택한 뒤 onDone을 부른다', () => {
+  it('[캔버스에 추가]는 입력대로(0.1cm 반올림) 텐트 아래쪽에 놓고 선택한 뒤 onDone을 부른다', () => {
     const { onDone, onCancel } = renderForm()
     type('이름', ' 롤테이블 ')
     type('가로', '90')
@@ -116,9 +117,8 @@ describe('NewShapeForm', () => {
       color: 'brown',
       category: 'TABLE',
       countsArea: true,
-      x: 0,
-      y: 0,
     })
+    expect(getStats(stores.doc.getState().layout).away).toEqual([items[0]?.id])
     expect(stores.ui.getState().selection).toEqual([items[0]?.id])
     expect(onDone).toHaveBeenCalledTimes(1)
     expect(onCancel).not.toHaveBeenCalled()

@@ -48,6 +48,7 @@ export function AreaSummary() {
           </>
         )}
       </div>
+      {stats.away.length > 0 && <p className="tf-area__away">텐트 밖에 둔 물건 {stats.away.length}개</p>}
       {n > 0 ? (
         <button type="button" className="tf-area__warn" onClick={() => ui.getState().patch({ desktopPanel: 'warnings' })}>
           <DangerIcon />

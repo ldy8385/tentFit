@@ -44,6 +44,12 @@ describe('AreaSummary', () => {
     expect(screen.getByText('경고 없음')).toBeTruthy()
   })
 
+  it('텐트 밖에 둔 물건 수를 알리고, 경고로 세지 않는다(소유자 요청 2026-12-28)', () => {
+    renderSummary(tunnelLayout([rectItem('m', '매트', 0, 400)]))
+    expect(screen.getByText('텐트 밖에 둔 물건 1개')).toBeTruthy()
+    expect(screen.getByText('경고 없음')).toBeTruthy()
+  })
+
   it('맨 아래에 바닥 면적 기준 참고용 안내(벽 기울기·높이 미반영), 접었을 때와 펼쳤을 때 모두', () => {
     expect(AREA_NOTE).toContain('바닥 면적 기준의 참고용')
     expect(AREA_NOTE).toContain('벽의 기울기와 높이는 반영되지 않')

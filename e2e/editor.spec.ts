@@ -9,6 +9,7 @@ import {
   createItem,
   darkestAround,
   dragBetween,
+  dragItemTo,
   getDoc,
   getUi,
   nextFrames,
@@ -78,6 +79,12 @@ test('새 도형으로 만들면 물건이 추가·선택되고 속성 패널과
   expect((await getUi(page)).selection).toEqual([item.id])
   await expect(properties(page).getByLabel('이름', { exact: true })).toHaveValue(MAT)
 
+  // 텐트 아래쪽 바깥에 놓여 아직 면적에 들어가지 않고 경고도 없음(소유자 요청 2026-12-28)
+  await expect(page.getByText('텐트 밖에 둔 물건 1개')).toBeVisible()
+  const waiting = computeStats((await getDoc(page)).layout)
+  expect([waiting.totalFloor.percent, waiting.totalInner.percent, waiting.warningCount]).toEqual([0, 0, 0])
+  await dragItemTo(page, item.id, 0, 0)
+  await expect(page.getByText('텐트 밖에 둔 물건 1개')).toHaveCount(0)
   const added = computeStats((await getDoc(page)).layout)
   expect(added.totalFloor.percent).toBeGreaterThan(0)
   await expectAreaSummaryMatchesDoc(page)
@@ -346,7 +353,8 @@ test.describe('도형 도구(2026-10-14)', () => {
     await expect(page.getByTestId('tent-maker')).toHaveCount(0)
     expect((await getUi(page)).selection).toEqual([made.id])
 
-    // 옆면 보기에는 상자 대신 몸 윤곽
+    // 옆면 보기에는 상자 대신 몸 윤곽(텐트에 넣은 뒤)
+    await dragItemTo(page, made.id, 0, 0)
     await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
     await page.getByRole('button', { name: '앞에서 보기' }).click()
     await expect(page.getByTestId('side-view-panel').locator(`path[data-part="item"][data-id="${made.id}"]`)).toHaveCount(1)
@@ -726,7 +734,9 @@ test.describe('자석 맞춤·거리 재기', () => {
   })
 
   test('[측정] → 매트·오른쪽 벽 → 거리, Esc로 끝내면 지워지고 문서는 그대로', async ({ page }) => {
-    const item = await createItem(page, MAT_ITEM)
+    const id = (await createItem(page, MAT_ITEM)).id
+    await dragItemTo(page, id, 0, 0)
+    const item = (await itemById(page, id))!
     const before = (await getDoc(page)).layout
     await page.getByRole('button', { name: '측정' }).click()
     await expect(page.getByTestId('measure-panel')).toBeVisible()

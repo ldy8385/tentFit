@@ -42,12 +42,12 @@ describe('LibrarySheet', () => {
     expect(screen.getByRole('button', { name: '롤 테이블 추가' }).textContent).toContain('90×60')
   })
 
-  it('카드를 누르면 화면 가운데에 놓고 선택하고, 이 시트를 닫고 선택 시트를 연다', () => {
+  it('카드를 누르면 텐트 아래쪽에 놓고 선택하고, 이 시트를 닫고 선택 시트를 연다', () => {
     renderSheet()
     fireEvent.click(screen.getByRole('button', { name: '롤 테이블 추가' }))
     const items = stores.doc.getState().layout.items
     expect(items).toHaveLength(1)
-    expect(items[0]).toMatchObject({ name: '롤 테이블', x: 0, y: 0 })
+    expect(items[0]).toMatchObject({ name: '롤 테이블' })
     expect(stores.ui.getState().selection).toEqual([items[0]?.id])
     expect(stores.ui.getState().mobileSheet).toBe('selection')
   })

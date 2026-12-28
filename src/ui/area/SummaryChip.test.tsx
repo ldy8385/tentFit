@@ -35,6 +35,12 @@ describe('SummaryChip', () => {
     expect(stores.ui.getState().mobileSheet).toBe('warnings')
   })
 
+  it('텐트에 넣지 않은 물건은 「텐트 밖 N개」로 센다(소유자 요청 2026-12-28)', () => {
+    renderChip(tunnelLayout([rectItem('a', '매트', 0, 400), rectItem('b', '의자', 300, 400)]))
+    expect(screen.queryByRole('button', { name: /경고/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /텐트 밖 2개/ }).textContent).toBe('이너 0%·전실 0%·텐트 밖 2개')
+  })
+
   it('경고가 없으면 ⚠ 부분이 없고, 이너 없는 텐트는 이너 —·바닥으로 쓴다', () => {
     renderChip(tipiLayout())
     expect(screen.queryByRole('button', { name: /경고/ })).toBeNull()

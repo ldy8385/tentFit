@@ -24,40 +24,32 @@ import {
   setItemProps,
   type NewItemInput,
 } from '../core/ops/items'
-import { viewCenterWorld } from '../view/viewport'
-import { getZones } from './derived'
 import type { Stores } from './stores'
 
 /**
- * 새 물건을 놓을 자리(§4.7-3): 보이는 영역 가운데, 외곽 밖이면 외곽 polylabel, 겹치면 (+20,+20)씩.
- * 아래 시트는 빼지 않습니다. 추가하면 라이브러리 시트는 닫히고, 선택 시트 위로 보이게 하는 일은 셸이 맡습니다.
- */
-function placementPoint(stores: Stores): Pt {
-  const layout = stores.doc.getState().layout
-  const { view, size, insets } = stores.ui.getState()
-  return newItemPosition(layout, getZones(layout), viewCenterWorld(view, size, { top: insets.top, bottom: 0 }))
-}
-
-/**
+ * 새 물건은 텐트 아래쪽 바깥에 놓고(소유자 요청 2026-12-28), 화면 밖이면 셸이 다 보이게 맞춥니다(showItems).
  * addItem이 같은 이름이면 uniqueItemName으로 번호를 붙여 저장합니다(D28). 새 물건만 선택합니다(D35).
  * 시트 높이가 그대로여도(낮은 화면에서 라이브러리·선택 시트가 같은 높이로 잘림) 새 물건이 시트 위에 보이게 요청합니다.
  */
-function insertItem(stores: Stores, item: Item): string {
+function insertItem(stores: Stores, made: Item): string {
+  const [x, y] = newItemPosition(stores.doc.getState().layout, made)
+  const item = { ...made, x, y }
   stores.doc.getState().commit((d) => {
     addItem(d, item)
   })
   const ui = stores.ui.getState()
+  ui.patch({ showItems: [...ui.showItems, item.id] })
   ui.setSelection([item.id])
   ui.requestReveal()
   return item.id
 }
 
 export function addPresetItem(stores: Stores, preset: ItemPreset): string {
-  return insertItem(stores, itemFromPreset(preset, placementPoint(stores)))
+  return insertItem(stores, itemFromPreset(preset, [0, 0]))
 }
 
 export function addCustomItem(stores: Stores, input: NewItemInput): string {
-  return insertItem(stores, makeItem(input, placementPoint(stores)))
+  return insertItem(stores, makeItem(input, [0, 0]))
 }
 
 /** 도형을 로컬 원점이 bbox 가운데가 되게(다각형만 옮김, 반지름 유지). offset = 원래 원점 기준 새 원점 자리 */

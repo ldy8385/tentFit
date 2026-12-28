@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { outerRing, pointInRing } from '../core/geom'
+import tentsJson from '../../presets/tents.json'
+import { outerRing, ringBBox, worldRing } from '../core/geom'
 import { createLayout, type ItemPreset, type Layout } from '../core/model'
+import { parseTentPresetFile } from '../core/presets'
 import {
   addCustomItem,
   addDrawnItem,
@@ -48,52 +50,52 @@ const layout = () => stores.doc.getState().layout
 const selection = () => stores.ui.getState().selection
 
 describe('addPresetItem', () => {
-  it('화면 가운데에 놓고 새 물건만 선택하고 id를 돌려준다', () => {
+  it('텐트 아래쪽 바깥에 놓고 새 물건만 선택하고 id를 돌려준다(소유자 요청 2026-12-28)', () => {
+    // 외곽 620×320: 왼쪽 끝 −310, 아래 끝 160 → 매트 왼쪽 위 (−310, 180)
     const id = addPresetItem(stores, MAT)
     expect(layout().items).toHaveLength(1)
     const item = layout().items[0]
-    expect(item).toMatchObject({ id, name: '캠핑 매트 1인', x: 0, y: 0, rotation: 0, presetId: MAT.id, countsArea: true })
+    expect(item).toMatchObject({ id, name: '캠핑 매트 1인', x: -210, y: 210, rotation: 0, presetId: MAT.id, countsArea: true })
     expect(item?.shape).toEqual({ kind: 'rect', w: 200, h: 60 })
     expect(selection()).toEqual([id])
   })
 
-  it('같은 프리셋을 두 번 놓으면 이름에 번호가 붙고 (+20,+20) 비켜 놓는다', () => {
+  it('같은 프리셋을 두 번 놓으면 이름에 번호가 붙고 옆에 나란히 놓는다', () => {
     addPresetItem(stores, MAT)
     const id2 = addPresetItem(stores, MAT)
     expect(layout().items.map((it) => it.name)).toEqual(['캠핑 매트 1인', '캠핑 매트 1인 2'])
-    expect(layout().items[1]).toMatchObject({ id: id2, x: 20, y: 20 })
+    expect(layout().items[1]).toMatchObject({ id: id2, x: 0, y: 210 })
     expect(selection()).toEqual([id2])
   })
 
-  it('리뷰 회귀: 라이브러리 시트(insets.bottom 684)가 열려 있어도 시트를 빼지 않은 화면 가운데에 놓는다', () => {
-    // 휴대폰 캔버스 390×730, 4배 확대. 시트를 빼면 위 46px 띠의 가운데(월드 y −85.5)에 놓이던 문제
-    const ui = stores.ui.getState()
-    ui.setSize({ width: 390, height: 730 })
-    ui.setInsets({ top: 0, bottom: 684 })
-    ui.setView({ zoom: 4, panX: 195, panY: 365 })
+  it('화면을 옮기거나 확대해 두어도 놓는 자리는 같다', () => {
+    stores.ui.getState().setView({ zoom: 4, panX: -5000, panY: -5000 })
     addPresetItem(stores, MAT)
-    expect(layout().items[0]).toMatchObject({ x: 0, y: 0 })
+    expect(layout().items[0]).toMatchObject({ x: -210, y: 210 })
   })
 
-  it('위 배너(insets.top)는 빼고 가운데를 잡는다', () => {
-    const ui = stores.ui.getState()
-    ui.setInsets({ top: 40, bottom: 300 })
-    addPresetItem(stores, MAT)
-    expect(layout().items[0]).toMatchObject({ x: 0, y: 20 })
+  it('실제 텐트 프리셋 모두에서: 텐트 아래에 놓이고 서로 겹치지 않는다', () => {
+    const { presets } = parseTentPresetFile(tentsJson, { file: 'tents.json', requireBrand: true })
+    for (const { id, tent } of presets) {
+      const s = createStores(createLayout(tent, { name: '배치' }))
+      for (const [w, h] of [[64, 183], [64, 183], [55, 55], [90, 60], [52, 50]] as const) {
+        addCustomItem(s, { name: '짐', shape: { kind: 'rect', w, h }, color: 'green', category: 'ETC', countsArea: true })
+      }
+      const boxes = s.doc.getState().layout.items.map((it) => ringBBox(worldRing(it)))
+      const bottom = ringBBox(outerRing(tent)).maxY
+      boxes.forEach((b, i) => {
+        expect(b.minY, id).toBeGreaterThan(bottom + 19)
+        for (const o of boxes.slice(i + 1)) expect(b.maxX < o.minX || o.maxX < b.minX || b.maxY < o.minY || o.maxY < b.minY, id).toBe(true)
+      })
+    }
   })
 
-  it('재검증 회귀: 추가하면 새 물건을 보이게 해 달라고 요청한다(revealRequest)', () => {
+  it('추가하면 새 물건을 화면에 보이게 해 달라고 요청한다(revealRequest·showItems)', () => {
     const before = stores.ui.getState().revealRequest
-    addPresetItem(stores, MAT)
+    const a = addPresetItem(stores, MAT)
     expect(stores.ui.getState().revealRequest).toBe(before + 1)
-  })
-
-  it('화면 가운데가 외곽 밖이면 외곽 안에 놓는다', () => {
-    stores.ui.getState().setView({ zoom: 1, panX: -5000, panY: -5000 })
-    addPresetItem(stores, MAT)
-    const it0 = layout().items[0]
-    if (!it0) throw new Error('물건이 없음')
-    expect(pointInRing([it0.x, it0.y], outerRing(layout().tent))).toBe(true)
+    const b = addPresetItem(stores, MAT)
+    expect(stores.ui.getState().showItems).toEqual([a, b])
   })
 
   it('실행 취소 1번이면 물건이 사라지고 선택에서도 빠진다', () => {
@@ -120,7 +122,7 @@ describe('addCustomItem', () => {
       category: 'RUG',
       countsArea: false,
     })
-    expect(layout().items[0]).toMatchObject({ id, name: '새 도형', color: 'pink', category: 'RUG', countsArea: false, x: 0, y: 0 })
+    expect(layout().items[0]).toMatchObject({ id, name: '새 도형', color: 'pink', category: 'RUG', countsArea: false, x: -260, y: 205 })
     expect(layout().items[0]?.shape).toEqual({ kind: 'rect', w: 100, h: 50 })
     expect(layout().items[0]?.presetId).toBeUndefined()
     expect(selection()).toEqual([id])
@@ -155,7 +157,7 @@ describe('duplicateSelected', () => {
     expect(created).toHaveLength(1)
     expect(created[0]).not.toBe(a)
     expect(layout().items.map((it) => it.name)).toEqual(['캠핑 매트 1인', '캠핑 매트 1인 2'])
-    expect(layout().items[1]).toMatchObject({ id: created[0], x: 20, y: 20 })
+    expect(layout().items[1]).toMatchObject({ id: created[0], x: -190, y: 230 })
     expect(selection()).toEqual(created)
   })
 
@@ -182,7 +184,7 @@ describe('rotateSelected90', () => {
   it('1개면 제자리에서 90° 돈다', () => {
     addPresetItem(stores, MAT)
     rotateSelected90(stores)
-    expect(layout().items[0]).toMatchObject({ x: 0, y: 0, rotation: 90 })
+    expect(layout().items[0]).toMatchObject({ x: -210, y: 210, rotation: 90 })
     rotateSelected90(stores)
     expect(layout().items[0]?.rotation).toBe(180)
   })
@@ -190,6 +192,7 @@ describe('rotateSelected90', () => {
   it('여러 개면 선택 전체 바운딩 박스 중심을 기준으로 돈다', () => {
     const a = addPresetItem(stores, MAT) // (0,0) 200×60
     const b = addPresetItem(stores, MAT) // (20,20)
+    stores.doc.getState().commit((d) => d.items.forEach((it, i) => Object.assign(it, { x: 20 * i, y: 20 * i })))
     stores.ui.getState().setSelection([a, b])
     rotateSelected90(stores)
     // 바운딩 박스 x −100~120, y −30~50 → 중심 (10, 10). (0,0) → (20,0), (20,20) → (0,20)
@@ -210,7 +213,7 @@ describe('패널 동작(commands.ts에서 옮겨 온 구현)', () => {
   it('rotateBy90은 넘긴 id를 돌리고, rotateSelected90과 같은 결과다(선택 1개)', () => {
     const a = addPresetItem(stores, MAT)
     rotateBy90(stores, [a])
-    expect(layout().items[0]).toMatchObject({ x: 0, y: 0, rotation: 90 })
+    expect(layout().items[0]).toMatchObject({ x: -210, y: 210, rotation: 90 })
     stores.ui.getState().setSelection([a])
     rotateSelected90(stores)
     expect(layout().items[0]?.rotation).toBe(180)

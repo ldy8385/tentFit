@@ -18,6 +18,7 @@ import { SideViewPanel } from '../sideView/SideView'
 import { TentEditor } from '../tent/TentEditor'
 import { CanvasOverlay } from './CanvasOverlay'
 import { TopBar } from './TopBar'
+import { useShowNewItems } from './useShowNewItems'
 import './shell.css'
 
 /**
@@ -67,6 +68,7 @@ function writeCollapsed(v: boolean): void {
 export function DesktopShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const guide = useGuideTarget()
+  useShowNewItems(false)
   const toggle = (v: boolean) => {
     setCollapsed(v)
     writeCollapsed(v)

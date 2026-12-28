@@ -218,6 +218,15 @@ describe('computeStats — 골든', () => {
     expect(s.warningCount).toBe(1)
   })
 
+  it('텐트에 전혀 닿지 않은 물건은 아직 안 넣은 짐이라 경고가 아니고 따로 센다(소유자 요청 2026-12-28)', () => {
+    // 외곽 x −300~300, y −150~150
+    const s = computeStats(layoutOf(baseTent(), [mat('below', -200, 200), mat('beside', 400, 0), mat('part', 250, 0), mat('in', -150, 0)]))
+    expect(s.away).toEqual(['below', 'beside']) // beside: x 300~500, 벽에 맞닿기만 함
+    expect(Object.keys(s.warnings)).toEqual(['part'])
+    expect(s.warningCount).toBe(1)
+    near(s.totalTent.occupied, 9000 + 12000)
+  })
+
   it('G8: 이너 이탈은 경고 수에 더해지고, 나감·걸침이 동시에 뜬 물건은 1개로 센다', () => {
     // 이너 구역은 x 50~300. m1 @(0,0): x −100~100 → 이너에 50×60 = 3,000, 벽 x=50에 걸침
     // m2 = 세운 매트 @(60,150): x 30~90, y 50~250 → 아래 벽 밖으로 나가고, 이너에 40×100 = 4,000 걸침

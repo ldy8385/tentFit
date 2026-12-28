@@ -213,6 +213,12 @@ describe('buildScene — 물건', () => {
     expect(ok!.outParts).toEqual([])
   })
 
+  it('텐트에 닿지 않은 물건은 빗금도 경고도 없다(소유자 요청 2026-12-28)', () => {
+    const l = layoutWith(goldenTent(), [item('away', { kind: 'rect', w: 200, h: 60 }, -200, 200)])
+    const [away] = buildScene(input(l)).items
+    expect(away).toMatchObject({ warn: 'none', outParts: [], dimmed: false })
+  })
+
   it('나간 부분: 폴대 텐트에서 그 자리 텐트가 물건보다 낮은 바닥 부분(벽을 뚫음)', () => {
     // 200×200 피라미드(가운데 꽂는 폴대 100cm): 높이 = 100 × (1 − max(|x|,|y|)/100), 30cm 이상 = max(|x|,|y|) ≤ 70
     const tent: Tent = { name: '피라미드', outer: { kind: 'rect', w: 200, h: 200 }, inners: [], poles: [{ id: 'p', kind: 'post', at: [0, 0], h: 100 }] }

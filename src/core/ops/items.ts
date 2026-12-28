@@ -18,17 +18,19 @@ import {
   type Shape,
 } from '../model'
 import { personHeight, personShape } from '../person'
-import { labelPoint, outerRing, pointInRing, ringBBox, worldRing } from '../geom'
+import { outerRing, ringBBox, worldRing } from '../geom'
 import { withRadii } from '../radii'
 import { shapesEqual } from '../templates'
 import { ringIssue } from '../validate'
-import type { Zones } from '../zones'
 import { groupBlocks, normalizeGroups } from './groups'
 import { clampCoord, clampLen, itemList, normalizeShape, rotateAround, setItemOrder } from './util'
 
-/** 복제와 연속 추가 때 비켜 놓는 거리(cm). §4.7-3·4 */
+/** 복제할 때 비켜 놓는 거리(cm). §4.7-4 */
 export const STEP_OFFSET = 20
-/** 이 거리(cm) 안이면 "같은 자리"로 봅니다. 저장값이 0.1cm 단위라 그 절반입니다. */
+/** 새 물건: 텐트 아래 끝에서 띄우는 거리와 물건끼리 띄우는 거리(cm) */
+const BELOW_TENT = 20
+const NEW_ITEM_GAP = 10
+/** 저장값이 0.1cm 단위라 생기는 오차(cm) */
 const SAME_SPOT = 0.05
 
 export type NewItemInput = {
@@ -115,21 +117,28 @@ export function uniqueItemName(layout: Layout, name: string, excludeId?: string)
 }
 
 /**
- * 새 물건을 놓을 위치(§4.7-3).
- * 화면 가운데가 외곽 안이면 그 점, 밖이면 외곽의 polylabel. 그 자리에 이미 물건 원점이 있으면 (+20,+20)씩 비켜 놓습니다.
+ * 새 물건을 놓을 위치(소유자 요청 2026-12-28): 텐트를 감싼 상자의 아래쪽 바깥, 왼쪽 끝부터 한 줄로.
+ * 텐트 폭을 넘으면 아랫줄로 넘기고, 물건을 텐트 안으로 옮겨 빈 자리가 있으면 거기부터 채웁니다.
  */
-export function newItemPosition(layout: Layout, zones: Zones, viewCenter: Pt): Pt {
-  const inside = pointInRing(viewCenter, outerRing(layout.tent))
-  const base = inside ? viewCenter : labelPoint(zones.outer)
-  let p: Pt = [clampCoord(base[0]), clampCoord(base[1])]
-  // 물건 수 + 1번 비키면 반드시 빈자리가 나옵니다(자리 하나에 물건 하나 이상이 필요하므로).
-  for (let i = 0; i <= layout.items.length; i++) {
-    const q = p
-    const taken = layout.items.some((it) => Math.abs(it.x - q[0]) < SAME_SPOT && Math.abs(it.y - q[1]) < SAME_SPOT)
-    if (!taken) break
-    p = [clampCoord(q[0] + STEP_OFFSET), clampCoord(q[1] + STEP_OFFSET)]
+export function newItemPosition(layout: Layout, item: Pick<Item, 'shape' | 'rotation'>): Pt {
+  const tent = ringBBox([outerRing(layout.tent), ...layout.tent.inners.map(worldRing)].flat())
+  const own = ringBBox(worldRing({ ...item, x: 0, y: 0 }))
+  const w = own.maxX - own.minX
+  const h = own.maxY - own.minY
+  const placed = itemList(layout).map((it) => ringBBox(worldRing(it)))
+  const gap = NEW_ITEM_GAP - 2 * SAME_SPOT // 좌표를 0.1cm로 반올림해 저장하므로 그만큼 너그럽게
+  let x = tent.minX
+  let y = tent.maxY + BELOW_TENT
+  for (;;) {
+    const row = placed.filter((b) => b.minY < y + h + gap && b.maxY > y - gap && b.minX < tent.maxX && b.maxX > tent.minX - gap)
+    const hit = placed.find((b) => b.minY < y + h + gap && b.maxY > y - gap && b.minX < x + w + gap && b.maxX > x - gap)
+    if (hit === undefined) return [clampCoord(x - own.minX), clampCoord(y - own.minY)]
+    x = hit.maxX + NEW_ITEM_GAP
+    if (x + w > tent.maxX) {
+      x = tent.minX
+      y = Math.max(...[hit, ...row].map((b) => b.maxY)) + NEW_ITEM_GAP
+    }
   }
-  return p
 }
 
 function findItem(d: Layout, id: string): Item | undefined {

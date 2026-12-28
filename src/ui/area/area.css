@@ -128,6 +128,11 @@
 .tf-area__warn-go {
   font-size: 13px;
 }
+.tf-area__away {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
 .tf-area__ok {
   margin: 0;
   font-size: 13px;

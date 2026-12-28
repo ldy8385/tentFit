@@ -368,6 +368,20 @@ export const MAT_ITEM: NewItemSpec = { name: '캠핑 매트 1인', shape: { kind
 export const BOX_ITEM: NewItemSpec = { name: '수납 박스', shape: { kind: 'rect', w: 50, h: 35 } }
 export const STOOL_ITEM: NewItemSpec = { name: '원형 스툴', shape: { kind: 'circle', d: 35 } }
 
+/** 새 물건은 텐트 아래쪽 바깥에 놓이므로(2026-12-28), 텐트 안에서 볼 것이 있으면 끌어 옮깁니다. 자석 맞춤은 잠깐 끕니다(PC). */
+export async function dragItemTo(page: Page, id: string, x: number, y: number): Promise<void> {
+  const item = (await getDoc(page)).layout.items.find((it) => it.id === id)
+  if (item === undefined) throw new Error('옮길 물건이 없습니다')
+  const { snapEnabled } = await getUi(page)
+  await setSnap(page, false)
+  await dragBetween(page, await worldToClient(page, item.x, item.y), await worldToClient(page, x, y))
+  await setSnap(page, snapEnabled)
+  await expect.poll(async () => {
+    const it = (await getDoc(page)).layout.items.find((o) => o.id === id)
+    return Math.hypot((it?.x ?? Infinity) - x, (it?.y ?? Infinity) - y)
+  }).toBeLessThan(3)
+}
+
 /**
  * 「새 도형 만들기」로 물건을 만들어 놓고(새 물건은 선택됨), 추가된 물건을 돌려줍니다.
  * PC는 왼쪽 라이브러리 [+ 새 도형], 휴대폰은 툴바 [+물건] → [+ 새 도형 만들기](끝나면 선택 시트).

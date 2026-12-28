@@ -88,7 +88,8 @@ export type DimSeg = { id: string; key: DimKey; name: string; text: string; valu
 
 export type DimModel = { labels: DimLabel[]; lines: DimLine[]; segments: DimSeg[] }
 
-export type DimOptions = { segments?: boolean }
+/** belowBusy = 아래쪽 바깥에 물건이 놓여 있음(가로 치수선은 기본 자리를 마지막에 씀, 2026-12-28) */
+export type DimOptions = { segments?: boolean; belowBusy?: boolean }
 
 const EMPTY: DimModel = { labels: [], lines: [], segments: [] }
 
@@ -191,6 +192,7 @@ export function dimModel(shape: Shape, place: DimPlacement, view: View, bounds?:
           ] as Array<[number, number]>)
         : []),
     ]
+    if (axis === 'w' && opts?.belowBusy === true) candidates.push(...candidates.splice(0, 1))
     const pt = (u: number, v: number): Pt => (axis === 'w' ? [u, v] : [v, u])
     const build = ([edge, pos]: [number, number]) => {
       const dir = pos >= edge ? 1 : -1

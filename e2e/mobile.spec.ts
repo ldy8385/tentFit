@@ -278,7 +278,7 @@ test('리뷰 Important: 선택 안 된 물건 위에서 핀치를 시작해도 �
   expect((await getDoc(page)).canUndo).toBe(true) // 매트 추가 1칸뿐(핀치는 기록 없음)
 })
 
-test('리뷰 Important: 확대한 상태에서 라이브러리로 추가하면 화면 가운데(시트를 빼지 않은)에 놓인다', async ({ page }) => {
+test('확대한 상태에서 추가해도 텐트 아래쪽에 놓이고, 텐트와 새 물건이 다 보이게 화면을 맞춘다(소유자 요청 2026-12-28)', async ({ page }) => {
   const box = (await page.locator('.konvajs-content').boundingBox())!
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
   const f = await Fingers.open(page)
@@ -291,16 +291,21 @@ test('리뷰 Important: 확대한 상태에서 라이브러리로 추가하면 �
   await f.up(1)
   await f.detach()
   await page.waitForTimeout(200)
-  const ui0 = await getUi(page)
-  const v = ui0.view
-  const cw = [(ui0.size.width / 2 - v.panX) / v.zoom, (ui0.size.height / 2 - v.panY) / v.zoom]
 
-  const item = await addMatFromSheet(page)
-  expect(Math.abs(item.x - cw[0]!)).toBeLessThan(1)
-  expect(Math.abs(item.y - cw[1]!)).toBeLessThan(1)
+  const item = await addMatFromSheet(page) // 텐트 620×320: 아래 끝 160 + 20
+  expect(item).toMatchObject({ x: -210, y: 210 })
+  await expect.poll(async () => (await getUi(page)).showItems).toEqual([])
+  const sheetTop = (await page.getByTestId('sheet-host').boundingBox())!.y
+  const topLeft = await worldToClient(page, -310, -160)
+  const bottom = await worldToClient(page, -110, 240)
+  expect(topLeft.x).toBeGreaterThan(box.x)
+  expect(topLeft.y).toBeGreaterThan(box.y)
+  expect(bottom.y).toBeLessThan(sheetTop)
+  await expect(page.getByRole('button', { name: /텐트 밖 1개/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /경고/ })).toHaveCount(0)
 })
 
-test('재검증 회귀: 펼친 라이브러리 시트에서 추가해도, 가운데에 잘 보이는 새 물건 때문에 화면이 튀지 않는다', async ({ page }) => {
+test('재검증 회귀: 펼친 라이브러리 시트에서 추가해도, 이미 잘 보이는 새 물건 때문에 화면이 튀지 않는다', async ({ page }) => {
   const before = (await getUi(page)).view
   const item = await addMatFromSheet(page)
   await expect.poll(async () => (await getUi(page)).insets.bottom).toBeGreaterThan(0)

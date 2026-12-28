@@ -12,7 +12,7 @@ import { applyDim, type DimSubject } from '../../app/dimActions'
 import { useDoc, useStores, useUi } from '../../app/stores'
 import type { EditResult } from '../../app/tentActions'
 import { outlineSize, type DimKey } from '../../core/dimEdit'
-import { outlineBBox, transformRing } from '../../core/geom'
+import { outerRing, outlineBBox, ringBBox, transformRing, worldRing } from '../../core/geom'
 import { LIMITS, type Item, type Layout, type Pt, type Shape } from '../../core/model'
 import { tentTargetBlocked, type UiState } from '../../store/ui'
 import { KeepRatioToggle } from '../../ui/common/KeepRatioToggle'
@@ -43,7 +43,8 @@ export function activeDimSubject(
   return { subject: { kind: 'tent', target }, shape: inner.shape, place: { x: inner.x, y: inner.y, rotation: inner.rotation } }
 }
 
-export type ReadonlyDim = { key: string; who: string; shape: Shape; place: DimPlacement }
+/** belowBusy = 텐트 아래로 나온 물건이 있음(새 물건은 거기 놓임, 2026-12-28) */
+export type ReadonlyDim = { key: string; who: string; shape: Shape; place: DimPlacement; belowBusy?: boolean }
 
 /**
  * 배치 모드의 읽기 전용 치수(소유자 요청 2026-10-15: "배치 모드에서도 텐트와 오브젝트 모두 가로세로 길이 정도는"):
@@ -51,7 +52,9 @@ export type ReadonlyDim = { key: string; who: string; shape: Shape; place: DimPl
  */
 export function placeDims(ui: Pick<UiState, 'mode' | 'measuring' | 'drawing' | 'selection'>, layout: Layout): ReadonlyDim[] {
   if (ui.mode !== 'place' || ui.measuring || ui.drawing !== null) return []
-  const out: ReadonlyDim[] = [{ key: 'tent', who: '텐트', shape: layout.tent.outer, place: { x: 0, y: 0, rotation: 0 } }]
+  const bottom = ringBBox(outerRing(layout.tent)).maxY
+  const belowBusy = layout.items.some((it) => ringBBox(worldRing(it)).maxY > bottom + 1)
+  const out: ReadonlyDim[] = [{ key: 'tent', who: '텐트', shape: layout.tent.outer, place: { x: 0, y: 0, rotation: 0 }, belowBusy }]
   const it = ui.selection.length === 1 ? layout.items.find((x) => x.id === ui.selection[0]) : undefined
   if (it !== undefined) out.push({ key: `item:${it.id}`, who: '물건', shape: it.person === undefined ? it.shape : { kind: 'rect', ...outlineSize(it.shape) }, place: placeOf(it) })
   return out
@@ -87,7 +90,7 @@ function SegLabels(p: { segs: DimSeg[]; keyOf: (s: DimSeg) => string; who?: stri
 /** 읽기 전용 치수 층: 가로·세로 치수선과 숫자(누름은 캔버스로 그대로). segments = 구간 치수를 켰는지 */
 function ReadonlyDims(p: { dims: ReadonlyDim[]; view: View; area: DimBounds; segments: boolean }): JSX.Element | null {
   const models = p.dims.map((d) => {
-    const m = dimModel(d.shape, d.place, p.view, p.area, { segments: p.segments })
+    const m = dimModel(d.shape, d.place, p.view, p.area, { segments: p.segments, belowBusy: d.belowBusy === true })
     return { d, lines: m.lines, labels: m.labels.filter((l) => l.id === 'w' || l.id === 'h'), segments: m.segments }
   })
   if (models.every((m) => m.labels.length === 0 && m.lines.length === 0)) return null

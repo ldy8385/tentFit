@@ -25,6 +25,7 @@ import { CanvasOverlay } from './CanvasOverlay'
 import { MobileTopBar } from './MobileTopBar'
 import { SUMMARY_CHIP_ZONE_PX, TentSheet, useRevealOnSheet, useSheetInsets, useTentSheet } from './sheetHooks'
 import { Toolbar } from './Toolbar'
+import { useShowNewItems } from './useShowNewItems'
 import './shell.css'
 
 export { SUMMARY_CHIP_ZONE_PX } from './sheetHooks'
@@ -98,6 +99,7 @@ export function MobileShell() {
   useSelectionSheet()
   useTentSheet()
   useSheetInsets(sheetHostRef, sheet)
+  useShowNewItems(true) // 시트 높이를 잰 뒤, 선택을 시트 위로 옮기기 전에
   useRevealOnSheet()
 
   return (

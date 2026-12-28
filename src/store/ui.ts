@@ -72,6 +72,8 @@ export type UiState = {
   pointer: PointerKind // 마지막 pointerdown의 pointerType
   canvasPressed: boolean // 캔버스를 누르고 있는 동안 true(이때는 시트를 따라 화면을 옮기지 않음)
   revealRequest: number // 새로 만든 물건을 보이게 해 달라는 요청 번호(셸이 바뀔 때마다 선택을 시트 위로 옮김)
+  /** 방금 놓은 물건 id. 시트가 자리를 잡으면 셸이 화면 안에 보이게 하고 비웁니다(2026-12-28) */
+  showItems: readonly string[]
   mobileSheet: MobileSheet
   desktopPanel: DesktopPanel
   areaExpanded: boolean
@@ -186,6 +188,7 @@ export type UiState = {
         | 'sideView'
         | 'symmetryAxis'
         | 'symmetryMode'
+        | 'showItems'
         | 'mobileSheet'
         | 'desktopPanel'
         | 'areaExpanded'
@@ -300,6 +303,7 @@ export function createUiStore(
       pointer: init?.pointer ?? 'mouse',
       canvasPressed: false,
       revealRequest: 0,
+      showItems: [],
       mobileSheet: 'none',
       desktopPanel: 'auto',
       areaExpanded: false,

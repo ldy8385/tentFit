@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { produce } from 'immer'
 import { CATEGORY_HEIGHTS, COLOR_KEYS, createLayout, itemHeight, type Item, type ItemPreset, type Layout, type Pt, type Tent } from '../model'
-import { outerRing, pointInRing, ringBBox, transformRing, worldRing } from '../geom'
-import { buildZones } from '../zones'
+import { ringBBox, transformRing, worldRing } from '../geom'
 import { personHeight, personShape, PERSON_PRESETS } from '../person'
 import {
   addItem,
@@ -158,71 +157,64 @@ describe('uniqueItemName (OD-10)', () => {
   })
 })
 
-describe('newItemPosition', () => {
-  it('화면 가운데가 외곽 안이면 그 점을 0.1cm로 반올림해 쓴다', () => {
+describe('newItemPosition: 새 물건은 텐트 아래쪽 바깥에(소유자 요청 2026-12-28)', () => {
+  const box = (it: Pick<Item, 'shape' | 'x' | 'y' | 'rotation'>) => ringBBox(worldRing(it))
+  /** 규칙대로 놓은 물건 */
+  const put = (l: Layout, w: number, h: number, id = 'n'): Item => {
+    const made: Item = { ...mat(id, 0, 0), shape: { kind: 'rect', w, h } }
+    const [x, y] = newItemPosition(l, made)
+    return { ...made, x, y }
+  }
+  const putAll = (l: Layout, sizes: Array<[number, number]>): Item[] =>
+    sizes.map(([w, h], i) => {
+      const it = put(l, w, h, `n${String(i)}`)
+      l.items = [...l.items, it]
+      return it
+    })
+
+  it('첫 물건은 텐트 왼쪽 끝에 맞춰 20cm 아래', () => {
+    // 외곽 600×300: x −300~300, y −150~150
+    expect(box(put(layoutOf([]), 200, 60))).toEqual({ minX: -300, maxX: -100, minY: 170, maxY: 230 })
+  })
+
+  it('다음 물건은 오른쪽으로 10cm 띄워 나란히, 텐트 폭을 넘으면 아랫줄 왼쪽부터', () => {
     const l = layoutOf([])
-    expect(newItemPosition(l, buildZones(l.tent), [12.34, -56.78])).toEqual([12.3, -56.8])
+    const [a, b, c] = putAll(l, [
+      [200, 60],
+      [200, 90],
+      [200, 60],
+    ])
+    expect(box(a!)).toMatchObject({ minX: -300, minY: 170 })
+    expect(box(b!)).toMatchObject({ minX: -90, minY: 170 })
+    // 셋째는 120~320이라 폭(300)을 넘음 → 윗줄에서 가장 아래(260) + 10
+    expect(box(c!)).toMatchObject({ minX: -300, minY: 270 })
   })
 
-  it('같은 자리에 물건이 있으면 (+20,+20)씩 비켜 놓는다', () => {
-    const l = layoutOf([mat('a', 0, 0), mat('b', 20, 20)])
-    expect(newItemPosition(l, buildZones(l.tent), [0, 0])).toEqual([40, 40])
+  it('안으로 옮겨 비워진 자리에 다시 놓는다', () => {
+    const l = layoutOf([])
+    putAll(l, [
+      [200, 60],
+      [200, 60],
+    ])
+    l.items = l.items.map((it) => (it.id === 'n0' ? { ...it, x: 0, y: 0 } : it))
+    expect(box(put(l, 200, 60))).toMatchObject({ minX: -300, minY: 170 })
   })
 
-  it('ㄷ자 외곽에서 화면 가운데가 홈(외곽 밖)이면 외곽 안쪽 깊은 곳에 놓는다 (Review Focus 2)', () => {
-    const uTent: Tent = {
-      name: 'ㄷ자',
-      outer: {
-        kind: 'polygon',
-        points: [
-          [-300, -150],
-          [300, -150],
-          [300, 150],
-          [100, 150],
-          [100, -50],
-          [-100, -50],
-          [-100, 150],
-          [-300, 150],
-        ],
-      },
-      inners: [],
-    }
-    const l = layoutOf([], [], uTent)
-    const ring = outerRing(l.tent)
-    expect(pointInRing([0, 0], ring)).toBe(false) // 바운딩 박스 중심은 홈 안(외곽 밖)
-    const p = newItemPosition(l, buildZones(l.tent), [0, 0])
-    expect(pointInRing(p, ring)).toBe(true)
-    // 외곽 안쪽으로 50cm 이상 들어가 있음(가장자리에 걸친 점이 아님)
-    const around: Pt[] = [
-      [p[0] - 50, p[1]],
-      [p[0] + 50, p[1]],
-      [p[0], p[1] - 50],
-      [p[0], p[1] + 50],
-    ]
-    for (const q of around) expect(pointInRing(q, ring)).toBe(true)
+  it('텐트보다 넓은 물건도 왼쪽 끝부터 놓는다(끝없이 아래로 밀리지 않음)', () => {
+    expect(box(put(layoutOf([]), 900, 60))).toMatchObject({ minX: -300, minY: 170 })
   })
 
-  it('폭 20cm의 가는 ㄱ자 띠 외곽에서도 외곽 안에 놓는다 (Review Focus 2)', () => {
-    const band: Tent = {
-      name: '가는 띠',
-      outer: {
-        kind: 'polygon',
-        points: [
-          [-300, -150],
-          [300, -150],
-          [300, -130],
-          [-280, -130],
-          [-280, 150],
-          [-300, 150],
-        ],
-      },
-      inners: [],
-    }
-    const l = layoutOf([], [], band)
-    const ring = outerRing(l.tent)
-    expect(pointInRing([0, 0], ring)).toBe(false)
-    const p = newItemPosition(l, buildZones(l.tent), [0, 0])
-    expect(pointInRing(p, ring)).toBe(true)
+  it('텐트 아래로 삐져나온 물건은 피한다', () => {
+    const l = layoutOf([{ ...mat('out', -250, 160), shape: { kind: 'rect', w: 100, h: 60 } }]) // x −300~−200, y 130~190
+    expect(box(put(l, 200, 60))).toMatchObject({ minX: -190, minY: 170 })
+  })
+
+  it('원점이 가운데가 아닌 모양(앉은 사람 등)도 보이는 상자를 기준으로 놓는다', () => {
+    const l = layoutOf([])
+    const shape: Item['shape'] = { kind: 'polygon', points: [[0, 0], [80, 0], [80, 40], [0, 40]] }
+    const made: Item = { ...mat('p', 0, 0), shape }
+    const [x, y] = newItemPosition(l, made)
+    expect(box({ ...made, x, y })).toMatchObject({ minX: -300, minY: 170 })
   })
 })
 

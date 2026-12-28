@@ -27,6 +27,14 @@ export function itemWarnings(ring: Pt[], checkWalls: boolean, zones: Zones): Ite
   return { outside, straddles }
 }
 
+/**
+ * 텐트에 전혀 닿지 않은 물건(소유자 승인 2026-12-28): 아직 안 넣은 짐이라 경고·빗금·옆면 그림에서 뺍니다.
+ * 새 물건이 텐트 아래쪽 바깥에 놓이기 때문입니다. 일부만 나간 물건은 그대로 경고입니다.
+ */
+export function outsideTent(ring: Pt[], outer: Region): boolean {
+  return !(area(intersect(region(ring), outer)) > EPS_AREA)
+}
+
 export type StatRow = { key: string; name: string; area: number; occupied: number; free: number; percent: number | null }
 
 export type Stats = {
@@ -38,6 +46,8 @@ export type Stats = {
   totalTent: StatRow
   /** 경고가 1개 이상인 물건만 */
   warnings: Record<string, ItemWarning>
+  /** 텐트에 전혀 닿지 않은 물건 id(아직 안 넣은 짐, 경고 아님) */
+  away: string[]
   innerEscapes: string[]
   /** 경고 물건 수 + 이탈 이너 수 */
   warningCount: number
@@ -80,9 +90,14 @@ function sum(values: number[]): number {
  */
 export function computeStats(layout: Layout, zones: Zones = buildZones(layout.tent)): Stats {
   const warnings: Record<string, ItemWarning> = {}
+  const away: string[] = []
   const occupiedRegions: Region[] = []
   for (const item of layout.items) {
     const ring = worldRing(item)
+    if (outsideTent(ring, zones.outer)) {
+      away.push(item.id)
+      continue
+    }
     if (item.countsArea) occupiedRegions.push(region(ring))
     // 사람은 면적에서 빠져 있어도 벽을 지나 눕거나 앉을 수 없으므로 봅니다(2026-12-22)
     const w = itemWarnings(ring, item.countsArea || item.person !== undefined, zones)
@@ -114,6 +129,7 @@ export function computeStats(layout: Layout, zones: Zones = buildZones(layout.te
     totalFloor,
     totalTent,
     warnings,
+    away,
     innerEscapes,
     warningCount: Object.keys(warnings).length + innerEscapes.length,
   }

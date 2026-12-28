@@ -7,6 +7,7 @@ import { previewVertexDrag } from '../src/view/tentEdit'
 import {
   createItem,
   dragBetween,
+  dragItemTo,
   getAppLayouts,
   getDoc,
   getUi,
@@ -880,6 +881,7 @@ test('이너 0개 텐트(티피): 면적 현황은 「이너 전체 —」·「�
   await expect(areaSummary(page)).toHaveText(statRowPattern(stats.totalFloor))
 
   await addMat(page)
+  await dragItemTo(page, (await getDoc(page)).layout.items[0]!.id, 0, 0)
   const added = computeStats((await getDoc(page)).layout)
   expect(added.totalFloor.percent).toBeGreaterThan(0)
   await expect(areaSummary(page)).toHaveText(statRowPattern(added.totalFloor))
@@ -1098,6 +1100,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     const [mark] = await posts()
     expect(mark!.at).toEqual([0, 0])
     const item = await createItem(page)
+    await dragItemTo(page, item.id, 0, 0)
     expect(mark!.layer).toBeGreaterThan(await page.evaluate((id) => (window as unknown as { Konva: { stages: { findOne(s: string): { getLayer(): { index: number } } }[] } }).Konva.stages[0]!.findOne(`#${id}`).getLayer().index, item.id))
     await page.keyboard.press('Escape')
     await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
@@ -1164,6 +1167,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await maker.getByRole('button', { name: '이 모양으로 적용' }).click()
     await expect(maker).toHaveCount(0)
     await expect.poll(async () => (await getDoc(page)).layout.items.find((it) => it.id === tall.id)?.height).toBe(200)
+    await dragItemTo(page, tall.id, 0, 0)
 
     const chip = page.getByRole('button', { name: '옆면 보기', exact: true })
     await chip.click()
