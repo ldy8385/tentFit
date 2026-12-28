@@ -128,13 +128,15 @@ export function CanvasOverlay(p: { variant: Variant }) {
   const insetTop = useUi((s) => s.insets.top)
   const insetBottom = useUi((s) => s.insets.bottom)
   const drawing = useUi((s) => s.drawing !== null)
+  // 좁은 PC 창: 왼쪽 위 모드 표시가 오른쪽 위 칩(약 390px)에 가리면 그 아랫줄로(2026-12-28)
+  const narrow = useUi((s) => s.size.width < (s.measuring ? 800 : 620)) && p.variant === 'desktop'
   // 휴대폰은 따라 하기 안내 줄이 있는 동안 모드 표시를 빼 자리를 비웁니다(시트가 열리면 축척 막대와 겹침).
   const guided = useGuideStep() !== null && p.variant === 'mobile'
 
   const style = { '--overlay-top': `${insetTop}px`, '--overlay-bottom': `${insetBottom}px` } as CSSProperties
 
   return (
-    <div className="shell-overlay" style={style} data-testid="canvas-overlay">
+    <div className="shell-overlay" data-narrow={narrow} style={style} data-testid="canvas-overlay">
       {/* PC 그리는 중에는 그리기 막대가 모드 안내를 대신합니다(좁은 캔버스에서 겹치지 않게, 최종 리뷰). */}
       {!guided && !(p.variant === 'desktop' && drawing) && (
         <ModeChip
@@ -146,8 +148,7 @@ export function CanvasOverlay(p: { variant: Variant }) {
       <ScaleBarView zoom={zoom} />
       {/* 옆면 보기 화살표(2026-12-21): 텐트 둘레 네 면 */}
       <SideArrows variant={p.variant} />
-      {/* 휴대폰은 위쪽 가운데 요약 칩과 겹쳐 격자 칩 대신 ☰ 메뉴「격자 간격」 */}
-      <CornerControls gridChip={p.variant === 'desktop'} />
+      <CornerControls variant={p.variant} />
       {p.variant === 'desktop' && <ZoomControls zoom={zoom} />}
       {/* 그리는 중 PC 그리기 막대(휴대폰은 툴바가 같은 버튼, Plan 4.1) */}
       {p.variant === 'desktop' && drawing && <DrawTools variant="bar" />}

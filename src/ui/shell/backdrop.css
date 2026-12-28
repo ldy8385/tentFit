@@ -1,4 +1,4 @@
-/* 캔버스 오른쪽 위 묶음: [격자 ○cm] [배경 이미지](소유자 요청 2026-10-14·10-15) */
+/* 캔버스 오른쪽 위 묶음: [위에서│옆에서│높이] [격자 ○cm] [배경 이미지](소유자 요청 2026-10-14·10-15·12-28) */
 .tf-corner {
   position: absolute;
   top: calc(var(--overlay-top, 0px) + 16px);
@@ -136,7 +136,7 @@
   white-space: nowrap;
 }
 
-/* 높이 칩·창(소유자 요청 2026-12-21): 띠·실시간 높이 중 하나라도 켜져 있으면 칩을 켜진 색으로 */
+/* 높이 칩·창(소유자 요청 2026-12-21, 칩은 만들기 화면): 띠·실시간 높이 중 하나라도 켜져 있으면 칩을 켜진 색으로 */
 .tf-backdrop__toggle[data-active='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
@@ -154,4 +154,62 @@
 .tf-height__band[aria-pressed='true'] {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* 휴대폰 편집 화면: 칩은 없지만 창이 왼쪽 요약 칩 아래에서 열리게 칩 한 줄만큼 비움 */
+.tf-corner[data-variant='mobile'] {
+  min-height: 36px;
+}
+
+.tf-backdrop--nochip {
+  position: static;
+}
+
+.tf-backdrop--nochip .tf-backdrop__panel {
+  position: absolute;
+  top: calc(100% + var(--sp-2));
+  right: 0;
+}
+
+/* 맞추기 띠는 상단 바([위에서][옆에서][높이] 줄까지) 아래로 */
+.tf-backdrop--nochip .tf-backdrop__banner {
+  top: 130px;
+}
+
+/* 가로로 돌린 휴대폰은 높이가 모자라 창을 위로 붙임(요약 칩은 왼쪽 끝이라 안 겹침) */
+@media (max-height: 500px) {
+  .tf-backdrop--nochip .tf-backdrop__banner {
+    top: 72px;
+  }
+
+  .tf-corner[data-variant='mobile'] {
+    min-height: 0;
+  }
+}
+
+/* [위에서][옆에서][높이](소유자 요청 2026-12-28). PC는 옆 칩과 같은 높이로, 창은 묶음 왼쪽에 맞춰(좁은 창에서 잘리지 않게) */
+.tf-corner[data-variant='desktop'] .tf-height__panel {
+  right: auto;
+  left: 0;
+}
+
+.tf-corner .tf-viewseg {
+  height: 36px;
+  box-sizing: border-box;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-full);
+  background: var(--bg-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.tf-corner .tf-viewseg .tf-seg__item {
+  min-height: 0;
+  border-radius: var(--r-full);
+  font-size: 13px;
+}
+
+.tf-corner .tf-viewseg .tf-seg__item[aria-pressed='true'] {
+  background: var(--accent-soft);
+  box-shadow: none;
 }

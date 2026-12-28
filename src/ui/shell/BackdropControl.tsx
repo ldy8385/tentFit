@@ -1,6 +1,6 @@
 // 배경 이미지 컨트롤(소유자 요청 2026-10-14): 캔버스 오른쪽 위 [배경 이미지]. 없으면 파일 고르기, 있으면 투명도·크기·맞추기·바꾸기·빼기.
 // 맞추기 중에는 위쪽 띠에 안내와 [완료]. 문서 동작이 아니라 화면 상태만 바꿉니다(app/backdropActions).
-import { useRef, useState, type JSX } from 'react'
+import { useRef, type JSX } from 'react'
 import {
   placeBackdropFile,
   removeBackdrop,
@@ -9,26 +9,37 @@ import {
   setBackdropRotation,
   setBackdropWidth,
 } from '../../app/backdropActions'
-import { useStores, useUi } from '../../app/stores'
+import { openCornerPanel } from '../../app/gridActions'
+import { useStores, useUi, type Stores } from '../../app/stores'
 import { LIMITS, round1 } from '../../core/model'
 import { NumberField } from '../fields/NumberField'
 import '../panels/panels.css'
 import './backdrop.css'
 
 export const BACKDROP_LABEL = '배경 이미지'
+const FILE_INPUT_ID = 'tf-backdrop-file'
 export const ADJUST_HINT = '끌어서 옮기고, 휠·두 손가락으로 크기를 맞추세요'
 
-export function BackdropControl(): JSX.Element {
+/** 휴대폰 ☰ 「배경 이미지」: 깔아 둔 이미지가 있으면 설정 창, 없으면 바로 파일 고르기 */
+export function openBackdropPanel(stores: Stores): void {
+  if (stores.ui.getState().backdrop === null) document.getElementById(FILE_INPUT_ID)?.click()
+  else openCornerPanel(stores, 'backdrop')
+}
+
+/** chip=false(휴대폰 편집 화면)는 칩 없이 파일 칸·설정 창·맞추기 띠만 */
+export function BackdropControl(p: { chip: boolean }): JSX.Element {
   const stores = useStores()
   const bd = useUi((s) => s.backdrop)
-  const [open, setOpen] = useState(false)
+  const open = useUi((s) => s.backdropPanelOpen)
+  const setOpen = (v: boolean) => openCornerPanel(stores, v ? 'backdrop' : null)
   const fileRef = useRef<HTMLInputElement>(null)
   const pick = () => fileRef.current?.click()
 
   return (
-    <div className="tf-backdrop" data-canvas-ui="">
+    <div className={p.chip ? 'tf-backdrop' : 'tf-backdrop tf-backdrop--nochip'} data-canvas-ui="">
       <input
         ref={fileRef}
+        id={FILE_INPUT_ID}
         type="file"
         accept="image/*"
         hidden
@@ -42,14 +53,16 @@ export function BackdropControl(): JSX.Element {
           e.target.value = ''
         }}
       />
-      <button
-        type="button"
-        className="tf-backdrop__toggle"
-        aria-expanded={bd === null ? undefined : open}
-        onClick={() => (bd === null ? pick() : setOpen((o) => !o))}
-      >
-        {BACKDROP_LABEL}
-      </button>
+      {p.chip && (
+        <button
+          type="button"
+          className="tf-backdrop__toggle"
+          aria-expanded={bd === null ? undefined : open}
+          onClick={() => (bd === null ? pick() : setOpen(!open))}
+        >
+          {BACKDROP_LABEL}
+        </button>
+      )}
       {bd !== null && open && (
         <div className="tf-backdrop__panel" role="group" aria-label={`${BACKDROP_LABEL} 설정`}>
           <label className="tf-backdrop__row">
@@ -99,6 +112,11 @@ export function BackdropControl(): JSX.Element {
               빼기
             </button>
           </div>
+          {!p.chip && (
+            <button type="button" className="tf-btn" onClick={() => setOpen(false)}>
+              닫기
+            </button>
+          )}
         </div>
       )}
       {bd?.adjusting === true && (

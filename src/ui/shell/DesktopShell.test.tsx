@@ -99,7 +99,6 @@ describe('DesktopShell', () => {
 
   it('옆면 보기에서 면을 고르면 오른쪽 위 자리 맨 위에 옆면 보기, 속성 패널은 그 아래(2026-12-21)', () => {
     const { stores } = renderShell()
-    act(() => stores.ui.getState().patch({ sideView: { face: null } }))
     expect(screen.queryByTestId('side-view-panel')).toBeNull()
     act(() => stores.ui.getState().patch({ sideView: { face: 'back' } }))
     const panel = screen.getByTestId('right-panel')

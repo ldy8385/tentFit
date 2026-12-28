@@ -260,30 +260,17 @@ describe('TopBar — 모드 토글(스펙 §4.1·§4.3)', () => {
 })
 
 describe('MobileTopBar', () => {
-  it('폴대가 있으면 ☰ 메뉴에 「높이 보기」: 높이 창을 엶(소유자 요청 2026-12-21, 휴대폰은 캔버스 칩 대신)', () => {
+  it('이름 아래에 [위에서][옆에서][높이](소유자 요청 2026-12-28): 옆에서는 앞면 시트, 높이는 높이 창, ☰ 메뉴에는 없음', () => {
     const stores = renderBar('mobile')
     const bar = screen.getByTestId('mobile-top-bar')
+    act(() => stores.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
+    const seg = within(bar).getByRole('group', { name: '보는 방식' })
+    fireEvent.click(within(seg).getByRole('button', { name: '옆에서' }))
+    expect(stores.ui.getState()).toMatchObject({ sideView: { face: 'front' }, mobileSheet: 'side' })
+    fireEvent.click(within(seg).getByRole('button', { name: '높이' }))
+    expect(stores.ui.getState()).toMatchObject({ sideView: null, mobileSheet: 'none', heightPanelOpen: true })
     fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
     expect(screen.queryByRole('menuitem', { name: '높이 보기' })).toBeNull()
-    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
-    act(() => stores.doc.getState().commit((d) => void (d.tent.poles = [{ id: 'q', kind: 'post', at: [0, 0], h: 120 }])))
-    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: '높이 보기' }))
-    expect(stores.ui.getState().heightPanelOpen).toBe(true)
-  })
-
-  it('배치 모드 ☰ 메뉴 「옆면 보기」: 켜고 끔(2026-12-21), 텐트 모드에는 없음', () => {
-    const stores = renderBar('mobile')
-    const bar = screen.getByTestId('mobile-top-bar')
-    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }))
-    expect(stores.ui.getState().sideView).toEqual({ face: null })
-    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
-    expect(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '옆면 보기' }))
-    expect(stores.ui.getState().sideView).toBeNull()
-    act(() => stores.ui.getState().setMode('tent'))
-    fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
     expect(screen.queryByRole('menuitemcheckbox', { name: '옆면 보기' })).toBeNull()
   })
 
@@ -312,7 +299,7 @@ describe('MobileTopBar', () => {
 
     fireEvent.click(within(bar).getByRole('button', { name: '메뉴' }))
     const items = Array.from(screen.getByRole('menu').querySelectorAll('button'), (el) => el.textContent)
-    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '옆면 보기', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장', '사용법', '개발자에게 문의하기'])
+    expect(items).toEqual(['처음 화면', '다시 실행', '격자 보이기', '격자 간격 (10cm)', '자석 맞춤', '정렬 안내선', '구간 치수', '배경 이미지', '맞춤 보기', '거리 재기', '전체 백업(파일로 내려받기)', '파일 불러오기', 'PNG로 저장', '사용법', '개발자에게 문의하기'])
     expect((screen.getByRole('menuitem', { name: '다시 실행' }) as HTMLButtonElement).disabled).toBe(true)
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: '격자 보이기' }))
     expect(stores.ui.getState().gridVisible).toBe(false)

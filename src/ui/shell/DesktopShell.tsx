@@ -30,7 +30,7 @@ function RightTopPanel() {
   const panel = useUi((s) => s.desktopPanel)
   const mode = useUi((s) => s.mode)
   const measuring = useUi((s) => s.measuring)
-  const side = useUi((s) => s.sideView !== null && s.sideView.face !== null)
+  const side = useUi((s) => s.sideView !== null)
   const back = () => stores.ui.getState().patch({ desktopPanel: 'auto' })
 
   if (measuring) return <MeasurePanel variant="panel" />

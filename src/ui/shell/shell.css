@@ -179,14 +179,44 @@
 .shell-mtopbar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-rows: 56px;
   align-items: center;
-  gap: var(--sp-2);
-  height: 56px;
+  column-gap: var(--sp-2);
   padding: env(safe-area-inset-top) var(--sp-2) 0;
   box-sizing: content-box;
   background: var(--bg-app);
   border-bottom: 1px solid var(--border);
   z-index: 10;
+}
+
+/* [위에서][옆에서][높이](2026-12-28): 이름 아래 한 줄. 펼친 시트는 이 줄만큼 낮아집니다(sheets.css) */
+.shell-mobile:has(.tf-viewseg) {
+  --view-row: 58px;
+}
+
+.shell-mtopbar .tf-viewseg {
+  grid-column: 1 / -1;
+  margin: 0 var(--sp-1) var(--sp-2);
+}
+
+/* 가로로 돌린 휴대폰은 높이가 모자라 이름 옆에 */
+@media (max-height: 500px) {
+  .shell-mobile:has(.tf-viewseg) {
+    --view-row: 0px;
+  }
+
+  .shell-mtopbar {
+    grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+  }
+
+  .shell-mtopbar > :nth-child(3) {
+    grid-column: 4;
+  }
+
+  .shell-mtopbar .tf-viewseg {
+    grid-area: 1 / 3;
+    margin: 0;
+  }
 }
 
 .shell-logo {
@@ -455,6 +485,10 @@
   color: var(--text-secondary);
   font-size: 13px;
   white-space: nowrap;
+}
+
+.shell-overlay[data-narrow='true'] > .shell-modechip {
+  top: calc(var(--overlay-top, 0px) + 60px);
 }
 
 .shell-modechip--mobile {

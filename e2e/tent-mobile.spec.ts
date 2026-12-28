@@ -477,7 +477,7 @@ test('휴대폰 [상하좌우] 토글: 켜면 이너를 비스듬히 끌어도 �
   expect((await innerNamed(page, '이너 1')).y).toBe(inner.y)
 })
 
-test('폴대(소유자 요청 2026-12-21): 시트의 [+ 가로지르는 폴대]로 찍는 동안 시트가 열려 있고, 넣으면 높이 칸, ☰ 「높이 보기」로 띠를 켠다', async ({ page }) => {
+test('폴대(소유자 요청 2026-12-21): 시트의 [+ 가로지르는 폴대]로 찍는 동안 시트가 열려 있고, 넣으면 높이 칸, 위쪽 [높이]로 띠를 켠다', async ({ page }) => {
   await openEditorWith(page)
   await enterTentModeByUi(page)
   const inner = await innerNamed(page, '이너 1')
@@ -492,8 +492,7 @@ test('폴대(소유자 요청 2026-12-21): 시트의 [+ 가로지르는 폴대]�
   await tapCanvas(page, await worldToClient(page, 308, 158))
   await expect.poll(async () => (await getTent(page)).poles?.[0]).toMatchObject({ kind: 'arch', a: [-310, -160], b: [310, 160], h: 100 })
   await expect(sheet.getByLabel('높이', { exact: true })).toBeInViewport()
-  await page.getByTestId('mobile-top-bar').getByRole('button', { name: '메뉴' }).tap()
-  await page.getByRole('menuitem', { name: '높이 보기' }).tap()
+  await page.getByTestId('mobile-top-bar').getByRole('button', { name: '높이' }).tap()
   const panel = page.getByRole('group', { name: '높이 보기 설정' })
   await panel.getByRole('button', { name: '앉을 수 있는 곳(90cm 이상)' }).tap()
   await expect.poll(async () => (await getUi(page)).heightSit).toBe(true)
@@ -526,7 +525,7 @@ test('폴대(소유자 요청 2026-12-21): 시트의 [+ 가로지르는 폴대]�
   expect((await getUi(page)).poleId).toBe(poleId)
 })
 
-test('옆면 보기(2026-12-21): ☰ 「옆면 보기」 → 텐트 둘레 화살표를 누르면 「옆면」 시트, 시트에서 면 바꾸기, ×로 끔', async ({ page }) => {
+test('옆면 보기(2026-12-21): 위쪽 [옆에서]를 누르면 바로 앞면 시트(2026-12-28), 텐트 둘레 화살표·시트 버튼으로 면 바꾸기, ×나 [위에서]로 끔', async ({ page }) => {
   await openEditorWith(page)
   await enterTentModeByUi(page)
   const inner = await innerNamed(page, '이너 1')
@@ -539,10 +538,12 @@ test('옆면 보기(2026-12-21): ☰ 「옆면 보기」 → 텐트 둘레 화�
   await expect.poll(async () => (await getTent(page)).poles?.length).toBe(1)
   await exitTentModeByUi(page)
 
-  await page.getByTestId('mobile-top-bar').getByRole('button', { name: '메뉴' }).tap()
-  await page.getByRole('menuitemcheckbox', { name: '옆면 보기' }).tap()
-  await page.getByRole('button', { name: '왼쪽에서 보기' }).tap()
+  const bar = page.getByTestId('mobile-top-bar')
+  await expect(bar.getByRole('button', { name: '위에서' })).toHaveAttribute('aria-pressed', 'true')
+  await bar.getByRole('button', { name: '옆에서' }).tap()
   const sheet = page.getByTestId('sheet-side')
+  await expect(sheet.getByRole('img', { name: /^앞에서 본 모습 · 바닥 폭 620cm/ })).toBeVisible()
+  await page.getByRole('button', { name: '왼쪽에서 보기' }).tap()
   await expect(sheet.getByRole('img', { name: '왼쪽에서 본 모습 · 바닥 폭 320cm · 가장 높은 곳 100cm' })).toBeVisible()
   await sheet.getByRole('group', { name: '보는 면' }).getByRole('button', { name: '뒤' }).tap()
   await expect(sheet.getByRole('img', { name: /^뒤에서 본 모습 · 바닥 폭 620cm/ })).toBeVisible()
@@ -550,6 +551,10 @@ test('옆면 보기(2026-12-21): ☰ 「옆면 보기」 → 텐트 둘레 화�
   await expect(sheet).toHaveCount(0)
   await expect(page.getByRole('button', { name: '왼쪽에서 보기' })).toHaveCount(0)
   expect((await getUi(page)).sideView).toBeNull()
+  await bar.getByRole('button', { name: '옆에서' }).tap()
+  await expect(sheet).toBeVisible()
+  await bar.getByRole('button', { name: '위에서' }).tap()
+  await expect(sheet).toHaveCount(0)
 })
 
 test('텐트 형태(소유자 요청 2026-12-22): 휴대폰 시트에서 티피텐트 숫자를 고쳐 시작하면 가운데 기둥 하나, 가로로 넘치지 않음', async ({ page }) => {

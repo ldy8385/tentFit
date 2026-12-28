@@ -101,7 +101,7 @@ describe('텐트 둘레 화살표', () => {
   it('켜져 있으면 네 면 화살표, 누르면 그 면(앞 화살표는 텐트 아래)', () => {
     const stores = setup(<SideArrows variant="desktop" />)
     expect(screen.queryByRole('button', { name: '앞에서 보기' })).toBeNull()
-    act(() => stores.ui.getState().patch({ sideView: { face: null } }))
+    act(() => stores.ui.getState().patch({ sideView: { face: 'back' } }))
     for (const name of ['앞에서 보기', '뒤에서 보기', '왼쪽에서 보기', '오른쪽에서 보기']) expect(screen.getByRole('button', { name })).toBeTruthy()
     const front = screen.getByRole('button', { name: '앞에서 보기' })
     expect(parseFloat(front.style.top)).toBeGreaterThan(350) // 텐트 아래 끝 = 화면 350px
@@ -110,9 +110,17 @@ describe('텐트 둘레 화살표', () => {
     expect(front.getAttribute('aria-pressed')).toBe('true')
   })
 
+  it('시트에 가려 앞·뒤 화살표가 겹칠 만큼 좁으면 안 보임(시트의 면 버튼으로 바꿈, 2026-12-28)', () => {
+    const stores = setup(<SideArrows variant="mobile" />)
+    act(() => stores.ui.getState().patch({ sideView: { face: 'front' } }))
+    expect(screen.getByRole('button', { name: '뒤에서 보기' })).toBeTruthy()
+    act(() => stores.ui.getState().setInsets({ top: 0, bottom: 450 }))
+    expect(screen.queryByRole('button', { name: '뒤에서 보기' })).toBeNull()
+  })
+
   it('휴대폰은 누르면 「옆면」 시트, 텐트 모드에서는 안 보임', () => {
     const stores = setup(<SideArrows variant="mobile" />)
-    act(() => stores.ui.getState().patch({ sideView: { face: null } }))
+    act(() => stores.ui.getState().patch({ sideView: { face: 'back' } }))
     fireEvent.click(screen.getByRole('button', { name: '왼쪽에서 보기' }))
     expect(stores.ui.getState().mobileSheet).toBe('side')
     act(() => stores.ui.getState().patch({ mode: 'tent' }))

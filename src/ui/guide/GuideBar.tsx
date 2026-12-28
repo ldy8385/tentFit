@@ -14,12 +14,11 @@ export function useGuideStep(): GuideStep | null {
   return useUi((s) => (s.mode === 'place' && !s.measuring ? s.guide : null))
 }
 
-/** 셸이 누를 곳을 강조할 단계(data-guide, guide.css). 옆면 보기를 켠 뒤에는 화살표가 보이고, 사람을 놓은 뒤에는 끌면 되므로 강조하지 않습니다. */
+/** 셸이 누를 곳을 강조할 단계(data-guide, guide.css). 사람을 놓은 뒤에는 끌면 되므로 강조하지 않습니다. */
 export function useGuideTarget(): GuideStep | undefined {
   const step = useGuideStep()
-  const sideOn = useUi((s) => s.sideView !== null)
   const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
-  return step === null || (step === 'side' && sideOn) || (step === 'person' && hasPerson) ? undefined : step
+  return step === null || (step === 'person' && hasPerson) ? undefined : step
 }
 
 const PICKED = '다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 텐트 아래쪽에 있어요'
@@ -27,7 +26,6 @@ const PICKED = '다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 
 function useGuideText(step: GuideStep, variant: Variant): string {
   const mobile = variant === 'mobile'
   const libraryOpen = useUi((s) => s.mobileSheet === 'library')
-  const sideOn = useUi((s) => s.sideView !== null)
   const hasPoles = useDoc((s) => (s.layout.tent.poles?.length ?? 0) > 0)
   const hasPlace = useDoc((s) => s.layout.items.some((it) => it.category === 'CHAIR' || BED_CATEGORIES.includes(it.category)))
   const hasPerson = useDoc((s) => s.layout.items.some((it) => it.person !== undefined))
@@ -50,8 +48,7 @@ function useGuideText(step: GuideStep, variant: Variant): string {
     case 'check':
       return hasPoles ? '벽 밖으로 삐져나가거나 천장에 닿는 부분은 빨간 빗금으로 보여요' : '벽 밖으로 삐져나간 부분은 빨간 빗금으로 보여요'
     case 'side':
-      if (sideOn) return '텐트 둘레의 화살표를 하나 눌러 보세요'
-      return mobile ? '왼쪽 위 ☰ 메뉴에서 [옆면 보기]를 눌러 보세요' : '텐트 위쪽의 [옆면 보기]를 눌러 보세요'
+      return `${mobile ? '화면' : '텐트'} 위쪽의 [옆에서]를 눌러 보세요`
     case 'end':
       return `배치는 자동으로 저장돼요. 이 안내는 ${mobile ? '☰' : '[파일]'} 메뉴의 「사용법」에서 다시 볼 수 있어요`
   }

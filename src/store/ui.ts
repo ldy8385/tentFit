@@ -100,12 +100,14 @@ export type UiState = {
   heightLie: boolean
   /** 높이 띠: 앉을 수 있는 곳(90cm 이상). 이 브라우저에 기억 */
   heightSit: boolean
-  /** 「높이」 창(PC 캔버스 칩·휴대폰 ☰ 「높이 보기」가 엶) */
+  /** 「높이」 창([위에서][옆에서][높이]·만들기 화면 칩이 엶) */
   heightPanelOpen: boolean
+  /** 「배경 이미지」 설정 창(PC·만들기 화면 칩, 휴대폰 ☰ 메뉴가 엶) */
+  backdropPanelOpen: boolean
   /** 실시간 높이 보기: 가리키는(휴대폰은 끄는) 자리의 높이를 캔버스에 띄움. 다른 곳을 누르면 꺼짐(기억 안 함) */
   heightProbe: boolean
-  /** 옆면 보기(소유자 요청 2026-12-21, 배치 모드): null = 끔, face null = 텐트 둘레 화살표만, face = 그 면에서 본 모습(PC 오른쪽 패널·휴대폰 「옆면」 시트) */
-  sideView: { face: SideFace | null } | null
+  /** 옆면 보기(소유자 요청 2026-12-21, 배치 모드): null = 끔, face = 그 면에서 본 모습과 텐트 둘레 화살표(PC 오른쪽 패널·휴대폰 「옆면」 시트) */
+  sideView: { face: SideFace } | null
   /** 휴대폰 [상하좌우] 토글: 끌기·그리기를 가로·세로로만(PC는 끄는 동안 Shift) */
   axisLock: boolean
   /** 「비율 유지」(소유자 요청 2026-10-14, 기본 켬): 변·가로·세로 숫자를 바꾸면 전체를 같은 배율로. 끄면 그 변·축만 */
@@ -184,6 +186,7 @@ export type UiState = {
         | 'heightLie'
         | 'heightSit'
         | 'heightPanelOpen'
+        | 'backdropPanelOpen'
         | 'heightProbe'
         | 'sideView'
         | 'symmetryAxis'
@@ -321,6 +324,7 @@ export function createUiStore(
       heightLie: init?.heightLie ?? false,
       heightSit: init?.heightSit ?? false,
       heightPanelOpen: false,
+      backdropPanelOpen: false,
       heightProbe: false,
       sideView: null,
       axisLock: false,

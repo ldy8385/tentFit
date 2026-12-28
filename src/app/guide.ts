@@ -72,7 +72,7 @@ export function nextGuideStep(stores: Stores): void {
   if (now === null) return
   const { layout } = stores.doc.getState()
   const steps = guideSteps(layout)
-  const lookingAtSide = (stores.ui.getState().sideView?.face ?? null) !== null
+  const lookingAtSide = stores.ui.getState().sideView !== null
   // 이미 해낸 단계는 건너뜀
   const left = now === 'end' ? [] : steps.slice(steps.indexOf(now) + 1)
   setGuide(stores, left.find((s) => !(s === 'side' && lookingAtSide) && !(s === 'person' && someoneUp(layout))) ?? 'end')
@@ -87,7 +87,7 @@ export function watchGuide(stores: Stores): () => void {
   let places = placesOf(stores.doc.getState().layout)
   const offUi = stores.ui.subscribe((s, prev) => {
     if (s.guide !== prev.guide) places = placesOf(stores.doc.getState().layout)
-    if (s.guide === 'side' && (s.sideView?.face ?? null) !== null) nextGuideStep(stores)
+    if (s.guide === 'side' && s.sideView !== null) nextGuideStep(stores)
   })
   const offDoc = stores.doc.subscribe((s, prev) => {
     const step = stores.ui.getState().guide

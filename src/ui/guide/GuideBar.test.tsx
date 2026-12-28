@@ -89,11 +89,12 @@ describe('따라 하기 안내 줄(소유자 요청 2026-12-22)', () => {
     expect(text()).toBe('다 골랐으면 [완료]를 눌러 보세요. 고른 물건은 텐트 아래쪽에 있어요')
   })
 
-  it('옆면 단계: 켜기 전에는 켜는 곳, 켠 뒤에는 화살표를 누르라고 함', () => {
-    show('side', 'mobile')
-    expect(text()).toBe('왼쪽 위 ☰ 메뉴에서 [옆면 보기]를 눌러 보세요')
-    patch({ sideView: { face: null } })
-    expect(text()).toBe('텐트 둘레의 화살표를 하나 눌러 보세요')
+  it('옆면 단계: 위쪽의 [옆에서]를 누르라고 함(소유자 승인 2026-12-28)', () => {
+    const phone = show('side', 'mobile')
+    expect(text()).toBe('화면 위쪽의 [옆에서]를 눌러 보세요')
+    phone.unmount()
+    show('side')
+    expect(text()).toBe('텐트 위쪽의 [옆에서]를 눌러 보세요')
   })
 
   it('폴대가 없는 텐트: 네 단계뿐이고 천장 이야기는 하지 않음', () => {

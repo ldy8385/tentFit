@@ -355,8 +355,7 @@ test.describe('도형 도구(2026-10-14)', () => {
 
     // 옆면 보기에는 상자 대신 몸 윤곽(텐트에 넣은 뒤)
     await dragItemTo(page, made.id, 0, 0)
-    await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
-    await page.getByRole('button', { name: '앞에서 보기' }).click()
+    await page.getByRole('button', { name: '옆에서', exact: true }).click()
     await expect(page.getByTestId('side-view-panel').locator(`path[data-part="item"][data-id="${made.id}"]`)).toHaveCount(1)
 
     await page.waitForTimeout(1300) // 배치 자동 저장

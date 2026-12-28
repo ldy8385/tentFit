@@ -159,3 +159,8 @@ export function setSymmetryMode(stores: Stores, mode: SymmetryMode): void {
   }
   announce({ symmetryMode: mode })
 }
+
+/** 캔버스 오른쪽 위에 여는 창(격자·높이·배경 이미지)은 같은 자리라 하나만. null = 모두 닫기 */
+export function openCornerPanel(stores: Stores, which: 'grid' | 'height' | 'backdrop' | null): void {
+  stores.ui.getState().patch({ gridPanelOpen: which === 'grid', heightPanelOpen: which === 'height', backdropPanelOpen: which === 'backdrop' })
+}

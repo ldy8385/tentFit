@@ -199,6 +199,7 @@ export function SideArrows(p: { variant: 'desktop' | 'mobile' }): JSX.Element | 
   }
   const minY = insets.top + TOP_CHIPS_PX[p.variant] + HALF_H
   const maxY = size.height - insets.bottom - EDGE - HALF_H
+  if (maxY - minY < HALF_H * 2) return null // 시트에 가려 앞·뒤가 겹침. 시트의 면 버튼으로 바꿈
   const place = (f: SideFace): CSSProperties => {
     const [x, y] = want[f]
     return {

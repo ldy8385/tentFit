@@ -303,6 +303,30 @@ test('물건 목록은 하나를 놓아도 열려 있어 이어서 고르고, [�
   await expect(page.getByRole('button', { name: /텐트 밖 3개/ })).toBeVisible()
 })
 
+test('배경 이미지는 ☰ 메뉴에서 깔고(소유자 승인 2026-12-28), 다시 누르면 설정 창', async ({ page }) => {
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAEUlEQVR42mNk+M9QzwAEjDAGACCDAv8cI7IoAAAAAElFTkSuQmCC', 'base64')
+  const menu = async () => {
+    await page.getByTestId('mobile-top-bar').getByRole('button', { name: '메뉴' }).tap()
+    await page.getByRole('menuitem', { name: '배경 이미지' }).tap()
+  }
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), menu()])
+  await chooser.setFiles({ name: 'mat.png', mimeType: 'image/png', buffer: png })
+  const panel = page.getByRole('group', { name: '배경 이미지 설정' })
+  await expect(panel).toBeVisible()
+  // 창은 왼쪽 위 요약 칩을 가리지 않음
+  const chip = (await page.locator('.tf-summary-chip').boundingBox())!
+  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(chip.y + chip.height)
+  await panel.getByRole('button', { name: '닫기' }).tap()
+  await expect(panel).toHaveCount(0)
+  await menu()
+  await panel.getByRole('button', { name: '위치·크기 맞추기' }).tap()
+  const banner = page.getByText('끌어서 옮기고, 휠·두 손가락으로 크기를 맞추세요')
+  const bar = (await page.getByTestId('mobile-top-bar').boundingBox())!
+  expect((await banner.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+  await panel.getByRole('button', { name: '빼기' }).tap()
+  await expect(panel).toHaveCount(0)
+})
+
 test('확대한 상태에서 추가해도 텐트 아래쪽에 놓이고, 텐트와 새 물건이 다 보이게 화면을 맞춘다(소유자 요청 2026-12-28)', async ({ page }) => {
   const box = (await page.locator('.konvajs-content').boundingBox())!
   const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 }

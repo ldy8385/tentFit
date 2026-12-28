@@ -31,7 +31,7 @@ test('선택 시트를 펼쳐도 캔버스가 176px 이상 남고, 선택한 물
   expect(at.y).toBeLessThan((await selectionSheet(page).boundingBox())!.y)
 })
 
-test('캔버스 위쪽 칩들은 한 줄에 가운데가 맞고 서로 겹치지 않는다(경고·100%일 때도, 정렬 검수 2026-12-22)', async ({ page }) => {
+test('상단 바의 [위에서][옆에서]는 폭이 같고 44px 이상이며, 캔버스 위 요약 칩과 모드 표시는 겹치지 않는다(경고·100%일 때도, 정렬 검수 2026-12-22)', async ({ page }) => {
   await addMatFromSheet(page)
   const summary = page.locator('.tf-summary-chip')
   // 가장 넓은 경우: 두 칸 모두 100%에 경고 두 자리
@@ -47,10 +47,13 @@ test('캔버스 위쪽 칩들은 한 줄에 가운데가 맞고 서로 겹치지
     }
   })
   const chip = (await summary.boundingBox())!
-  const corner = (await page.getByRole('button', { name: '배경 이미지' }).boundingBox())!
   const mode = (await page.locator('.shell-modechip').boundingBox())!
-  expect(Math.abs(chip.y + chip.height / 2 - (corner.y + corner.height / 2))).toBeLessThanOrEqual(1)
-  expect(corner.x - (chip.x + chip.width)).toBeGreaterThanOrEqual(4)
+  const bar = page.getByTestId('mobile-top-bar')
+  const [top, side] = await Promise.all(['위에서', '옆에서'].map(async (name) => (await bar.getByRole('button', { name }).boundingBox())!))
+  expect(Math.abs(top!.width - side!.width)).toBeLessThanOrEqual(1)
+  expect(top!.height).toBeGreaterThanOrEqual(44)
+  expect(chip.y).toBeGreaterThanOrEqual(top!.y + top!.height + 4)
+  await expect(page.getByRole('button', { name: '배경 이미지' })).toHaveCount(0) // ☰ 메뉴로(2026-12-28)
   expect(mode.y - (chip.y + chip.height)).toBeGreaterThanOrEqual(4)
   expect(Math.abs(mode.x - chip.x)).toBeLessThanOrEqual(1)
 })

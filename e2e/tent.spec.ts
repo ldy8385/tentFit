@@ -1051,7 +1051,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(lean).toBe(0)
   })
 
-  test('높이: 폴대가 생기면 「높이」 칩, 누르면 창에서 띠를 따로 켜고(기억) 면적 현황에 높이 줄·폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
+  test('높이: 폴대가 생기면 [높이], 누르면 창에서 띠를 따로 켜고(기억) 면적 현황에 높이 줄·폴대 기준 안내, 패널에 앞·옆 모습', async ({ page }) => {
     const chip = page.getByRole('button', { name: '높이', exact: true })
     await expect(chip).toHaveCount(0)
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
@@ -1072,7 +1072,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect(panel.getByRole('button', { name: '앉을 수 있는 곳(90cm 이상)' })).toHaveAttribute('aria-pressed', 'false')
     expect(await page.evaluate(() => localStorage.getItem('tentfit.heightLie'))).toBe('true')
     await panel.getByRole('button', { name: '닫기' }).click()
-    await expect(chip).toHaveAttribute('data-active', 'true')
+    await expect(chip).toHaveAttribute('aria-pressed', 'true')
     // 배치 모드에서도 띠(그리고 폴대)를 보입니다
     await exitTentModeByUi(page)
     expect((await getUi(page)).heightLie).toBe(true)
@@ -1151,7 +1151,7 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await page.keyboard.press('Escape')
     await expect.poll(async () => (await getUi(page)).heightProbe).toBe(false)
   })
-  test('옆면 보기(2026-12-21): 「옆면 보기」 칩 → 텐트 둘레 화살표 → 고른 면의 모습(오른쪽 패널), 벽 밖으로 나간 자리는 단면 선만 빨갛게, [닫기]', async ({ page }) => {
+  test('옆면 보기(2026-12-21): [옆에서]를 누르면 바로 앞면(오른쪽 패널, 2026-12-28), 텐트 둘레 화살표로 다른 면, 벽 밖으로 나간 자리는 단면 선만 빨갛게, [닫기]', async ({ page }) => {
     const poles = tentEditor(page).getByRole('group', { name: '폴대' })
     await poles.getByRole('button', { name: '+ 꽂는 폴대' }).click()
     await page.mouse.click(...xy(await worldToClient(page, 0, 0)))
@@ -1169,10 +1169,10 @@ test.describe('폴대(소유자 요청 2026-12-21)', () => {
     await expect.poll(async () => (await getDoc(page)).layout.items.find((it) => it.id === tall.id)?.height).toBe(200)
     await dragItemTo(page, tall.id, 0, 0)
 
-    const chip = page.getByRole('button', { name: '옆면 보기', exact: true })
+    const chip = page.getByRole('button', { name: '옆에서', exact: true })
     await chip.click()
     await expect(chip).toHaveAttribute('aria-pressed', 'true')
-    await expect(page.getByText('텐트 둘레의 화살표를 누르면 그쪽에서 본 모습이 나와요')).toBeVisible()
+    await expect(page.getByTestId('side-view-panel').getByRole('img', { name: /^앞에서 본 모습/ })).toBeVisible()
     // 앞 화살표는 텐트(620×320) 아래 끝보다 아래
     const front = page.getByRole('button', { name: '앞에서 보기' })
     const bottom = (await worldToClient(page, 0, 160)).y
@@ -1299,6 +1299,22 @@ test.describe('정렬 검수(소유자 요청 2026-12-22)', () => {
     expect(Math.abs(name.x - heading.x)).toBeLessThanOrEqual(1)
   })
 
+  test('좁은 창(1024px)에서도 모드 표시와 오른쪽 위 칩이 겹치지 않고, 높이 창이 캔버스 밖으로 나가지 않는다(2026-12-28)', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 })
+    await openPickScreen(page)
+    await page.getByRole('searchbox', { name: '텐트 찾기' }).fill('빌리지 13')
+    await pickCard(page, 'Village 13').click()
+    await waitReady(page)
+    const mode = (await page.locator('.shell-modechip').boundingBox())!
+    const corner = (await page.locator('.tf-corner').boundingBox())!
+    expect(mode.y).toBeGreaterThanOrEqual(corner.y + corner.height)
+    await page.getByRole('button', { name: '높이', exact: true }).click()
+    const canvas = (await page.getByTestId('canvas-host').boundingBox())!
+    const panel = (await page.getByRole('group', { name: '높이 보기 설정' }).boundingBox())!
+    expect(panel.x).toBeGreaterThanOrEqual(canvas.x)
+    expect(panel.x + panel.width).toBeLessThanOrEqual(canvas.x + canvas.width)
+  })
+
   test('물건 그리기 화면의 위쪽 버튼은 오른쪽 끝에 있고, 이름 칸과 높이 칸이 붙지 않는다', async ({ page }) => {
     await openEditorWith(page)
     await page.getByRole('button', { name: '그려서 만들기' }).click()
@@ -1341,8 +1357,7 @@ test('처음 온 사람 안내(소유자 요청 2026-12-22): 그림 → 텐트 �
   await expect(bar).toContainText('4/5')
   await guideButton(page, '다음').click()
   await expect(bar).toContainText('5/5')
-  await page.getByRole('button', { name: '옆면 보기', exact: true }).click()
-  await page.getByRole('button', { name: '왼쪽에서 보기' }).click()
+  await page.getByRole('button', { name: '옆에서', exact: true }).click()
   await expect(bar).toContainText('자동으로 저장돼요')
   await guideButton(page, '끝내기').click()
   await expect(bar).toHaveCount(0)

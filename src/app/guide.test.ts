@@ -153,8 +153,6 @@ describe('안내 단계 넘어가기', () => {
   it('옆면을 고르면 끝 인사로, 이미 옆면을 보고 있었으면 바로 끝 인사로', () => {
     const off = watchGuide(stores)
     stores.ui.getState().patch({ guide: 'side' })
-    stores.ui.getState().patch({ sideView: { face: null } })
-    expect(guide()).toBe('side')
     stores.ui.getState().patch({ sideView: { face: 'front' } })
     expect(guide()).toBe('end')
     stores.ui.getState().patch({ guide: 'check' })
