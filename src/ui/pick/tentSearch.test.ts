@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import tentsJson from '../../../presets/tents.json'
+import { TENT_NAMES_KO } from '../../app/tentNamesKo'
 import type { TentPreset } from '../../core/model'
 import { parseTentPresetFile } from '../../core/presets'
 import { highlightParts, searchTents } from './tentSearch'
@@ -50,6 +51,16 @@ describe('searchTents — 한글·영어로 텐트 찾기(소유자 요청 2026-
     expect(find('빌리ㅈ')).toEqual(['naturehike/village-13', 'naturehike/village-6-0'])
   })
 
+  it('이름이 그대로 맞는 텐트를 맨 앞에 두고, 나머지는 원래 차례(소유자 요청 2026-12-28)', () => {
+    const rest = ['snow-peak/amenity-dome-m', 'snow-peak/amenity-dome-2', 'snow-peak/amenity-dome-3', 'snow-peak/amenity-dome-l']
+    for (const q of ['어메니티돔 S', '어메니티 돔 s', 'Amenity Dome S', '스노우피크 어메니티돔 S', 'snow peak amenity dome s', '어메니티돔 S 텐트']) {
+      expect(find(q), q).toEqual(['snow-peak/amenity-dome-s', ...rest])
+    }
+    expect(find('어메니티돔')).toEqual([...rest, 'snow-peak/amenity-dome-s'])
+    // 한글과 영어를 섞어 써도 같은 이름으로 봄
+    expect(find('도크돔 프로 6')[0]).toBe('snow-peak/dock-dome-pro-6')
+  })
+
   it('빈칸뿐이면 모두, 맞는 텐트가 없으면 빈 목록', () => {
     expect(find('  ')).toHaveLength(ALL.length)
     expect(find('없는이름')).toEqual([])
@@ -60,8 +71,10 @@ describe('searchTents — 한글·영어로 텐트 찾기(소유자 요청 2026-
     expect(find('아릭시 r3')).toEqual(['aricxi/r3'])
   })
 
-  it('프리셋마다 제 영어 이름과 한글 이름으로 찾아진다', () => {
-    for (const p of ALL) expect(find(`${p.brand} ${p.model}`), p.id).toContain(p.id)
+  it('프리셋마다 제 영어 이름과 한글 이름으로 찾으면 맨 앞에 나온다', () => {
+    for (const p of ALL) {
+      for (const name of [p.model, `${p.brand} ${p.model}`, ...(TENT_NAMES_KO[p.id] ?? [])]) expect(find(name)[0], name).toBe(p.id)
+    }
   })
 })
 

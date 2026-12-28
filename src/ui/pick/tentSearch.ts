@@ -18,16 +18,27 @@ function hangulWords(text: string): string {
   return text.replaceAll('pro', '프로').replaceAll('air', '에어').replaceAll('+', '플러스')
 }
 
-const fieldsCache = new WeakMap<TentPreset, string>()
+type Fields = {
+  /** 낱말을 찾는 글 */
+  text: string
+  /** 이 텐트의 이름들(브랜드 없이, 브랜드를 붙여서) — 검색어와 통째로 견줌 */
+  names: ReadonlySet<string>
+}
 
-function fieldsOf(preset: TentPreset): string {
+const fieldsCache = new WeakMap<TentPreset, Fields>()
+
+function fieldsOf(preset: TentPreset): Fields {
   const cached = fieldsCache.get(preset)
   if (cached !== undefined) return cached
   const brand = preset.brand ?? ''
   const brandKo: readonly string[] = BRAND_NAMES_KO[brand] ?? []
   const ko: readonly string[] = TENT_NAMES_KO[preset.id] ?? []
   const names = [`${brand}${preset.model}`, `${brand}${preset.tent.name}`, ...brandKo, ...ko.map((name) => `${brandKo[0] ?? ''}${name}`)].map(plain)
-  const out = [...names, ...names.map(hangulWords)].join('|')
+  const own = [preset.model, preset.tent.name, ...ko]
+  const out: Fields = {
+    text: [...names, ...names.map(hangulWords)].join('|'),
+    names: new Set(['', brand, ...brandKo].flatMap((b) => own.map((name) => hangulWords(plain(`${b}${name}`))))),
+  }
   fieldsCache.set(preset, out)
   return out
 }
@@ -55,13 +66,16 @@ function tokensOf(query: string): string[] {
     .filter((source) => source !== '')
 }
 
-/** 검색어에 맞는 텐트(원래 차례). 검색어가 비면 모두 */
+/** 검색어에 맞는 텐트. 이름이 검색어 그대로인 텐트가 맨 앞, 나머지는 원래 차례. 검색어가 비면 모두 */
 export function searchTents(presets: readonly TentPreset[], query: string): TentPreset[] {
   const tests = tokensOf(query).map((source) => new RegExp(source, 'u'))
-  return presets.filter((preset) => {
-    const fields = fieldsOf(preset)
-    return tests.every((re) => re.test(fields))
+  const found = presets.filter((preset) => {
+    const { text } = fieldsOf(preset)
+    return tests.every((re) => re.test(text))
   })
+  const whole = hangulWords(plain(query))
+  const same = (preset: TentPreset) => fieldsOf(preset).names.has(whole)
+  return [...found.filter(same), ...found.filter((preset) => !same(preset))]
 }
 
 export type HighlightPart = { text: string; hit: boolean }
