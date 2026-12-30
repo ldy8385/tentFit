@@ -14,6 +14,8 @@ describe('서비스 워커(오프라인)', () => {
     const src = swSource([], 'v')
     expect(src).toContain("req.mode === 'navigate'")
     expect(src).toContain("caches.match('/')")
+    // /privacy 같은 글은 오프라인에서도 앱 대신 제 내용으로(2026-12-30)
+    expect(src).toContain("caches.match(url.pathname + '.html')")
     expect(src).toContain('res.redirected')
     expect(src).toContain("url.pathname.startsWith('/__')")
     expect(src).toContain('ignoreVary: true')

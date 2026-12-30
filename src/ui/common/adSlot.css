@@ -1,0 +1,38 @@
+/* 광고 크기는 여기서 정합니다(애드센스가 이 크기에 맞는 광고를 채움). 텐트 카드와 헷갈리거나 잘못 누르지 않게 위아래를 띄웁니다. */
+.tf-ad {
+  margin: var(--sp-5) 0;
+  text-align: center;
+}
+
+/* 채울 광고가 없으면 자리도 없앰 */
+.tf-ad:has([data-ad-status='unfilled']) {
+  display: none;
+}
+
+.tf-ad__label {
+  margin: 0 0 var(--sp-2);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.tf-ad__box {
+  display: block;
+  width: 300px;
+  max-width: 100%;
+  height: 250px;
+  margin: 0 auto;
+}
+
+/* 폭 + 화면 양옆 여백(64px씩)이 들어갈 때부터 */
+@media (min-width: 860px) {
+  .tf-ad__box {
+    width: 728px;
+    height: 90px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .tf-ad__box {
+    width: 970px;
+  }
+}

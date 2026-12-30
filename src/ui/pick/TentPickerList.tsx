@@ -3,7 +3,7 @@
 // 고르기 화면(PickScreen)과 텐트 바꾸기 대화상자(Task 11)가 같이 씁니다. 카드를 누르면 확인 없이 onPick(§4.7-1).
 // 미니 평면도는 core thumbnailSvg 문자열이고, 목록 안 모든 카드가 같은 축척(extentCm = 목록 최대 외곽 변)입니다.
 // PC는 4열 카드, 휴대폰은 그림이 왼쪽에 있는 한 줄짜리 목록이고 오른쪽 끝에 ›를 둡니다.
-import { useId, useMemo, useRef, useState, type JSX } from 'react'
+import { Fragment, useId, useMemo, useRef, useState, type JSX } from 'react'
 import { deleteMyTent, useMyTents } from '../../app/persist/storage'
 import type { TentCatalog } from '../../app/tentCatalog'
 import { BRAND_NAMES_KO, tentNameKo } from '../../app/tentNamesKo'
@@ -161,6 +161,8 @@ export function TentPickerList(p: {
   onMake(): void
   /** 오류일 때 [다시 시도]를 누르면 부르는 함수(부모가 다시 불러옴). 없으면 버튼을 그리지 않습니다. */
   onRetry?(): void
+  /** 두 번째와 세 번째 브랜드 구역 사이에 끼울 광고(고르기 화면만). 이름을 찾거나 브랜드를 고르면 나오지 않습니다 */
+  ad?: JSX.Element
 }): JSX.Element {
   const desktop = useIsDesktop()
   const mine = useMyTents()
@@ -171,6 +173,7 @@ export function TentPickerList(p: {
   // 고른 브랜드가 목록에서 사라졌으면 전체로
   const brand = picked !== null && brands.includes(picked) ? picked : null
   const sections = useMemo(() => (p.catalog === null ? [] : sectionsOf(p.catalog, mine, brand)), [p.catalog, mine, brand])
+  const thirdBrand = sections.filter((s) => s.key === 'brand')[2]
   const searching = query.trim() !== ''
   const found = useMemo(() => (searching ? searchTents(sections.flatMap((s) => s.presets), query) : []), [sections, searching, query])
   const extentCm = useMemo(() => commonExtentCm(searching ? found : sections.flatMap((s) => s.presets)), [sections, searching, found])
@@ -264,16 +267,18 @@ export function TentPickerList(p: {
         )
       ) : (
         sections.map((s) => (
-          <Section
-            key={`${s.key}:${s.brand ?? ''}`}
-            sectionKey={s.key}
-            title={s.title}
-            note={s.note}
-            presets={s.presets}
-            extentCm={extentCm}
-            desktop={desktop}
-            onPick={p.onPick}
-          />
+          <Fragment key={`${s.key}:${s.brand ?? ''}`}>
+            {s === thirdBrand && p.ad}
+            <Section
+              sectionKey={s.key}
+              title={s.title}
+              note={s.note}
+              presets={s.presets}
+              extentCm={extentCm}
+              desktop={desktop}
+              onPick={p.onPick}
+            />
+          </Fragment>
         ))
       )}
     </div>

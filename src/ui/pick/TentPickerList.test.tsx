@@ -58,6 +58,23 @@ function viewBoxSize(svg: Element): [number, number] {
 }
 
 describe('TentPickerList', () => {
+  it('광고는 두 번째와 세 번째 브랜드 사이 한 곳. 찾거나 브랜드를 고르면, 뒤에 브랜드가 없으면 없음(소유자 결정 2026-12-30)', () => {
+    const third: TentPreset = { ...BRAND_B, id: 'mama/bell', brand: '마마' }
+    const brands = [...withBrands().brands, { brand: '마마', presets: [third] }]
+    const { view } = renderList({ catalog: { generic: loadGenericTents(), brands }, ad: <i data-testid="ad" /> })
+    const ad = screen.getByTestId('ad')
+    expect(ad.previousElementSibling!.querySelector('h2')!.textContent).toBe('다라')
+    expect(ad.nextElementSibling!.querySelector('h2')!.textContent).toBe('마마')
+    fireEvent.change(screen.getByLabelText('텐트 찾기'), { target: { value: '벨' } })
+    expect(screen.queryByTestId('ad')).toBeNull()
+    fireEvent.change(screen.getByLabelText('텐트 찾기'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('브랜드'), { target: { value: '다라' } })
+    expect(screen.queryByTestId('ad')).toBeNull()
+    view.unmount()
+    renderList({ catalog: withBrands(), ad: <i data-testid="ad" /> })
+    expect(screen.queryByTestId('ad')).toBeNull()
+  })
+
   it('구역 순서는 일반 예시 → 브랜드마다 한 구역(제목 = 브랜드 이름), 공개 자료 안내는 첫 브랜드 구역에', () => {
     renderList({ catalog: withBrands() })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['일반 예시', '가나텐트', '다라'])

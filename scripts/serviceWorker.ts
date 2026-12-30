@@ -1,7 +1,7 @@
 // 오프라인(PWA, 스펙 §10, 소유자 요청 2026-10-15): 빌드가 끝나면 dist의 모든 파일을 미리 저장하는 서비스 워커(dist/sw.js)를 만듭니다.
 // 플러그인 의존성 없이 직접 씁니다(vite-plugin-pwa 대신). 동작:
 // - 설치: 이 빌드의 파일 전부를 캐시에 넣고 바로 이어받음(skipWaiting) → 한 번 연 뒤에는 인터넷 없이 열림.
-// - 화면 주소(navigate): 네트워크 먼저(온라인이면 늘 새 버전), 안 되면 저장해 둔 '/'(= index.html).
+// - 화면 주소(navigate): 네트워크 먼저(온라인이면 늘 새 버전), 안 되면 저장해 둔 그 주소의 글(/privacy = privacy.html), 그것도 없으면 '/'(= index.html).
 // - 리디렉트를 거친 응답(배포 서버의 /index.html → / 등)은 깨끗한 응답으로 다시 만들어 저장(그대로면 화면 주소에서 거부됨).
 // - 그 밖의 같은 출처 GET: 캐시 먼저(Vary 무시 — 모듈 스크립트 요청의 Origin 헤더 때문에 못 찾지 않게), 없으면 네트워크에서 받아 넣음.
 //   개발 서버 전용 주소(/__…)는 건드리지 않음.
@@ -55,7 +55,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin || url.pathname.startsWith('/__')) return
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(() => caches.match('/').then((r) => r || caches.match('/index.html'))))
+    e.respondWith(
+      fetch(req).catch(async () => (await caches.match(url.pathname + '.html')) || (await caches.match('/')) || caches.match('/index.html')),
+    )
     return
   }
   e.respondWith(

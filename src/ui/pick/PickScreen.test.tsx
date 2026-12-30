@@ -62,6 +62,13 @@ describe('PickScreen', () => {
     expect(line.compareDocumentPosition(firstCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('하단에 개인정보처리방침 링크(새 탭)(광고를 넣으며 더함, 2026-12-30)', () => {
+    renderPick()
+    const link = within(screen.getByRole('contentinfo')).getByRole('link', { name: '개인정보처리방침' })
+    expect(link.getAttribute('href')).toBe('/privacy')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
+
   it('하단에 오픈소스 라이선스 링크(새 탭), 상표·참고용 안내, 저작권 표시(소유자 요청 2026-12-22)', () => {
     renderPick()
     const foot = screen.getByRole('contentinfo')
