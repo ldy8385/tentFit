@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createStores, StoresProvider, type Stores } from '../../app/stores'
 import { createLayout, type Tent } from '../../core/model'
 import { addItem, makeItem } from '../../core/ops/items'
-import { DesktopShell } from './DesktopShell'
+import { DesktopShell, TALL_QUERY } from './DesktopShell'
+import { installFakeMatchMedia } from './fakeMatchMedia'
 
 // 이웃 작업의 화면은 자리만 확인합니다(각자 테스트가 따로 있음). Board는 react-konva라 happy-dom에서 그리지 않습니다.
 vi.mock('../../view/canvas/Board', () => ({ Board: () => <div data-testid="mock-board" /> }))
@@ -20,6 +21,7 @@ vi.mock('../library/LibraryPanel', () => ({
 }))
 vi.mock('../panels/PropertiesPanel', () => ({ PropertiesPanel: () => <div data-testid="mock-properties" /> }))
 vi.mock('../area/AreaSummary', () => ({ AreaSummary: () => <div data-testid="mock-area-summary" /> }))
+vi.mock('../common/AdSlot', () => ({ AdSlot: (p: { small?: boolean }) => <div data-testid="mock-ad" data-small={p.small} /> }))
 vi.mock('../area/WarningPanel', () => ({ WarningPanel: () => <div data-testid="mock-warning-panel" /> }))
 vi.mock('../tent/TentEditor', () => ({
   TentEditor: (p: { variant: string }) => <div data-testid="mock-tent-editor" data-variant={p.variant} />,
@@ -52,6 +54,18 @@ function renderShell(): { stores: Stores; itemId: string } {
 }
 
 describe('DesktopShell', () => {
+  it('작은 광고는 오른쪽 맨 아래 면적 현황 다음 한 곳, 창이 낮으면 없음(소유자 결정 2026-12-30)', () => {
+    const media = installFakeMatchMedia({ [TALL_QUERY]: true })
+    renderShell()
+    const ads = screen.getAllByTestId('mock-ad')
+    expect(ads).toHaveLength(1)
+    expect(ads[0]!.dataset.small).toBe('true')
+    expect(ads[0]!.previousElementSibling).toBe(screen.getByTestId('mock-area-summary'))
+    act(() => media.set(TALL_QUERY, false))
+    expect(screen.queryByTestId('mock-ad')).toBeNull()
+    media.restore()
+  })
+
   it('상단 바·왼쪽 라이브러리·가운데 캔버스(canvas-host 안에 Board)·오른쪽 속성+면적 현황', () => {
     renderShell()
     expect(screen.getByTestId('top-bar')).toBeTruthy()

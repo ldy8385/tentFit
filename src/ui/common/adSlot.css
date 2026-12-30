@@ -36,3 +36,18 @@
     width: 970px;
   }
 }
+
+/* 배치 화면 오른쪽 맨 아래(PC). 위는 면적 안내 글이라 버튼과 떨어져 있습니다 */
+.tf-ad--small {
+  margin: var(--sp-2) 0 var(--sp-4);
+}
+
+.tf-ad--small .tf-ad__label {
+  margin-bottom: var(--sp-1);
+  font-size: 11px;
+}
+
+.tf-ad--small .tf-ad__box {
+  width: 234px;
+  height: 60px;
+}

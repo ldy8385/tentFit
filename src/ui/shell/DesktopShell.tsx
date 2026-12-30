@@ -4,12 +4,14 @@
 // 텐트 편집 모드면 오른쪽 위 자리는 텐트 편집 패널(구성 목록·대상 편집, §4.4-3)입니다. 경고 패널을 열었으면 경고 패널이 먼저입니다.
 // 캔버스에서 직접 선택하면 경고 패널 대신 속성 패널로 바꾸는 규칙(§4.6)은 Board가 선택할 때 합니다.
 import { useState } from 'react'
+import { AD_SLOTS } from '../../app/ads'
 import { useStores, useUi } from '../../app/stores'
 import { CANVAS_HOST_TEST_ID } from '../../app/testHook'
 import { Board } from '../../view/canvas/Board'
 import { AreaSummary } from '../area/AreaSummary'
 import { MeasurePanel } from '../area/MeasurePanel'
 import { WarningPanel } from '../area/WarningPanel'
+import { AdSlot } from '../common/AdSlot'
 import { GuideBar, useGuideTarget } from '../guide/GuideBar'
 import { LibraryPanel } from '../library/LibraryPanel'
 import { NewShapeForm } from '../library/NewShapeForm'
@@ -18,6 +20,7 @@ import { SideViewPanel } from '../sideView/SideView'
 import { TentEditor } from '../tent/TentEditor'
 import { CanvasOverlay } from './CanvasOverlay'
 import { TopBar } from './TopBar'
+import { useMediaQuery } from './useIsDesktop'
 import { useShowNewItems } from './useShowNewItems'
 import './shell.css'
 
@@ -47,6 +50,9 @@ function RightTopPanel() {
   )
 }
 
+/** 오른쪽 맨 아래 광고를 넣는 창 높이(소유자 결정 2026-12-30). 이보다 낮으면 광고가 잘리고 속성 칸이 너무 좁아집니다 */
+export const TALL_QUERY = '(min-height: 900px)'
+
 const LIB_COLLAPSED_KEY = 'tentfit.libraryCollapsed'
 
 function readCollapsed(): boolean {
@@ -67,6 +73,7 @@ function writeCollapsed(v: boolean): void {
 
 export function DesktopShell() {
   const [collapsed, setCollapsed] = useState(readCollapsed)
+  const tall = useMediaQuery(TALL_QUERY)
   const guide = useGuideTarget()
   useShowNewItems(false)
   const toggle = (v: boolean) => {
@@ -103,6 +110,7 @@ export function DesktopShell() {
         </section>
         <section className="shell-desktop__area">
           <AreaSummary />
+          {tall && <AdSlot slot={AD_SLOTS.edit} small />}
         </section>
       </aside>
     </div>

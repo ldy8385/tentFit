@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type JSX } from 'react'
 import { AD_CLIENT, AD_HOST, canShowAds, requestAd } from '../../app/ads'
 import './adSlot.css'
 
-export function AdSlot(p: { slot: string }): JSX.Element | null {
+/** small = 배치 화면 오른쪽 패널에 들어가는 234×60 */
+export function AdSlot(p: { slot: string; small?: boolean }): JSX.Element | null {
   const box = useRef<HTMLModElement>(null)
   const [failed, setFailed] = useState(false)
   const show = p.slot !== '' && !failed && canShowAds()
@@ -18,7 +19,7 @@ export function AdSlot(p: { slot: string }): JSX.Element | null {
 
   if (!show) return null
   return (
-    <aside className="tf-ad" aria-label="광고">
+    <aside className={p.small === true ? 'tf-ad tf-ad--small' : 'tf-ad'} aria-label="광고">
       <p className="tf-ad__label">광고</p>
       <ins
         ref={box}

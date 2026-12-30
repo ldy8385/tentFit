@@ -1,6 +1,6 @@
-// 구글 애드센스(소유자 요청 2026-12-30). 광고 자리는 텐트 고르기 화면 한 곳(ui/pick/TentPickerList의 ad).
-// 광고 코드는 광고 칸이 화면에 나올 때만 불러옵니다(배치 화면으로 바로 열면 구글에 아무것도 묻지 않음).
-// 애드센스의 「자동 광고」는 꺼 둡니다. 켜면 구글이 배치 화면의 버튼 옆에도 광고를 끼웁니다.
+// 구글 애드센스(소유자 요청 2026-12-30). 광고 자리는 두 곳: 텐트 고르기 화면(ui/pick/TentPickerList의 ad), PC 배치 화면 오른쪽 맨 아래(ui/shell/DesktopShell).
+// 광고 코드는 광고 칸이 화면에 나올 때만 불러옵니다(광고가 없는 화면에서는 구글에 아무것도 묻지 않음).
+// 애드센스의 「자동 광고」는 꺼 둡니다. 켜면 구글이 배치 화면의 버튼 사이에도 광고를 끼웁니다.
 
 declare global {
   interface Window {
@@ -12,7 +12,7 @@ export const AD_CLIENT = 'ca-pub-8725652445501420'
 /** 실제 광고를 청하는 주소. 다른 곳(개발 서버 등)에서는 시험 광고로 청합니다 */
 export const AD_HOST = 'tentfit.dongstudio.link'
 /** 애드센스에서 만든 광고 단위 번호. 비어 있으면 그 자리를 그리지 않습니다(심사를 통과한 뒤 채움) */
-export const AD_SLOTS = { pick: '' }
+export const AD_SLOTS = { pick: '', edit: '' }
 
 export const STANDALONE_QUERY = '(display-mode: standalone)'
 
