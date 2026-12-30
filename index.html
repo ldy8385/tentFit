@@ -10,6 +10,10 @@
     <meta property="og:description" content="텐트 바닥에 매트·의자·테이블을 실제 치수로 놓아 보는 무료 시뮬레이터" />
     <meta property="og:url" content="https://tentfit.dongstudio.link/" />
     <meta property="og:image" content="https://tentfit.dongstudio.link/icons/icon-512.png" />
+    <!-- 옛 주소로 들어오면 저장한 배치를 들고 새 주소로 넘어갑니다. 원본은 dongstudio 저장소의 move/moved.html -->
+    <script>
+      if (/\.workers\.dev$/.test(location.hostname) && location.search !== '?stay') location.replace('/moved')
+    </script>
     <title>tentFit — 텐트 배치 시뮬레이터</title>
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#36704A" />

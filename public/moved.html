@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>새 주소로 옮기는 중</title>
+<style>
+:root { color-scheme: light dark; }
+body { display: grid; place-content: center; min-height: 100vh; margin: 0; padding: 24px; box-sizing: border-box; background: #f9fafb; color: #1f2937; font: 17px/1.6 -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; word-break: keep-all; }
+main { max-width: 420px; }
+h1 { margin: 0 0 8px; font-size: 22px; }
+p { margin: 0 0 20px; color: #6b7280; }
+button { display: block; width: 100%; margin-top: 10px; padding: 14px; border: 1px solid #4f46e5; border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+small { display: block; color: #6b7280; font-weight: 400; }
+@media (prefers-color-scheme: dark) { body { background: #111827; color: #e5e7eb; } p, small { color: #9ca3af; } }
+</style>
+</head>
+<body>
+<main hidden>
+<h1></h1>
+<p></p>
+<button id="old"></button>
+<button id="now"></button>
+</main>
+<script type="module">
+/*
+ * 옛 주소에서 열면 그 주소에 저장한 것을 주소 뒤(#)에 실어 새 주소의 /moved 로 보내고,
+ * 새 주소에서 열면 받은 것을 저장한 뒤 첫 화면으로 간다. # 뒤는 서버로 가지 않는다.
+ * 옛 주소에 있는 것은 지우지 않는다. 원본은 dongstudio 저장소의 move/moved.html 이다.
+ */
+const game = (title, main, local = /^$/) => {
+  const folder = `/userfs/godot/app_userdata/${title}/`;
+  return {
+    db: '/userfs', version: 21, store: 'FILE_DATA', index: 'timestamp', local, main,
+    // 세 게임이 옛 주소에서 한 저장소를 같이 써서 자기 폴더의 것만 고른다. 위 폴더들도 있어야 게임이 파일을 읽는다
+    pick: key => folder.startsWith(`${key}/`) || (key.startsWith(folder) && key.endsWith('.json')),
+    isSave: key => key.endsWith('.json'),
+  };
+};
+const PRODUCTS = {
+  tentfit: { from: 'tentfit.ldy8385ldy.workers.dev/', db: 'tentfit', version: 1, store: 'kv', local: /^tentfit\./, pick: () => true, isSave: () => true },
+  'pocket-admiral': { from: 'ldy8385.github.io/pocket-admiral/', ...game('Pocket Admiral', /\/progress(_test)?\.json$/, /^pa_/) },
+  broadside: { from: 'ldy8385.github.io/broadside-test/', ...game('Broadside', /\/best[^/]*\.json$/) },
+  'pocket-wingman': { from: 'ldy8385.github.io/sortie-test/', ...game('Pocket Wingman', /\/save[^/]*\.json$/) },
+};
+const DONE = 'dongstudio_moved';
+const LIMIT = 1_500_000;
+const TEXT = navigator.language.startsWith('ko')
+  ? {
+      title: '어느 기록으로 이어서 할까요?',
+      body: '옛 주소와 이 주소에 모두 기록이 있습니다. 옛 주소의 기록을 고르면 이 주소의 기록은 지워집니다.',
+      old: '옛 주소의 기록', now: '이 주소의 기록', saved: '마지막 저장',
+    }
+  : {
+      title: 'Which progress do you want to keep?',
+      body: 'You have progress at both the old and new address. Choosing the old one deletes the progress saved here.',
+      old: 'Old address', now: 'This address', saved: 'Last saved',
+    };
+
+const wait = request => new Promise((resolve, reject) => {
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+
+/** 저장소를 연다. canCreate 가 아니면 없을 때 만들지 않고 undefined */
+const open = async ({ db, version, store, index }, canCreate) => {
+  const request = indexedDB.open(db, canCreate ? version : undefined);
+  request.onupgradeneeded = () => {
+    if (!canCreate) { request.transaction.abort(); return; }
+    if (request.result.objectStoreNames.contains(store)) return;
+    const made = request.result.createObjectStore(store);
+    if (index) made.createIndex(index, index, { unique: false });
+  };
+  const opened = await wait(request).catch(() => undefined);
+  return opened?.objectStoreNames.contains(store) ? opened : undefined;
+};
+
+const readAll = async product => {
+  const db = await open(product);
+  if (!db) return [];
+  const store = db.transaction(product.store).objectStore(product.store);
+  const [keys, values] = await Promise.all([wait(store.getAllKeys()), wait(store.getAll())]);
+  db.close();
+  return keys.map((key, i) => [key, values[i]]).filter(([key]) => product.pick(key));
+};
+
+const toText = bytes => {
+  let text = '';
+  for (let at = 0; at < bytes.length; at += 32768) text += String.fromCharCode(...bytes.subarray(at, at + 32768));
+  return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+};
+const toBytes = text => Uint8Array.from(atob(text.replaceAll('-', '+').replaceAll('_', '/')), letter => letter.charCodeAt(0));
+/** JSON 에 담지 못하는 날짜와 바이트에 표시를 해 둔다 */
+const wrap = value => {
+  if (value instanceof Date) return { $date: value.getTime() };
+  if (ArrayBuffer.isView(value)) return { $bytes: toText(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)) };
+  if (Array.isArray(value)) return value.map(wrap);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, wrap(item)]));
+  return value;
+};
+const unwrap = value => {
+  if (Array.isArray(value)) return value.map(unwrap);
+  if (!value || typeof value !== 'object') return value;
+  if ('$date' in value) return new Date(value.$date);
+  if ('$bytes' in value) return toBytes(value.$bytes);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, unwrap(item)]));
+};
+const pass = async (bytes, stream) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+
+const send = async (name, product) => {
+  const to = `https://${name}.dongstudio.link`;
+  let data = '';
+  try {
+    const records = await readAll(product);
+    const local = Object.entries(localStorage).filter(([key]) => product.local.test(key));
+    if (records.some(([key]) => product.isSave(key))) {
+      const bytes = new TextEncoder().encode(JSON.stringify(wrap({ records, local })));
+      data = window.CompressionStream ? `z${toText(await pass(bytes, new CompressionStream('gzip')))}` : `r${toText(bytes)}`;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+  // 주소에 실을 수 없을 만큼 많으면 옛 주소에서 그대로 쓰게 둔다
+  if (data.length > LIMIT) location.replace('/?stay');
+  else location.replace(data ? `${to}/moved${location.search}#${data}` : `${to}/${location.search}`);
+};
+
+const ask = (oldRecords, nowRecords) => new Promise(resolve => {
+  const box = document.querySelector('main');
+  const saved = records => {
+    const times = records.map(([, value]) => value?.timestamp).filter(time => time instanceof Date);
+    return times.length ? `${TEXT.saved} ${new Date(Math.max(...times)).toLocaleString(navigator.language, { dateStyle: 'medium', timeStyle: 'short' })}` : '';
+  };
+  box.querySelector('h1').textContent = TEXT.title;
+  box.querySelector('p').textContent = TEXT.body;
+  for (const [id, records] of [['old', oldRecords], ['now', nowRecords]]) {
+    const button = document.getElementById(id);
+    button.textContent = TEXT[id];
+    button.append(Object.assign(document.createElement('small'), { textContent: saved(records) }));
+    button.onclick = () => resolve(id === 'old');
+  }
+  box.hidden = false;
+});
+
+const receive = async product => {
+  const data = location.hash.slice(1);
+  const mark = data && toText(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(data))));
+  // 같은 것을 이미 옮겼으면 다시 하지 않는다. 그 뒤에 지운 것이 되살아나지 않는다
+  if (data && localStorage.getItem(DONE) !== mark) {
+    const bytes = toBytes(data.slice(1));
+    const { records, local } = unwrap(JSON.parse(new TextDecoder().decode(data[0] === 'z' ? await pass(bytes, new DecompressionStream('gzip')) : bytes)));
+    const now = await readAll(product);
+    const mains = list => list.filter(([key]) => product.main?.test(key));
+    const useOld = !product.main || !mains(now).length || (await ask(mains(records), mains(now)));
+    if (useOld) {
+      const db = await open(product, true);
+      const change = db.transaction(product.store, 'readwrite');
+      const store = change.objectStore(product.store);
+      const has = new Set(now.map(([key]) => key));
+      // 게임은 통째로 바꾸고, 텐트 배치는 없는 것만 더한다
+      if (product.main) for (const key of has) store.delete(key);
+      for (const [key, value] of records) if (product.main || !has.has(key)) store.put(value, key);
+      await new Promise((resolve, reject) => { change.oncomplete = resolve; change.onabort = () => reject(change.error); });
+      db.close();
+      for (const [key, value] of local) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    }
+    localStorage.setItem(DONE, mark);
+  }
+  location.replace(`/${location.search}`);
+};
+
+const here = location.host + location.pathname;
+const [name, product] = Object.entries(PRODUCTS).find(([key, { from }]) => here.startsWith(from) || location.host === `${key}.dongstudio.link`) ?? [];
+if (!product) location.replace('https://dongstudio.link/');
+else if (here.startsWith(product.from)) send(name, product);
+else receive(product).catch(error => { console.error(error); location.replace(`/${location.search}`); });
+</script>
+</body>
+</html>

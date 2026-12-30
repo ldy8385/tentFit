@@ -95,7 +95,7 @@ pnpm install && pnpm exec playwright install chromium
 
 ## 지금 상태(2026-12-28)
 
-- 배포 https://tentfit.dongstudio.link/ (main 푸시 = 자동 배포). 옛 주소 https://tentfit.ldy8385ldy.workers.dev/ 도 같은 화면이 열리지만 저장한 배치는 주소마다 따로다. 미푸시 커밋은 `git log origin/main..`로 확인.
+- 배포 https://tentfit.dongstudio.link/ (main 푸시 = 자동 배포). 옛 주소 https://tentfit.ldy8385ldy.workers.dev/ 로 들어오면 `public/moved.html` 이 저장한 배치를 들고 새 주소로 넘어간다(원본은 `../dongstudio/move/moved.html`, 저장소 이름이나 모양을 바꾸면 함께 고침). 미푸시 커밋은 `git log origin/main..`로 확인.
 - 2026-12-28 쓰기 편하게 손질(푸시함, 소유자 승인): 한글 텐트 검색 → 새 물건은 텐트 아래쪽 바깥 → 휴대폰 물건 목록 이어서 고르기 → 보는 방식 [위에서][옆에서][높이] → 텐트 바꾸기 꺼내기. 저장 형식은 7 그대로. 설계는 로컬 `docs/specs/2026-12-28-ux-touchup-design.md`.
 - 2026-12-28 어메니티돔(소유자가 준 공식 치수 그림으로 대조): M은 그대로, L은 이너 깊이와 전실 모양을 고치고, S를 새로 넣음. 프리셋은 모두 170개.
 - 2026-12-21 폴대·높이(푸시함): 저장 형식 → 높이 계산 → 편집(텐트 편집 패널 「폴대」 칸, 캔버스에서 찍고 끌기) → 표시(높이 띠, 패널의 앞·옆 모습, 면적 현황 높이 줄).
