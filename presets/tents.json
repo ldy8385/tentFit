@@ -3704,6 +3704,20 @@
           { "id": "17edf76c-179f-4123-8cb3-330624fb8976", "kind": "arch", "a": [-28, 137], "b": [-28, -137], "h": 110 }
         ]
       }
+    },
+    {
+      "id": "awesome-holiday/이지스-쉘터",
+      "brand": "Awesome Holiday",
+      "model": "이지스 쉘터",
+      "tent": {
+        "name": "이지스 쉘터",
+        "outerTemplate": { "kind": "rect", "w": 240, "h": 240 },
+        "inners": [],
+        "poles": [
+          { "id": "e7ce86ea-7a44-4e55-869d-e3f31fbdf7ea", "kind": "arch", "a": [-120, -120], "b": [-120, 120], "h": 170 },
+          { "id": "6af5201a-fb52-4787-9410-408197841015", "kind": "arch", "a": [120, -120], "b": [120, 120], "h": 170 }
+        ]
+      }
     }
   ]
 }
